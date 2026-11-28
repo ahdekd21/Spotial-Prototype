@@ -525,23 +525,37 @@
   left: calc(25 * var(--u));
 }
 
-.vt .vt-mic img {
+/* 로고는 두 상태 모두 피그마 버튼(46)의 같은 좌표, 같은 두께(3)를 쓴다. */
+.vt .vt-mic-idle,
+.vt-mic-listening {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.vt .vt-mic-idle {
-  top: calc(9.41 * var(--u));
-  left: calc(10.45 * var(--u));
-  width: calc(26.14 * var(--u));
-  height: calc(27.18 * var(--u));
+/* 흐림은 마스크 바깥에 걸어야 가장자리까지 부드러워진다. */
+.vt-mic-listening {
+  filter: blur(calc(0.5 * var(--u)));
 }
 
-.vt .vt-mic-listening {
-  top: calc(9 * var(--u));
-  left: calc(10 * var(--u));
-  width: calc(26.81 * var(--u));
-  height: calc(26.81 * var(--u));
-  animation: vt-spin 6s linear infinite;
+.vt-mic-listening > span {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: url('./assets/spot-ring.svg') center / 100% 100% no-repeat;
+  mask: url('./assets/spot-ring.svg') center / 100% 100% no-repeat;
+}
+
+/* 정사각형의 중심을 로고 중심(22.81, 22.52)에 맞춘다. */
+.vt-mic-listening > span::before {
+  content: '';
+  position: absolute;
+  left: calc(-0.19 * var(--u));
+  top: calc(-0.48 * var(--u));
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  background: conic-gradient(from 180deg, rgb(205 255 90), rgb(206 255 91 / 0%));
+  animation: vt-spin 5s linear infinite;
 }
 
 @keyframes vt-spin {
@@ -583,7 +597,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vt * {
+  .vt *,
+  .vt *::before {
     animation: none !important;
     transition: none !important;
   }

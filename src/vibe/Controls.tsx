@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import micIcon from './assets/orb-glyph.svg';
-import listeningIcon from './assets/spot-listening.svg';
+import markIcon from './assets/spot-mark.svg';
 import { choreograph, REST, type Frame } from './choreography';
 import { controlsPath, type Shape } from './goo';
 
@@ -142,9 +141,12 @@ export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, 
         onClick={onMic}
       >
         {listening ? (
-          <img className="vt-mic-listening" src={listeningIcon} alt="" />
+          // 로고 모양은 고정하고, 그 안의 각도 그라디언트만 돈다.
+          <span className="vt-mic-listening">
+            <span />
+          </span>
         ) : (
-          <img className="vt-mic-idle" src={micIcon} alt="" />
+          <img className="vt-mic-idle" src={markIcon} alt="" />
         )}
       </button>
     </div>

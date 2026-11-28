@@ -1,6 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import '@fontsource/familjen-grotesk/500.css';
+import '@fontsource/familjen-grotesk/700.css';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import './global.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

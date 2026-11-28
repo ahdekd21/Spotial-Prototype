@@ -1,0 +1,122 @@
+.vibe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.vibe-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 351px;
+  max-width: 100%;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.vibe-feedback p {
+  margin: 0;
+}
+
+.vibe-chip,
+.vibe-cancel {
+  border: 0;
+  border-radius: 21px;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.vibe-chip {
+  width: 100%;
+  padding: 10px 16px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+.vibe-cancel {
+  padding: 8px 16px;
+  background: none;
+  color: rgb(255 255 255 / 60%);
+}
+
+.vibe-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 351px;
+  max-width: 100%;
+}
+
+.vibe-field {
+  display: flex;
+  align-items: center;
+  flex: 0 1 297px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 21px;
+  background: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+/* 긴 영어 질의가 잘리지 않게 42pt 안에서 두 줄까지 보여준다. */
+.vibe-field textarea {
+  width: 100%;
+  max-height: 34px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: #3a3c40;
+  font: inherit;
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 17px;
+  letter-spacing: inherit;
+}
+
+.vibe-field textarea::placeholder {
+  color: #3a3c40;
+}
+
+.vibe-field:focus-within {
+  box-shadow: 0 0 0 2px #baff71;
+}
+
+.vibe-logo {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #baff71;
+  color: #000;
+  font: inherit;
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.vibe-logo:disabled {
+  opacity: 0.5;
+}
+
+.vibe[data-status='listening'] .vibe-logo {
+  animation: vibe-pulse 1.2s ease-out infinite;
+}
+
+@keyframes vibe-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(186 255 113 / 70%);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(186 255 113 / 0%);
+  }
+}

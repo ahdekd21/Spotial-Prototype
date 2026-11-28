@@ -3,6 +3,15 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* PC 브라우저(마우스)나 화면 전체를 쓰는 높이에서는 노치(Dynamic Island) 자리를 항상 비운다.
+   환경 값이 0인 곳에서도 아이폰 17 Pro의 위쪽 62를 확보한다.
+   아이폰의 브라우저 막대가 있는 Safari는 화면 높이가 이보다 낮고 노치가 화면 밖이라 해당되지 않는다. */
+@media (pointer: fine), (min-height: 800px) {
+  :root {
+    --safe-top: max(env(safe-area-inset-top, 0px), 62px);
+  }
+}
+
 *,
 *::before,
 *::after {

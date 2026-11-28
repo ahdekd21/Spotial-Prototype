@@ -29,8 +29,9 @@ export function introTiming(name: string) {
   const lastChar = Math.max(...second.flat().map((part) => part.delay));
   const logoAt = hello[hello.length - 1].delay + WORD_RISE_MS - 200; // 인사가 거의 자리 잡았을 때
   const inputAt = logoAt + LOGO_APPEAR_MS + 450; // 로고가 다 뜨고 잠시 뒤
-  const end = Math.max(lastChar + CHAR_RISE_MS, inputAt + UNFOLD_MS) + 100;
-  return { lines, logoAt, inputAt, end };
+  const textEnd = lastChar + CHAR_RISE_MS; // "today?"까지 다 올라온 때
+  const end = Math.max(textEnd, inputAt + UNFOLD_MS) + 100;
+  return { lines, logoAt, inputAt, textEnd, end };
 }
 
 // 일시정지 등으로 인사말에 돌아올 때. 규칙의 기본 박자를 쓴다.

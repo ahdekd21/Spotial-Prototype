@@ -10,7 +10,7 @@ import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
 import type { GalleryKind } from './types';
-import { emerge, recede, VIBE_ENTER_MS, VIBE_EXIT_MS } from './vibeTransition';
+import { emerge, recede, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
@@ -180,7 +180,7 @@ export function DetailRoute() {
           key={vibe.run}
           className="sf-vibe"
           data-leaving={vibeLeaving || undefined}
-          style={{ '--vibe-enter': `${VIBE_ENTER_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties}
+          style={{ '--vibe-enter': `${VIBE_GLOW_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties}
           // 닫기를 누르면 바이브토크가 처음 화면으로 되돌아가기 전에, 보이는 모습 그대로 걷어 낸다.
           onClickCapture={(event) => {
             if (!(event.target as Element).closest('.vt-close')) return;

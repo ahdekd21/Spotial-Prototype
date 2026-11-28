@@ -291,7 +291,12 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   return (
     <div className="vt" data-status={status} style={STYLE}>
-      <Glow speech={status === 'listening' ? spoken : ''} />
+      {/* 인사말이 올라오는 동안에도 가장자리가 약하게 숨쉰다. */}
+      <Glow
+        speech={status === 'listening' ? spoken : ''}
+        breatheMs={status === 'intro' ? INTRO.textEnd : 0}
+        breatheKey={introRun}
+      />
       <div className="vt-blur" />
 
       <header className="vt-header">

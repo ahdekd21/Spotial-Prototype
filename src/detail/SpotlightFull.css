@@ -843,7 +843,7 @@
 
 .sf-vibe .vt-header,
 .sf-vibe .vt-blur {
-  animation: sf-vibe-chrome 700ms ease-out 300ms both;
+  animation: sf-vibe-chrome calc(var(--vibe-enter) * 0.27) ease-out calc(var(--vibe-enter) * 0.115) both;
 }
 
 /* 누르자마자 화면 전체가 가볍게 어두워져(이즈아웃) 시선이 흩어지지 않고, 끝으로 갈수록 바탕색이 된다. */

@@ -22,11 +22,12 @@ type Props = {
   speech: string;
   breatheMs?: number; // 말이 없어도 약하게 숨쉬는 시간
   breatheKey?: number; // 바뀌면 그 시간을 처음부터 다시 센다.
+  breathePace?: number; // 숨이 끝난 뒤 가라앉는 시간에 곱하는 값
 };
 
 // speech가 바뀔 때마다 힘을 얻어 숨쉬고, 조용하면 피그마의 정지 화면으로 돌아간다.
 // 마이크 음량 대신 전사 변화를 쓴다: iOS에서 getUserMedia를 함께 열면 음성인식이 방해받을 수 있다.
-export function Glow({ speech, breatheMs = 0, breatheKey = 0 }: Props) {
+export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }: Props) {
   const layers = useRef<(HTMLImageElement | null)[]>([]);
   const motion = useRef({
     frame: 0,
@@ -35,6 +36,7 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0 }: Props) {
     energy: 0,
     heard: 0,
     breatheUntil: 0,
+    release: RELEASE_S,
     edges: EDGES.map(() => ({ value: 0, target: 0, until: 0 })),
   });
 
@@ -42,7 +44,7 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0 }: Props) {
     const state = motion.current;
     const dt = Math.min((now - state.time) / 1000, 0.05);
     state.time = now;
-    state.drive *= Math.exp(-dt / RELEASE_S);
+    state.drive *= Math.exp(-dt / state.release);
     const breathing = now < state.breatheUntil;
     if (breathing) state.drive = Math.max(state.drive, AMBIENT);
     state.energy = approach(state.energy, state.drive, dt, ATTACK_S);
@@ -81,6 +83,7 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0 }: Props) {
     state.heard = speech.length;
     if (!speech || still()) return;
 
+    state.release = RELEASE_S;
     state.drive = Math.min(1, state.drive + 0.45 + added * 0.06);
     wake();
   }, [speech]);
@@ -90,6 +93,7 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0 }: Props) {
     const state = motion.current;
     if (!breatheMs || still()) return;
     state.breatheUntil = performance.now() + breatheMs;
+    state.release = RELEASE_S * breathePace;
     wake();
     return () => {
       state.breatheUntil = 0;

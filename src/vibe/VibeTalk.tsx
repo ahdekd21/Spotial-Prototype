@@ -7,7 +7,7 @@ import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
 import { Glow } from './Glow';
 import { Greeting } from './Greeting';
-import { introTiming, LOGO_APPEAR_MS } from './greetingTiming';
+import { introTiming } from './greetingTiming';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -46,7 +46,7 @@ const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_05'];
 const STYLE = {
   '--vt-noise': noiseImage(),
   '--logo-delay': `${INTRO.logoAt}ms`,
-  '--logo-duration': `${LOGO_APPEAR_MS}ms`,
+  '--logo-duration': `${INTRO.logoMs}ms`,
 } as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
@@ -296,6 +296,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         speech={status === 'listening' ? spoken : ''}
         breatheMs={status === 'intro' ? INTRO.textEnd : 0}
         breatheKey={introRun}
+        breathePace={INTRO.pace}
       />
       <div className="vt-blur" />
 
@@ -361,6 +362,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         layout={layout}
         hidden={status === 'spotializing'}
         listening={status === 'listening'}
+        pace={status === 'intro' ? INTRO.pace : 1}
         inputRef={input}
         draft={draft}
         onDraft={setDraft}

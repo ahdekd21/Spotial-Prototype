@@ -1,7 +1,12 @@
+import data from '../data/olivia.json';
+import { introTiming } from '../vibe/greetingTiming';
+
 // 바이브토크를 열 때의 깊이 전환. 화면의 UI 모듈이 무작위로 흐려지고 어두워지며 뒤로 물러난다.
 // 닫을 때는 같은 방식으로 앞으로 돌아온다. 가장자리 빛이 들어오고 나가는 모션은 SpotlightFull.css의 .sf-vibe.
-export const VIBE_ENTER_MS = 2000; // 모듈이 모두 사라지기까지
-export const VIBE_GLOW_MS = 2600; // 테두리 빛과 바탕이 자리 잡기까지("you"가 올라올 때)
+// 열 때의 시간은 인사말과 같은 비율로 줄거나 는다(greetingTiming.ts의 INTRO_MS).
+const { pace } = introTiming(data.persona.name);
+export const VIBE_ENTER_MS = Math.round(2000 * pace); // 모듈이 모두 사라지기까지
+export const VIBE_GLOW_MS = Math.round(2600 * pace); // 테두리 빛과 바탕이 자리 잡기까지("you"가 올라올 때)
 export const VIBE_EXIT_MS = 700; // 바이브토크가 걷히기까지
 
 type Range = readonly [number, number];

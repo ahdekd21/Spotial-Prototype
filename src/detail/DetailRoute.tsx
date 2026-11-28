@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
@@ -17,6 +17,10 @@ const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시�
 // Full 위에 열린 것. 방문 기록에 올려, Safari의 뒤로 가기 제스처로도 하나씩 닫히게 한다.
 type View = { source?: string; gallery?: GalleryKind; vibe?: boolean };
 type Layer = { source: string; gallery?: undefined } | { gallery: GalleryKind; source?: undefined };
+
+// 새로고침 전에 남은 방문 기록은 지금 화면과 맞지 않으므로, 이번에 연 기록만 따른다.
+const SESSION = Math.random().toString(36).slice(2);
+const entry = (view: View) => ({ sf: view, session: SESSION });
 
 // /full 확인용 화면. ?id=sp_bondi 처럼 다른 Spotlight를 볼 수 있다.
 export function DetailRoute() {
@@ -45,18 +49,30 @@ export function DetailRoute() {
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
 
+  const leaving = useRef(false); // 뒤로 가는 중
+
   useEffect(() => {
-    const back = (event: PopStateEvent) => setView(event.state?.sf ?? {});
+    // 지금 자리는 아무것도 열지 않은 Full이다.
+    window.history.replaceState(entry({}), '');
+    const back = (event: PopStateEvent) => {
+      leaving.current = false;
+      setView(event.state?.session === SESSION ? event.state.sf : {});
+    };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   }, []);
 
   const open = (next: View) => {
-    window.history.pushState({ sf: next }, '');
+    window.history.pushState(entry(next), '');
     setView(next);
   };
 
-  const goBack = () => window.history.back();
+  // 손잡이를 끌면 밀기와 누르기가 함께 들어올 수 있어, 한 번만 뒤로 간다.
+  const goBack = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    window.history.back();
+  };
   const openVibe = () => open({ ...view, vibe: true });
 
   const closeVibe = () => {

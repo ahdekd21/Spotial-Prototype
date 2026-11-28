@@ -26,6 +26,7 @@ const SWIPE = 70;
 const PULL = 50; // 아래 손잡이를 위로 끌거나, 화면을 아래로 쓸어 닫는 거리
 const FLICK = 40; // 마우스로 끌어 다음 장으로 넘기는 거리
 const SNAP_MS = 280;
+const IDLE_MS = 160; // 스크롤이 멈춘 뒤 이만큼 지나도 중간이면 가까운 장으로 붙인다
 
 // 상단 이미지 상세(103:192)와 Screenshots 상세(103:224). 이미지를 좌우로 넘긴다.
 export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = false, onShow, onBack }: Props) {
@@ -33,7 +34,10 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
   const [index, setIndex] = useState(initialIndex);
   const start = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; left: number; page: number } | null>(null);
+  const drag = useRef<{ x: number; last: number; left: number; page: number } | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const touching = useRef(false);
+  const idle = useRef(0);
   const frame = useRef(0);
   const shownIndex = useRef(0);
   shownIndex.current = index;
@@ -56,40 +60,75 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
     if (!closing) onShow?.(shownId);
   }, [shownId]);
 
-  useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
-
   // 손가락은 브라우저의 가로 스크롤이 처리한다. 마우스는 직접 끌어 넘긴다.
-  const dragStart = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse') return;
-    const track = event.currentTarget;
+  const slideTo = (page: number) => {
+    const track = trackRef.current;
+    if (!track) return;
     cancelAnimationFrame(frame.current);
-    drag.current = { x: event.clientX, left: track.scrollLeft, page: Math.round(track.scrollLeft / track.clientWidth) };
-    track.setPointerCapture(event.pointerId);
-    track.style.scrollSnapType = 'none';
-  };
-
-  const dragMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current) event.currentTarget.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
-  };
-
-  const dragEnd = (event: PointerEvent<HTMLDivElement>) => {
-    const from = drag.current;
-    if (!from) return;
-    drag.current = null;
-    const track = event.currentTarget;
-    const moved = event.clientX - from.x;
-    const step = moved < -FLICK ? 1 : moved > FLICK ? -1 : 0;
-    const to = Math.min(saves.length - 1, Math.max(0, from.page + step)) * track.clientWidth;
+    const to = Math.min(saves.length - 1, Math.max(0, page)) * track.clientWidth;
     const begin = track.scrollLeft;
     const startedAt = performance.now();
+    track.style.scrollSnapType = 'none';
     const slide = (now: number) => {
       const t = Math.min(1, (now - startedAt) / SNAP_MS);
       track.scrollLeft = begin + (to - begin) * (1 - (1 - t) ** 3);
       if (t < 1) frame.current = requestAnimationFrame(slide);
-      else track.style.scrollSnapType = '';
+      else {
+        frame.current = 0;
+        track.style.scrollSnapType = '';
+      }
     };
     frame.current = requestAnimationFrame(slide);
   };
+
+  const dragStart = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button > 0) return;
+    const track = event.currentTarget;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    const { clientX } = event;
+    drag.current = { x: clientX, last: clientX, left: track.scrollLeft, page: Math.round(track.scrollLeft / track.clientWidth) };
+    track.setPointerCapture(event.pointerId);
+    track.style.scrollSnapType = 'none';
+  };
+
+  const dragEnd = () => {
+    const from = drag.current;
+    if (!from) return;
+    drag.current = null;
+    const moved = from.last - from.x;
+    slideTo(from.page + (moved < -FLICK ? 1 : moved > FLICK ? -1 : 0));
+  };
+
+  const dragMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    // 창 밖에서 단추를 놓으면 놓았다는 신호가 오지 않는다.
+    if (!(event.buttons & 1)) return dragEnd();
+    drag.current.last = event.clientX;
+    event.currentTarget.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
+  };
+
+  // 어떤 이유로든 두 장 사이에 멈춰 있으면 가까운 장으로 붙인다.
+  const settleLater = () => {
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(() => {
+      const track = trackRef.current;
+      if (!track || drag.current || touching.current || frame.current) return;
+      const page = track.scrollLeft / track.clientWidth;
+      if (Math.abs(page - Math.round(page)) * track.clientWidth > 1) slideTo(Math.round(page));
+    }, IDLE_MS);
+  };
+
+  useEffect(() => {
+    // 화면 갈무리 도구 등이 마우스를 가져가면 끌기를 끝낸다.
+    window.addEventListener('blur', dragEnd);
+    return () => {
+      window.removeEventListener('blur', dragEnd);
+      window.clearTimeout(idle.current);
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
+  }, []);
   const save = saves[Math.min(index, saves.length - 1)];
   const date = dateParts(save.savedAt);
   const dots = dotWindow(saves.length, index);
@@ -119,14 +158,28 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
       }}
     >
       <div
+        ref={trackRef}
         className="sf-gallery-track"
         onPointerDown={dragStart}
         onPointerMove={dragMove}
         onPointerUp={dragEnd}
         onPointerCancel={dragEnd}
+        onLostPointerCapture={dragEnd}
+        onTouchStart={() => {
+          touching.current = true;
+        }}
+        onTouchEnd={() => {
+          touching.current = false;
+          settleLater();
+        }}
+        onTouchCancel={() => {
+          touching.current = false;
+          settleLater();
+        }}
         onScroll={(event) => {
           const track = event.currentTarget;
           setIndex(Math.round(track.scrollLeft / track.clientWidth));
+          settleLater();
         }}
       >
         {saves.map((item) => (

@@ -22,6 +22,7 @@ export const COLORS = {
   mediaTint: 'rgb(88 121 118 / 64%)', // 영상 카드 아래 그늘의 가운데 색
   placeholder: '#2b2d30',
   background: '#000000',
+  glow: '#ffffff', // 바닥의 빛
 };
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);

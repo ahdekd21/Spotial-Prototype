@@ -1,15 +1,14 @@
 import { useMemo, type CSSProperties, type ComponentType } from 'react';
 import '@fontsource/syncopate/400.css';
 import '@fontsource/syncopate/700.css';
-import bottomShape from './assets/bottom-shape.svg';
 import { RiseText } from '../vibe/Rise';
 import '../vibe/VibeTalk.css'; // 타이포 모션(.vt-rise)
+import { BottomGlow } from './BottomGlow';
 import { faceOf, getSaves, summaryCounts } from './compose';
 import { themeField } from './field';
 import { InputRow } from './InputRow';
 import { GRID_LEFT, GRID_TOP, placeTiles, summarySize, TILE_SIZE } from './layout';
 import { Photo } from './Photo';
-import { ProgressiveBlur } from './ProgressiveBlur';
 import { Squircle } from './SmoothBox';
 import { themeVars } from './theme';
 import type { Chunk, Size, SpotlightFullProps, WidgetProps, WidgetType } from './types';
@@ -57,7 +56,7 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
       style={{ ...themeVars(card.theme), '--sf-field-image': `url(${field})` } as CSSProperties}
       onTouchStart={() => {}}
     >
-      <img className="sf-bottom-shape" src={bottomShape} alt="" />
+      <BottomGlow />
 
       <div className="sf-scroll">
         <div className="sf-content" style={{ height: unit(bottom + 100) }}>
@@ -113,7 +112,6 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
         </div>
       </div>
 
-      <ProgressiveBlur />
       <InputRow
         placeholder="Ask or rearrange this grid"
         // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.

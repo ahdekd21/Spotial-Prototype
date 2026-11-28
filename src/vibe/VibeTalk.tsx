@@ -1,47 +1,51 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { matchUtterance, rankCandidates } from './match';
+import { useEffect, useRef, useState } from 'react';
+import bg from './assets/bg.svg';
+import closeIcon from './assets/close.svg';
+import orbGlow from './assets/orb-glow.svg';
+import orbGlyph from './assets/orb-glyph.svg';
+import orbRing from './assets/orb-ring.svg';
+import retryIcon from './assets/retry.svg';
+import data from '../data/olivia.json';
+import { highlightSpans, matchUtterance, querySpans, rankCandidates } from './match';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
+import { Transcript } from './Transcript';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
 type Status = 'idle' | 'listening' | 'transcribing' | 'matched' | 'clarify';
+type Matched = Extract<MatchResult, { status: 'matched' }>;
 
 type Props = {
   context: VibeContext;
   candidates: GuideQuery[];
-  onMatch: (result: Extract<MatchResult, { status: 'matched' }>) => void;
-  // 취소를 누르거나, 새 질문을 시작해 직전 매칭 결과를 버릴 때 호출한다.
+  onMatch: (result: Matched) => void;
+  // 닫기를 누르거나, 새 질문을 시작해 직전 매칭 결과를 버릴 때 호출한다.
   onCancel: () => void;
 };
 
-const SILENCE_MS = 1500; // 말이 멈춘 뒤 인식을 끝내기까지
+const SILENCE_MS = 2000; // 말이 멈춘 뒤 인식을 끝내기까지
 const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 화면 앱 모드 등)
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
-const TRANSCRIBING_MS = 450;
-
-const STATUS_LABEL: Record<Status, string> = {
-  idle: '',
-  listening: 'Listening…',
-  transcribing: 'Transcribing…',
-  matched: '',
-  clarify: '',
-};
+const MATCH_DELAY_MS = 1200; // 타이핑과 필을 보여준 뒤 영어 질의로 바꾸기까지
 
 function errorNotice(reason: string) {
-  if (reason === 'no-speech') return "I didn't catch that. Tap the logo to try again, or type.";
+  if (reason === 'no-speech') return "I didn't catch that. Tap the button to try again, or type.";
   if (reason === 'not-allowed') return 'Microphone access is off. Type your question instead.';
   return "Voice input isn't available. Type your question instead.";
 }
 
+type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean };
+
 export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [status, setStatus] = useState<Status>('idle');
-  const [text, setText] = useState('');
-  const [typed, setTyped] = useState(false);
+  const [spoken, setSpoken] = useState('');
+  const [matched, setMatched] = useState<Matched | null>(null);
+  const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const [suggestions, setSuggestions] = useState<GuideQuery[]>([]);
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const [round, setRound] = useState(0); // 새 질문마다 타이핑을 처음부터
   const timer = useRef<number | undefined>(undefined);
-  const session = useRef<{ recognition: SpeechRecognitionLike; transcript: string } | null>(null);
+  const session = useRef<Session | null>(null);
 
   // 타이머는 한 번에 하나만 필요하다: 새로 걸면 이전 것은 무효.
   const schedule = (run: () => void, ms: number) => {
@@ -59,18 +63,16 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   useEffect(() => closeSession, []);
 
-  useLayoutEffect(() => {
-    const field = fieldRef.current;
-    if (!field) return;
-    field.style.height = 'auto';
-    field.style.height = `${field.scrollHeight}px`;
-    field.scrollTop = field.scrollHeight;
-  }, [text]);
-
-  const discardResult = () => {
-    if (status === 'matched') onCancel();
-    setSuggestions([]);
+  // 진행 중인 것을 멈추고 직전 결과를 지운다.
+  const reset = () => {
+    closeSession();
+    if (matched) onCancel();
+    setStatus('idle');
+    setSpoken('');
+    setMatched(null);
     setNotice('');
+    setSuggestions([]);
+    setRound((value) => value + 1);
   };
 
   const failTranscription = (reason: string) => {
@@ -81,21 +83,20 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       standalone: window.matchMedia('(display-mode: standalone)').matches,
     });
     setStatus('idle');
-    setText('');
+    setSpoken('');
     setNotice(errorNotice(reason));
   };
 
-  const accept = (result: Extract<MatchResult, { status: 'matched' }>) => {
+  const accept = (result: Matched) => {
     setSuggestions([]);
-    setText(result.query_en);
+    setMatched(result);
     setStatus('matched');
     onMatch(result);
   };
 
   const resolve = (transcript: string) => {
     setStatus('transcribing');
-    setText(transcript);
-    setTyped(false);
+    setSpoken(transcript);
     schedule(() => {
       const result = matchUtterance({ transcript, context, candidates });
       if (result.status === 'matched') return accept(result);
@@ -107,29 +108,30 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       });
       setSuggestions(ranked.slice(0, 3).map((entry) => entry.candidate));
       setStatus('clarify');
-    }, TRANSCRIBING_MS);
+    }, MATCH_DELAY_MS);
   };
 
   const finishListening = () => {
-    const transcript = session.current?.transcript.trim();
-    if (transcript === undefined) return;
+    const current = session.current;
+    if (!current) return;
+    const transcript = current.transcript.trim();
     if (!transcript) return failTranscription('no-speech');
     closeSession();
     resolve(transcript);
   };
 
   const stopListening = () => {
+    const current = session.current;
+    if (!current) return;
+    current.stopping = true;
     setStatus('transcribing');
     schedule(finishListening, STOP_GRACE_MS);
-    session.current?.recognition.stop();
+    current.recognition.stop();
   };
 
   // iOS Safari는 사용자 탭 안에서 동기로 start()를 불러야 한다.
   const startListening = () => {
-    closeSession();
-    discardResult();
-    setText('');
-    setTyped(false);
+    reset();
 
     const Recognition = getSpeechRecognition();
     if (!Recognition) return failTranscription('unsupported');
@@ -137,12 +139,15 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     const recognition = new Recognition();
     recognition.lang = 'ko-KR';
     recognition.interimResults = true;
-    recognition.continuous = false;
+    // 문장 중간에 잠깐 쉬어도 이어서 듣고, 끝은 SILENCE_MS로 판단한다.
+    recognition.continuous = true;
 
-    const current = { recognition, transcript: '' };
+    const current: Session = { recognition, transcript: '', stopping: false };
     const isCurrent = () => session.current === current;
     const waitForResponse = () => {
-      if (isCurrent() && !current.transcript) schedule(() => failTranscription('timeout'), NO_RESPONSE_MS);
+      if (isCurrent() && !current.transcript && !current.stopping) {
+        schedule(() => failTranscription('timeout'), NO_RESPONSE_MS);
+      }
     };
 
     recognition.onstart = waitForResponse;
@@ -150,15 +155,12 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     recognition.onresult = (event) => {
       if (!isCurrent()) return;
       current.transcript = Array.from(event.results, (result) => result[0].transcript).join('');
-      setText(current.transcript);
-      schedule(stopListening, SILENCE_MS);
-    };
-    recognition.onspeechend = () => {
-      if (isCurrent()) setStatus('transcribing');
+      setSpoken(current.transcript.trimStart());
+      if (!current.stopping) schedule(stopListening, SILENCE_MS);
     };
     recognition.onerror = ({ error }) => {
       if (!isCurrent()) return;
-      if (current.transcript.trim()) finishListening();
+      if (current.transcript.trim() || current.stopping) finishListening();
       else failTranscription(error);
     };
     recognition.onend = () => {
@@ -175,91 +177,102 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     }
   };
 
-  const submitTyped = () => {
-    const transcript = text.trim();
+  const submitDraft = () => {
+    const transcript = draft.trim();
     if (!transcript) return;
-    closeSession();
-    discardResult();
-    fieldRef.current?.blur();
+    reset();
+    setDraft('');
     resolve(transcript);
   };
 
-  const cancel = () => {
-    closeSession();
-    setStatus('idle');
-    setText('');
-    setTyped(false);
-    setSuggestions([]);
-    setNotice('');
+  const close = () => {
+    reset();
+    setDraft('');
     onCancel();
   };
 
-  const busy = status === 'listening' || status === 'transcribing';
-  const willSend = typed && text.trim() !== '';
+  // 음성이 안 되는 환경에서는 처음부터, 그 밖에는 실패한 뒤에 입력칸을 연다.
+  const showField = status === 'idle' && (notice !== '' || !getSpeechRecognition());
 
   return (
-    <div className="vibe" data-status={status}>
-      <div className="vibe-feedback" aria-live="polite">
-        {STATUS_LABEL[status] && <p>{STATUS_LABEL[status]}</p>}
-        {notice && <p>{notice}</p>}
+    <div className="vt" data-status={status}>
+      <img className="vt-bg" src={bg} alt="" />
+      <div className="vt-blur" />
+
+      <header className="vt-header">
+        <button type="button" className="vt-close" aria-label="Close" onClick={close}>
+          <img src={closeIcon} alt="" />
+        </button>
+        <h1>Spotial AI</h1>
+        <button type="button" className="vt-retry" aria-label="Start over" onClick={startListening}>
+          <img src={retryIcon} alt="" />
+        </button>
+      </header>
+
+      {status === 'idle' && !spoken && (
+        <p className="vt-greeting" role="status">
+          {notice || `Hey ${data.persona.name}, What are you looking for today?`}
+        </p>
+      )}
+
+      <div className="vt-body">
+        {matched ? (
+          <Transcript
+            key={`query-${round}`}
+            text={matched.query_en}
+            spans={querySpans(matched.cardId, matched.query_en)}
+          />
+        ) : (
+          spoken && <Transcript key={`spoken-${round}`} text={spoken} spans={highlightSpans(spoken, candidates)} />
+        )}
+
         {status === 'clarify' && (
-          <>
+          <div className="vt-clarify">
             <p>{suggestions.length ? 'Which one did you mean?' : 'Try asking another way.'}</p>
             {suggestions.map((candidate) => (
               <button
                 key={candidate.id}
                 type="button"
-                className="vibe-chip"
-                onClick={() =>
-                  accept({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en })
-                }
+                onClick={() => {
+                  setRound((value) => value + 1);
+                  accept({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
+                }}
               >
                 {candidate.en}
               </button>
             ))}
-          </>
+          </div>
         )}
-        {status !== 'idle' && (
-          <button type="button" className="vibe-cancel" onClick={cancel}>
-            Cancel
-          </button>
-        )}
-      </div>
 
-      <div className="vibe-bar">
-        <div className="vibe-field">
-          <textarea
-            ref={fieldRef}
-            rows={1}
-            value={text}
-            readOnly={busy}
+        {showField && (
+          <input
+            className="vt-field"
+            value={draft}
             placeholder="Ask Spotial anything..."
             aria-label="Ask Spotial anything"
             enterKeyHint="send"
-            onChange={(event) => {
-              discardResult();
-              setStatus('idle');
-              setText(event.target.value);
-              setTyped(true);
-            }}
+            onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              submitTyped();
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) submitDraft();
             }}
           />
-        </div>
-        <button
-          type="button"
-          className="vibe-logo"
-          aria-label={status === 'listening' ? 'Stop listening' : willSend ? 'Send question' : 'Start voice input'}
-          disabled={status === 'transcribing'}
-          onClick={status === 'listening' ? stopListening : willSend ? submitTyped : startListening}
-        >
-          S
-        </button>
+        )}
       </div>
+
+      <button
+        type="button"
+        className="vt-orb"
+        aria-label={status === 'listening' ? 'Stop listening' : 'Start voice input'}
+        disabled={status === 'transcribing'}
+        onClick={status === 'listening' ? stopListening : startListening}
+      >
+        <img className="vt-orb-glow" src={orbGlow} alt="" />
+        <img className="vt-orb-ring" src={orbRing} alt="" />
+        <span className="vt-orb-core">
+          <img src={orbGlyph} alt="" />
+        </span>
+      </button>
     </div>
   );
 }

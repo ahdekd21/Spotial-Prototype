@@ -8,7 +8,6 @@ export type SpeechRecognitionLike = {
   abort(): void;
   onstart: (() => void) | null;
   onaudiostart: (() => void) | null;
-  onspeechend: (() => void) | null;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;

@@ -101,6 +101,59 @@ function findHits(text: string, candidates: GuideQuery[]): Hit[] {
   );
 }
 
+export type Span = { start: number; end: number };
+
+// 질문과 무관하게 화면에서 강조할 장소·음식·사람·물건. 점수에는 넣지 않는다.
+const ENTITY_TERMS = [
+  '서리힐스', '쿠지', '맨리', '서큘러 키', '오페라 하우스', '록스', '바랑가루', '보태닉 가든', '하버브리지', '하버',
+  '공항', '호텔', '산책로', '항공권', '비행기',
+  '피자', '부라타', '만두', '딤섬', '커피', '플랫화이트', '젤라토', '카페', '아침',
+  '미아', '엄마',
+  '선크림', '자외선 차단제', '수건', '타월', '모자', '수영복', '어댑터', '기념품', '엽서',
+];
+
+// 전사 원문에서 강조할 구간. 겹치는 구간은 먼저 시작하는 긴 쪽만 남긴다.
+export function highlightSpans(transcript: string, candidates: GuideQuery[]): Span[] {
+  const { text, origin } = normalize(transcript);
+  const toSpan = (start: number, end: number): Span => ({ start: origin[start], end: origin[end - 1] + 1 });
+
+  const spans = findHits(text, candidates).map((hit) => toSpan(hit.start, hit.end));
+  for (const term of ENTITY_TERMS) {
+    const needle = normalize(term).text;
+    for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + 1)) {
+      const span = toSpan(at, at + needle.length);
+      // 두 글자 낱말은 어절을 가로질러 우연히 이어지는 경우를 버린다. 예: "의미 아닌"의 "미아"
+      if (needle.length <= 2 && span.end - span.start > needle.length) continue;
+      spans.push(span);
+    }
+  }
+
+  const result: Span[] = [];
+  for (const span of spans.sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (span.start >= (result.at(-1)?.end ?? 0)) result.push(span);
+  }
+  return result;
+}
+
+// 매칭 뒤에 보여주는 영어 질의(query_en)에서 강조할 구절.
+const QUERY_HIGHLIGHTS: Record<string, string[]> = {
+  gq_01: ['Sydney', 'restaurant'],
+  gq_02: ['Bondi', 'tomorrow'],
+  gq_03: ['seaside park', 'video', 'last week'],
+  gq_04: ["today's photos", 'framing'],
+  gq_05: ['Jordan', 'recommended'],
+  gq_06: ['photo spots', 'rest of my trip'],
+  gq_07: ['buy', 'beach', 'tomorrow'],
+  gq_08: ['unchecked', 'trip list'],
+};
+
+export function querySpans(cardId: string, query: string): Span[] {
+  return (QUERY_HIGHLIGHTS[cardId] ?? [])
+    .map((phrase) => ({ start: query.indexOf(phrase), end: query.indexOf(phrase) + phrase.length }))
+    .filter((span) => span.start >= 0)
+    .sort((a, b) => a.start - b.start);
+}
+
 export type Ranked = { candidate: GuideQuery; score: number; keywords: string[] };
 
 export function rankCandidates(transcript: string, candidates: GuideQuery[]): Ranked[] {

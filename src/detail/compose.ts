@@ -1,6 +1,6 @@
 // olivia.json의 spotlight에는 modules가 없어, 저장의 종류에서 위젯 구성을 만든다(ARCHITECTURE.md의 청크 규칙).
 import data from '../data/olivia.json';
-import type { Chunk, Save, Spotlight, WidgetType } from './types';
+import type { Chunk, GalleryKind, Save, Spotlight, WidgetType } from './types';
 
 const saveById = new Map<string, Save>(data.saves.map((save) => [save.id, save]));
 
@@ -75,6 +75,19 @@ export function composeChunks(card: Spotlight): Chunk[] {
     return members.length ? [{ id: `${card.id}:${type}`, type, saveIds: members.map((save) => save.id) }] : [];
   });
 }
+
+// 상단 이미지 상세: 이미지가 있는 저장 전부, 대표 이미지부터. Screenshots 상세: 스크린샷 저장.
+export function galleryChunk(card: Spotlight, kind: GalleryKind): Chunk {
+  const saves = getSaves(card.saveIds);
+  const members =
+    kind === 'hero'
+      ? saves.filter((save) => save.image).sort((a, b) => Number(b.id === card.heroSaveId) - Number(a.id === card.heroSaveId))
+      : saves.filter((save) => save.kind === 'screenshot');
+  return { id: `${card.id}:${kind}`, type: 'image', saveIds: members.map((save) => save.id) };
+}
+
+export const galleryKind = (chunk: Chunk): GalleryKind | null =>
+  chunk.id.endsWith(':hero') ? 'hero' : chunk.id.endsWith(':screenshots') ? 'screenshots' : null;
 
 // 타일에 보일 저장. 대표 이미지는 위에 이미 있으므로, 같은 묶음에 다른 것이 있으면 그것을 보인다.
 export function faceOf(saves: Save[], heroSaveId: string) {

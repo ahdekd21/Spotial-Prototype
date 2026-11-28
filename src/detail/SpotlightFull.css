@@ -139,6 +139,15 @@
   text-shadow: 0 0 calc(32 * var(--u)) rgb(0 0 0 / 16%);
 }
 
+/* 상단 이미지 탭 영역(그리드 시작 전까지) */
+.sf .sf-hero-hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(210 * var(--u));
+}
+
 /* --- 타일 --- */
 
 .sf-cell {
@@ -549,6 +558,7 @@
 }
 
 .sf-summary li {
+  position: relative;
   height: calc(54 * var(--u));
   display: flex;
   align-items: center;
@@ -907,6 +917,151 @@
   filter: blur(calc(6 * var(--u)));
   -webkit-mask-image: linear-gradient(transparent 37.5%, #000 92%);
   mask-image: linear-gradient(transparent 37.5%, #000 92%);
+}
+
+/* --- 상세 갤러리 (103:192 상단 이미지, 103:224 Screenshots) --- */
+
+.sf-gallery {
+  touch-action: pan-x;
+}
+
+/* 이미지 자리 (0, 88) 440×704. 원래 비율 그대로 가운데에 놓는다. */
+.sf-gallery-track {
+  position: absolute;
+  top: calc(88 * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(704 * var(--u));
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.sf-gallery-track figure {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.sf-gallery-track .sf-photo {
+  object-fit: contain;
+}
+
+/* 유형 칩 (18, 64), 흰색 20% */
+.sf button.sf-gallery-type {
+  top: calc(64 * var(--u));
+  padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(15 * var(--u));
+  background: var(--sf-glass-light);
+  color: var(--sf-text);
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+  backdrop-filter: blur(calc(10 * var(--u)));
+}
+
+.sf-gallery-actions {
+  top: calc(64 * var(--u));
+}
+
+.sf-gallery-actions > * {
+  background: var(--sf-glass-light) !important;
+}
+
+/* 점 (203, 709) */
+.sf .sf-gallery-dots {
+  right: auto;
+  left: 50%;
+  top: calc(709 * var(--u));
+  translate: -50% 0;
+}
+
+/* 출처 앱 (18, 765), 저장 날짜 (오른쪽 끝 424, 753): 12 / 100% / -2%, 흰색 70%의 절반 */
+.sf p.sf-gallery-app,
+.sf p.sf-gallery-saved {
+  position: absolute;
+  color: rgb(255 255 255 / 70%);
+  font-size: calc(12 * var(--u));
+  line-height: 1;
+  opacity: 0.5;
+}
+
+.sf p.sf-gallery-app {
+  left: calc(18 * var(--u));
+  top: calc(765 * var(--u));
+  font-weight: 700;
+}
+
+.sf p.sf-gallery-saved {
+  right: calc(16 * var(--u));
+  top: calc(753 * var(--u));
+  text-align: right;
+}
+
+/* 아래에 엿보이는 Full의 위젯: y837부터, 50% 위에 검정 40% → 85% */
+.sf-peek {
+  position: absolute;
+  top: calc(837 * var(--u));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sf-peek > div {
+  position: absolute;
+  inset: 0;
+  /* 그리드의 첫 줄(y217)이 y837에 오게 한다. */
+  translate: 0 calc(-217 * var(--u));
+  opacity: 0.5;
+}
+
+.sf-peek .sf-cell {
+  animation: none;
+}
+
+.sf-peek::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 85%) calc(91 * var(--u)));
+}
+
+/* 손잡이 (187, 811) 66×6. 누르는 영역은 넉넉하게. */
+.sf button.sf-grabber {
+  position: absolute;
+  left: 50%;
+  top: calc(792 * var(--u));
+  width: calc(120 * var(--u));
+  height: calc(44 * var(--u));
+  translate: -50% 0;
+}
+
+.sf-grabber::before {
+  content: '';
+  position: absolute;
+  left: calc(27 * var(--u));
+  top: calc(19 * var(--u));
+  width: calc(66 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: var(--sf-text);
+}
+
+/* 상세 갤러리에서는 핸들이 사라진다. */
+.sf-handles {
+  transition: opacity 280ms ease-out;
+}
+
+.sf-handles[data-hidden] {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

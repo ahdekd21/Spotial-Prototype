@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { easeOut, HANDLE_MS, handlePose } from './handles';
 import { themeVars } from './theme';
 
-type Props = { source: boolean; theme: string; onBack: () => void };
+type Props = { source: boolean; hidden?: boolean; theme: string; onBack: () => void };
 
 // Full과 Source View가 함께 쓰는 핸들 한 쌍. 화면이 바뀌면 새 모서리로 이즈아웃하며 옮겨 간다.
-export function Handles({ source, theme, onBack }: Props) {
+export function Handles({ source, hidden = false, theme, onBack }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const top = useRef<SVGPathElement>(null);
@@ -49,7 +49,7 @@ export function Handles({ source, theme, onBack }: Props) {
   }, [source]);
 
   return (
-    <div ref={box} className="sf-handles" style={themeVars(theme)}>
+    <div ref={box} className="sf-handles" data-hidden={hidden || undefined} style={themeVars(theme)}>
       <svg ref={svg} preserveAspectRatio="none" aria-hidden="true">
         <path ref={top} />
         <path ref={bottom} />

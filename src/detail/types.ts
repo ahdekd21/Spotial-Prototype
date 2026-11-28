@@ -6,6 +6,9 @@ export type Spotlight = (typeof data.spotlights)[number];
 export type WidgetType = 'note' | 'map' | 'article' | 'video' | 'shadowing' | 'image';
 export type Chunk = { id: string; type: WidgetType; saveIds: string[] };
 
+// 상세 갤러리로 가는 묶음. 상단 이미지(hero)와 구성 설명의 Screenshots는 id의 끝으로 구분한다.
+export type GalleryKind = 'hero' | 'screenshots';
+
 // 팀 합의 인터페이스(바꾸지 않는다).
 export type SpotlightFullProps = {
   card: Spotlight;

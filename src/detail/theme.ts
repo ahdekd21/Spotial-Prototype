@@ -13,6 +13,7 @@ export const COLORS = {
   fieldText: '#3a3c40',
   button: 'rgb(255 255 255 / 30%)',
   glass: 'rgb(0 0 0 / 30%)',
+  glassLight: 'rgb(255 255 255 / 20%)', // 검은 바탕 위의 칩과 버튼
   play: 'rgb(255 255 255 / 14%)',
   text: '#ffffff',
   quote: 'rgb(0 0 0 / 85%)',

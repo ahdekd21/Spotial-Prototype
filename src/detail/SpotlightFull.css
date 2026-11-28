@@ -285,6 +285,10 @@
   opacity: 1;
 }
 
+.sf-gallery-dots i {
+  transition: opacity 180ms ease-out;
+}
+
 .sf-dots-dark i {
   background: rgb(0 0 0 / 30%);
 }
@@ -1001,6 +1005,8 @@
 
 /* 점 (203, 709) */
 .sf .sf-gallery-dots {
+  /* 밝은 이미지 위에서도 보이게 */
+  filter: drop-shadow(0 0 calc(3 * var(--u)) rgb(0 0 0 / 55%));
   right: auto;
   left: 50%;
   top: calc(709 * var(--u));

@@ -3,7 +3,6 @@ import linkIcon from './assets/link.svg';
 import openIcon from './assets/open.svg';
 import { BottomBlur } from './BottomBlur';
 import { dateParts, getSaves } from './compose';
-import { dotWindow } from './gallery';
 import { playHeroTransition } from './heroTransition';
 import { Photo } from './Photo';
 import { themeVars } from './theme';
@@ -131,7 +130,6 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
   }, []);
   const save = saves[Math.min(index, saves.length - 1)];
   const date = dateParts(save.savedAt);
-  const dots = dotWindow(saves.length, index);
   const link = (save.actions.find((action) => action.type === 'open_source') as { url?: string } | undefined)?.url;
 
   return (
@@ -210,8 +208,9 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
 
       {saves.length > 1 && (
         <span data-chrome data-late className="sf-dots sf-gallery-dots" aria-label={`${index + 1} of ${saves.length}`}>
-          {Array.from({ length: dots.shown }, (_, i) => (
-            <i key={i} data-on={i === dots.active || undefined} />
+          {/* 이미지 한 장에 점 하나. 보고 있는 장이 진하다. */}
+          {saves.map((item, i) => (
+            <i key={item.id} data-on={i === index || undefined} />
           ))}
         </span>
       )}

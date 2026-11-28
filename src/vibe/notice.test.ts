@@ -10,10 +10,16 @@ describe('못 알아들었을 때의 안내', () => {
     expect(timing.rest).toBe('Try again, type it out, or try asking...');
   });
 
-  it('첫 문장이 자리 잡은 뒤에 둘째 줄이, 그 뒤에 예시 질문이 차례로 올라온다', () => {
+  it('첫 문장이 자리 잡은 뒤에 둘째 줄이 올라온다', () => {
     expect(timing.restAt).toBeGreaterThan(riseSettleMs(timing.first));
-    expect(timing.suggestionAt(0)).toBeGreaterThan(timing.restAt);
-    expect(timing.suggestionAt(2)).toBeGreaterThan(timing.suggestionAt(1));
+  });
+
+  it('글이 거의 다 올라온 뒤에 제자리로 움직이고, 예시 질문이 "툭, 툭툭" 떠오른다', () => {
+    expect(timing.moveAt).toBeGreaterThan(timing.restAt + riseSettleMs(timing.rest) / 2);
+    const [a, b, c] = [0, 1, 2].map(timing.suggestionAt);
+    expect(a).toBeGreaterThan(timing.moveAt);
+    expect(b - a).toBeGreaterThan(c - b);
+    expect(c).toBeGreaterThan(b);
   });
 
   it('한 문장이면 기다리지 않는다', () => {

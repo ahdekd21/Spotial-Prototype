@@ -399,29 +399,59 @@
 }
 
 /* --- 실패 안내와 예시 질문 (피그마 117:643, 72:1034) ---
-   왼쪽 정렬. Spot의 중심 (34.2, 466), 글 x55·y453, 예시 질문 x40·y593. 높이는 956 기준. */
+   글은 "생각 중" 라벨의 자리(Spot 중심 51.3, 글 x69.1)에서 올라온다. 예시 질문이 나오면 왼쪽 정렬의
+   제자리(Spot 중심 34.2·466, 글 x55·y453)로 올라가고, 예시 질문은 x40·y593에 놓인다. 높이는 956 기준. */
 
 .vt-notice {
   position: absolute;
-  top: calc(453 / 956 * 100%);
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(11 * var(--u));
-  padding: 0 calc(20 * var(--u)) 0 calc(40 * var(--u));
+  inset: 0;
+  pointer-events: none; /* 머리글과 하단 버튼을 가리지 않는다. */
 }
 
-/* 라벨의 Spot과 같은 그림. 그림자까지 포함한 원본 크기 53.78u. */
+.vt-notice-head {
+  --home: calc(100% - var(--controls-bottom) - 251 * var(--u));
+  position: absolute;
+  top: var(--home);
+  left: calc(54.1 * var(--u));
+}
+
+.vt-notice-head[data-raised] {
+  top: calc(453 / 956 * 100%);
+  left: calc(40 * var(--u));
+  animation: vt-notice-raise 800ms cubic-bezier(0.22, 0.8, 0.18, 1) var(--move-at) both;
+}
+
+@keyframes vt-notice-raise {
+  from {
+    top: var(--home);
+    left: calc(54.1 * var(--u));
+  }
+}
+
+/* 라벨의 Spot과 같은 그림. 그림자까지 포함한 원본 크기 53.78u. 자리는 라벨의 Spot과 같다. */
 .vt .vt-notice-spot {
   position: absolute;
-  left: calc(7.31 * var(--u));
-  top: calc(-13.69 * var(--u));
+  left: calc(-29.69 * var(--u));
+  top: calc(-15.39 * var(--u));
   width: calc(53.78 * var(--u));
   height: calc(53.78 * var(--u));
   rotate: -45deg;
   animation: vt-focus 450ms ease-out both;
+}
+
+.vt .vt-notice-head[data-raised] .vt-notice-spot {
+  left: calc(-32.69 * var(--u));
+  top: calc(-13.69 * var(--u));
+  animation:
+    vt-focus 450ms ease-out both,
+    vt-notice-spot-raise 800ms cubic-bezier(0.22, 0.8, 0.18, 1) var(--move-at) both;
+}
+
+@keyframes vt-notice-spot-raise {
+  from {
+    left: calc(-29.69 * var(--u));
+    top: calc(-15.39 * var(--u));
+  }
 }
 
 .vt-notice p {
@@ -432,11 +462,33 @@
   font-weight: 500;
   line-height: calc(23 * var(--u));
   letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 
-/* 글(y499까지)과 첫 예시 질문 사이 94. 위의 간격 11을 뺀 값. */
-.vt-notice p:has(~ button) {
-  margin-bottom: calc(83 * var(--u));
+/* 글의 제자리(y453)에서 140 아래. */
+.vt-notice-picks {
+  position: absolute;
+  top: calc(453 / 956 * 100% + 140 * var(--u));
+  left: calc(40 * var(--u));
+  right: calc(20 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(11 * var(--u));
+}
+
+/* 타이포 모션(vt-rise)에, 말풍선이 아래에서 떠오르는 거리를 더한다. */
+.vt .vt-notice button {
+  pointer-events: auto;
+  animation:
+    vt-rise var(--duration) cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both,
+    vt-notice-pop var(--duration) cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both;
+}
+
+@keyframes vt-notice-pop {
+  from {
+    translate: 0 calc(28 * var(--u));
+  }
 }
 
 .vt .vt-notice button {

@@ -10,6 +10,7 @@ import { themeField } from './field';
 import { InputRow } from './InputRow';
 import { GRID_LEFT, GRID_TOP, placeTiles, summarySize, TILE_SIZE } from './layout';
 import { Photo } from './Photo';
+import { topFade } from './scrollFade';
 import { Squircle } from './SmoothBox';
 import { themeVars } from './theme';
 import type { Chunk, Size, SpotlightFullProps, WidgetProps, WidgetType } from './types';
@@ -32,7 +33,7 @@ const WIDGETS: Record<WidgetType, ComponentType<WidgetProps>> = {
 };
 
 const STAGGER_MS = 80;
-const SCROLL_END = 208; // 마지막 위젯 아래의 여백(440폭 단위). 바닥 흐림(200)보다 크게
+const SCROLL_END = 138; // 마지막 위젯 아래의 여백(440폭 단위). 바닥 흐림(130)보다 크게
 
 const unit = (value: number) => `calc(${value} * var(--u))`;
 
@@ -60,7 +61,15 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
     >
       <BottomGlow />
 
-      <div className="sf-scroll">
+      <div
+        className="sf-scroll"
+        // 스크롤마다 다시 그리지 않도록 CSS 변수만 바꾼다.
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          const fade = topFade(element.scrollTop / (element.clientWidth / 440));
+          element.parentElement?.style.setProperty('--fade', fade.toFixed(3));
+        }}
+      >
         {/* 끝까지 올리면 마지막 위젯이 아래 흐림 위로 나온다. */}
         <div className="sf-content" style={{ height: unit(bottom + SCROLL_END) }}>
           <header className="sf-hero">
@@ -115,6 +124,7 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
         </div>
       </div>
 
+      <div className="sf-top-fade" aria-hidden="true" />
       <BottomBlur />
       <InputRow
         placeholder="Ask or rearrange this grid"

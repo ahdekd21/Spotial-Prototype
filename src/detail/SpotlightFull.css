@@ -598,13 +598,26 @@
   }
 }
 
+/* 스크롤하면 위쪽이 서서히 어둠에 녹는다(Spotlight (Full)_Scroll 103:189).
+   검정 → 투명, y-7부터 195. 진하기(--fade)는 스크롤에 따라 0에서 1. */
+.sf-top-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-7 * var(--u));
+  height: calc(195 * var(--u));
+  background: linear-gradient(var(--sf-background), transparent);
+  opacity: var(--fade, 0);
+  pointer-events: none;
+}
+
 /* 바닥의 진행형 흐림(BottomBlur.tsx). 위젯 위, 입력 행 아래. 겹칠수록 흐림이 쌓여 아래로 갈수록 강해진다. */
 .sf-blur {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(200 * var(--u));
+  height: calc(130 * var(--u));
   pointer-events: none;
 }
 
@@ -617,29 +630,29 @@
   mask-image: linear-gradient(transparent var(--from), #000 var(--to));
 }
 
-/* 첨부 시안 기준: y772 근처부터 흐려지기 시작해 y800에서 뚜렷하고, 입력 행 둘레에서 가장 강하다. */
+/* y840 안팎까지는 글이 읽히고, 입력 행 둘레(y875~)에서 강하게 흐려진다. */
 .sf-blur i:nth-child(1) {
-  --blur: 3;
-  --from: 7%;
-  --to: 17%;
+  --blur: 1.5;
+  --from: 5%;
+  --to: 22%;
 }
 
 .sf-blur i:nth-child(2) {
-  --blur: 4.5;
-  --from: 14%;
-  --to: 25%;
+  --blur: 3;
+  --from: 18%;
+  --to: 36%;
 }
 
 .sf-blur i:nth-child(3) {
-  --blur: 6.5;
-  --from: 22%;
-  --to: 38%;
+  --blur: 6;
+  --from: 32%;
+  --to: 52%;
 }
 
 .sf-blur i:nth-child(4) {
   --blur: 10;
-  --from: 34%;
-  --to: 60%;
+  --from: 48%;
+  --to: 76%;
 }
 
 /* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */

@@ -59,6 +59,8 @@ export function SourceView({ save, theme, closing = false, onBack }: Props) {
     >
       <header className="sf-hero">
         <Photo path={save.image} />
+        {/* 사진 아래가 바탕색으로 녹는다(11:1424). */}
+        <span className="sf-hero-shade" />
       </header>
       <span className="sf-chip sf-chip-glass sf-source-type">
         <span className="sf-cap">{TYPE_LABELS[save.kind] ?? 'Saves'}</span>

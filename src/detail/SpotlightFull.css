@@ -110,6 +110,11 @@
   background: linear-gradient(to top, var(--sf-background) 7.4%, transparent);
 }
 
+/* Source View(11:1424)는 짙어지는 지점이 조금 높다. */
+.sf-source .sf-hero-shade {
+  background: linear-gradient(to top, var(--sf-background) 7.787%, transparent);
+}
+
 /* 가장자리에 사진이 실선처럼 비치지 않게 1px 줄인다. */
 .sf-hero .sf-photo {
   height: calc(100% - 1px);

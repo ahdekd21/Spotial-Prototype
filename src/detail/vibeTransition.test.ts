@@ -12,9 +12,13 @@ const behind = [false, false, true, true, false, true, false, false, false, fals
 const rounds = Array.from({ length: 50 }, (_, i) => scatter(behind.length, RECEDE, seeded((i + 1) * 7919), behind));
 
 describe('바이브토크로 들어가는 전환', () => {
-  it('1.6초에 마지막 모듈이 사라진다', () => {
-    expect(VIBE_ENTER_MS).toBe(1600);
-    rounds.forEach((poses) => expect(Math.max(...poses.map(endOf))).toBeCloseTo(1600));
+  it('2초에 마지막 모듈이 사라진다', () => {
+    expect(VIBE_ENTER_MS).toBe(2000);
+    rounds.forEach((poses) => expect(Math.max(...poses.map(endOf))).toBeCloseTo(2000));
+  });
+
+  it('"Hey Olivia,"가 올라오는 1초에는 모든 모듈이 아직 남아 있다', () => {
+    rounds.flat().forEach((pose) => expect((1000 - pose.delay) / pose.duration).toBeLessThan(0.75));
   });
 
   it('모듈마다 따로 뽑아, 화면 순서대로 사라지지 않는다', () => {
@@ -27,9 +31,9 @@ describe('바이브토크로 들어가는 전환', () => {
     expect(new Set(poses.map((pose) => pose.delay)).size).toBe(1);
   });
 
-  it('인사말 자리의 모듈은 앞쪽(1.05초 안)에 사라진다', () => {
+  it('인사말 자리의 모듈은 조금 먼저(1.7초 안에) 사라진다', () => {
     rounds.forEach((poses) => {
-      poses.filter((_, i) => behind[i]).forEach((pose) => expect(endOf(pose)).toBeLessThan(1050));
+      poses.filter((_, i) => behind[i]).forEach((pose) => expect(endOf(pose)).toBeLessThanOrEqual(1700));
     });
   });
 
@@ -41,7 +45,7 @@ describe('바이브토크로 들어가는 전환', () => {
   });
 
   it('하나뿐이거나 없어도 된다', () => {
-    expect(endOf(scatter(1)[0])).toBeCloseTo(1600);
+    expect(endOf(scatter(1)[0])).toBeCloseTo(2000);
     expect(scatter(0)).toEqual([]);
   });
 

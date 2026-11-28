@@ -834,9 +834,11 @@
 }
 
 .sf-vibe .vt-glow {
-  -webkit-mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 45%));
-  mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 45%));
-  animation: sf-vibe-frame var(--vibe-enter) linear both;
+  -webkit-mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 40%));
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both;
 }
 
 .sf-vibe .vt-header,
@@ -851,35 +853,39 @@
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
   }
   40% {
-    background-color: rgb(17 17 17 / 45%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.6);
+    background-color: rgb(17 17 17 / 30%);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
   }
   100% {
     background-color: #111;
   }
 }
 
+/* 테두리 빛이 어느 순간에도 확 켜지지 않게, 세기는 전체 시간에 걸쳐 고르게 오르고
+   마스크는 빛이 있는 바깥쪽을 천천히 지난다. 빠르게 닫히는 것은 빛이 없는 가운데뿐이다. */
 @keyframes sf-vibe-frame {
   0% {
-    --vibe-hole: 66%;
-    opacity: 0;
-    scale: 1.26;
-    animation-timing-function: cubic-bezier(0.25, 0.5, 0.35, 1);
+    --vibe-hole: 58%;
+    scale: 1.2;
   }
-  35% {
-    --vibe-hole: 52%;
-    opacity: 1;
+  40% {
+    --vibe-hole: 40%;
     scale: 1.06;
-    animation-timing-function: linear;
   }
-  82% {
-    --vibe-hole: 42%;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  75% {
+    --vibe-hole: 28%;
+    scale: 1.012;
+    animation-timing-function: ease-out;
   }
   100% {
     --vibe-hole: -45%;
-    opacity: 1;
     scale: 1;
+  }
+}
+
+@keyframes sf-vibe-light {
+  from {
+    opacity: 0;
   }
 }
 
@@ -906,6 +912,7 @@
 .sf-vibe[data-leaving] .vt-glow {
   animation:
     sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-light var(--vibe-enter) cubic-bezier(0.25, 0.25, 0.6, 1) both,
     sf-vibe-frame-out var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
 }
 

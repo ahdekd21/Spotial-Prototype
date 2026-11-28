@@ -1,6 +1,6 @@
 // 바이브토크를 열 때의 깊이 전환. 화면의 UI 모듈이 무작위로 흐려지고 어두워지며 뒤로 물러난다.
 // 닫을 때는 같은 방식으로 앞으로 돌아온다. 가장자리 빛이 들어오고 나가는 모션은 SpotlightFull.css의 .sf-vibe.
-export const VIBE_ENTER_MS = 1600; // 모듈이 모두 사라지기까지
+export const VIBE_ENTER_MS = 2000; // 모듈이 모두 사라지기까지
 export const VIBE_GLOW_MS = 2600; // 테두리 빛과 바탕이 자리 잡기까지("you"가 올라올 때)
 export const VIBE_EXIT_MS = 700; // 바이브토크가 걷히기까지
 
@@ -12,20 +12,24 @@ export type Timing = Pace & { behindText?: Pace; end?: number };
 const share = (from: number, to: number): Range => [VIBE_ENTER_MS * from, VIBE_ENTER_MS * to];
 
 // 모듈마다 시작과 길이를 따로 뽑는다. 순서를 정하지 않아 몇 개는 함께 사라지기도 한다.
+// 길게 겹쳐 움직여, "Hey Olivia,"가 올라올 때에도 모듈이 흐릿하게 남아 있다.
 export const RECEDE: Timing = {
-  delay: share(0, 0.45),
-  duration: share(0.35, 0.55),
-  // 글자 뒤가 밝게 남지 않게, 인사말 자리의 모듈은 앞쪽에서 끝난다.
-  behindText: { delay: share(0, 0.12), duration: share(0.33, 0.53) },
+  delay: share(0, 0.2),
+  duration: share(0.7, 0.8),
+  // 인사말 자리의 모듈은 조금 먼저 사라진다.
+  behindText: { delay: share(0, 0.1), duration: share(0.7, 0.75) },
   end: VIBE_ENTER_MS,
 };
 const EMERGE: Timing = { delay: [120, 420], duration: [500, 700] };
 
-const RECEDE_EASE = 'cubic-bezier(0.4, 0, 0.6, 1)';
+const RECEDE_EASE = 'cubic-bezier(0.35, 0, 0.65, 1)';
 const EMERGE_EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
-// 먼저 흐려지고 어두워지며, 옅어지는 것은 뒤에 몰린다. 그래야 모듈이 물러나는 것이 보인다.
-const MIDWAY = { offset: 0.62, opacity: 0.88, blur: 0.45, brightness: 0.8 };
-const BEHIND_TEXT_MIDWAY_OPACITY = 0.5; // 글자 자리의 모듈은 더 일찍 옅어진다.
+// 물러나는 길의 중간 자세. 흐림이 먼저 번지고, 어두워지고, 옅어지는 것은 마지막에 몰린다.
+// depth는 물러난 정도(0~1).
+const PATH = [
+  { offset: 0.4, depth: 0.4, opacity: 0.95, blur: 0.6, brightness: 0.85 },
+  { offset: 0.72, depth: 0.75, opacity: 0.74, blur: 0.9, brightness: 0.75 },
+];
 const TEXT_MARGIN = 12; // 인사말 위아래의 여유(px)
 const SCALE: Range = [0.78, 0.9]; // 물러난 크기. 작을수록 멀리 간다.
 const BLUR = 18; // 440폭 단위
@@ -115,10 +119,12 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
       };
     };
     const far = pose(1, 0, 1, BRIGHTNESS);
-    const opacity = behindText[i] ? BEHIND_TEXT_MIDWAY_OPACITY : MIDWAY.opacity;
-    const midway = { ...pose(MIDWAY.offset, opacity, MIDWAY.blur, MIDWAY.brightness), offset: MIDWAY.offset };
+    const way = PATH.map((step) => ({
+      ...pose(step.depth, step.opacity, step.blur, step.brightness),
+      offset: step.offset,
+    }));
     // 지금 모습 쪽의 값은 적지 않아, 그 요소의 지금 모습이 된다(다른 전환 위에 얹힌다).
-    return element.animate(away ? [midway, far] : [{ ...(seen.get(element) ?? far), offset: 0 }], {
+    return element.animate(away ? [...way, far] : [{ ...(seen.get(element) ?? far), offset: 0 }], {
       delay,
       duration,
       easing: away ? RECEDE_EASE : EMERGE_EASE,

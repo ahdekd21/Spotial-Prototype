@@ -7,7 +7,7 @@ import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
 import { Glow } from './Glow';
 import { Greeting } from './Greeting';
-import { greetingTiming } from './greetingTiming';
+import { introTiming, LOGO_APPEAR_MS } from './greetingTiming';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -26,9 +26,7 @@ type Props = {
   onCancel: () => void;
 };
 
-const INTRO_TYPED_MS = greetingTiming(data.persona.name).total; // 인사말이 다 쳐지는 시간
-const INTRO_INPUT_MS = INTRO_TYPED_MS - 700; // 마지막 단어가 쳐질 때 입력창이 로고에서 밀려 나온다
-const INTRO_MS = INTRO_TYPED_MS + 100;
+const INTRO = introTiming(data.persona.name);
 const SILENCE_MS = 1500; // 말이 멈춘 뒤 인식을 끝내기까지
 const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 화면 앱 모드 등)
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
@@ -41,7 +39,12 @@ const HANDOFF_MS = 1500; // 마지막 칩 뒤 결과를 넘기기까지
 // 못 알아들었을 때 비슷한 후보가 모자라면 채우는 예시 질문(사양 12장 순서).
 const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_05'];
 
-const NOISE = { '--vt-noise': noiseImage() } as CSSProperties;
+// CSS에서 쓰는 값: 칩의 입자 질감과 인트로에서 로고가 뜨는 때.
+const STYLE = {
+  '--vt-noise': noiseImage(),
+  '--logo-delay': `${INTRO.logoAt}ms`,
+  '--logo-duration': `${LOGO_APPEAR_MS}ms`,
+} as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
 const NOT_UNDERSTOOD = "I didn't catch that. Try again, or type.";
@@ -89,8 +92,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   // 인트로는 화면을 처음 열 때와 X를 누를 때. 도중에 마이크를 누르면 바로 듣기로 넘어간다.
   useEffect(() => {
     if (status !== 'intro') return;
-    const field = window.setTimeout(() => setIntroInput(true), INTRO_INPUT_MS);
-    const end = window.setTimeout(() => setStatus('idle'), INTRO_MS);
+    const field = window.setTimeout(() => setIntroInput(true), INTRO.inputAt);
+    const end = window.setTimeout(() => setStatus('idle'), INTRO.end);
     return () => {
       window.clearTimeout(field);
       window.clearTimeout(end);
@@ -261,7 +264,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const label = status === 'thinking' ? 'Spotial is thinking' : status === 'spotializing' ? 'Spotializing' : '';
 
   return (
-    <div className="vt" data-status={status} style={NOISE}>
+    <div className="vt" data-status={status} style={STYLE}>
       <Glow speech={status === 'listening' ? spoken : ''} />
       <div className="vt-blur" />
 

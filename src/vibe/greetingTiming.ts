@@ -1,19 +1,29 @@
-const START_MS = 250; // 첫 글자까지
-const STEP_MS = 45; // 글자 간격
-const COMMA_PAUSE_MS = 220; // 쉼표 뒤에 한 박자
-export const TYPE_FOCUS_MS = 650; // 한 글자가 흐림에서 선명해지는 시간
+export const WORD_RISE_MS = 800; // 한 단어가 아래에서 올라오며 선명해지는 시간
+export const LOGO_APPEAR_MS = 1100; // 로고가 천천히 떠오르는 시간
 
-// 인사말을 줄과 글자로 나누고, 글자마다 타이핑되는 시점을 정한다.
-export function greetingTiming(name: string) {
-  let at = START_MS;
-  let last = at;
+const HELLO_START_MS = 250; // "Hey"가 올라오기 시작
+const HELLO_STEP_MS = 160;
+const REST_START_MS = 1700; // 로고가 떠오르는 동안 나머지 문장이 이어진다
+const REST_STEP_MS = 110;
+
+// 인트로 순서: "Hey Olivia," → 로고 → 나머지 문장 → 로고에서 입력창.
+export function introTiming(name: string) {
+  let hello = HELLO_START_MS;
+  let rest = REST_START_MS;
+  let greeted = false; // 쉼표까지가 첫 인사
   const lines = [`Hey ${name}, what are`, 'you looking for today?'].map((line) =>
-    Array.from(line, (char) => {
-      const delay = at;
-      last = delay;
-      at += STEP_MS + (char === ',' ? COMMA_PAUSE_MS : 0);
-      return { char, delay };
+    line.split(' ').map((word) => {
+      const delay = greeted ? rest : hello;
+      if (greeted) rest += REST_STEP_MS;
+      else hello += HELLO_STEP_MS;
+      greeted ||= word.endsWith(',');
+      return { word, delay };
     }),
   );
-  return { lines, total: last + TYPE_FOCUS_MS };
+
+  const helloShown = hello - HELLO_STEP_MS + WORD_RISE_MS;
+  const logoAt = helloShown - 150; // 인사가 거의 자리 잡았을 때
+  const inputAt = logoAt + LOGO_APPEAR_MS + 600; // 로고가 다 뜨고 잠시 뒤
+  const wordsShown = rest - REST_STEP_MS + WORD_RISE_MS;
+  return { lines, logoAt, inputAt, end: Math.max(wordsShown, inputAt + 650) + 100 };
 }

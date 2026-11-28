@@ -56,3 +56,56 @@ export const HANDLE_MS = 620;
 
 // 빠르게 출발해 부드럽게 멈춘다.
 export const easeOut = (t: number) => 1 - (1 - t) ** 4;
+
+// --- 위 핸들이 오른쪽 테두리를 타고 내려가 상세 화면의 손잡이(103:216)가 된다 ---
+
+const BAR = { y: 814, from: 250, to: 190, width: 6 };
+
+// 3차 곡선을 잘게 나눈 점들.
+function sample([a, b, c, d]: Point[], steps = 24): Point[] {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const at = (k: 0 | 1) =>
+      (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t ** 2 * c[k] + t ** 3 * d[k];
+    return [at(0), at(1)];
+  });
+}
+
+// 지나가는 길: 위 핸들의 모서리 → 오른쪽 변 → 같은 모양의 아래 모서리 → y814의 가로선을 왼쪽으로.
+function route(): Point[] {
+  const corner = FULL.map(fullTop);
+  const top = [0, 3, 6].flatMap((i) => sample(corner.slice(i, i + 4)).slice(i ? 1 : 0));
+  const [, startY] = corner[0];
+  // 위 모서리를 위아래로 뒤집고 순서를 거꾸로 하면 아래 모서리가 된다.
+  const bottom = [...top].reverse().map(([x, y]): Point => [x, BAR.y + startY - y]);
+  return [...top, ...bottom, [BAR.to, BAR.y]];
+}
+
+const ROUTE = route();
+const LENGTHS = ROUTE.reduce<number[]>((sum, point, i) => {
+  if (i) sum.push(sum[i - 1] + Math.hypot(point[0] - ROUTE[i - 1][0], point[1] - ROUTE[i - 1][1]));
+  return sum;
+}, [0]);
+
+const TOTAL = LENGTHS[LENGTHS.length - 1];
+const CORNER = LENGTHS[3 * 24]; // 시작할 때의 길이(위 핸들 그대로)
+const BAR_LENGTH = BAR.from - BAR.to;
+
+function pointAt(distance: number): Point {
+  const next = Math.max(1, LENGTHS.findIndex((length) => length >= distance));
+  const span = LENGTHS[next] - LENGTHS[next - 1];
+  return lerp(ROUTE[next - 1], ROUTE[next], span ? (distance - LENGTHS[next - 1]) / span : 0);
+}
+
+const WINDOW_POINTS = 48;
+const STRETCH = 0.1; // 가는 동안 꼬리가 조금 늦어 몸이 늘어난다
+
+// progress 0은 Full의 위 핸들, 1은 상세 화면의 손잡이.
+export function dropPose(progress: number) {
+  const p = Math.min(1, Math.max(0, progress));
+  const head = CORNER + (TOTAL - CORNER) * p;
+  const tail = (TOTAL - BAR_LENGTH) * Math.max(0, p - STRETCH * Math.sin(Math.PI * p));
+  const points = Array.from({ length: WINDOW_POINTS }, (_, i) => pointAt(tail + ((head - tail) * i) / (WINDOW_POINTS - 1)));
+  const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');
+  return { points, path: d, width: 8 + (BAR.width - 8) * p };
+}

@@ -1,8 +1,10 @@
 // 상단 이미지 상세의 전환. Full이 아래로 빠르게 미끄러져 내려가며(이즈아웃) 이미지가 제자리를 잡는다.
 // 시작은 Full의 모습 그대로(대표 이미지 y0~275, 위젯 y217), 끝은 103:192(이미지 y88~792, 위젯 y837).
-export const HERO_OPEN_MS = 480;
-export const HERO_CLOSE_MS = 400;
-const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+export const HERO_OPEN_MS = 1000;
+export const HERO_CLOSE_MS = 750;
+// 부드럽게 출발해 길게 감속하는 이즈아웃. 핸들도 같은 곡선을 쓴다.
+export const HERO_BEZIER = [0.25, 0.75, 0.15, 1] as const;
+const EASE = `cubic-bezier(${HERO_BEZIER.join(', ')})`;
 
 export const GRID_DROP = 837 - 217; // 위젯이 내려가는 거리(440폭 단위)
 const HERO = { w: 440, h: 275.3 };

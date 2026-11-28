@@ -100,8 +100,12 @@ export function DetailRoute() {
           onOpenVibe={openVibe}
         />
       )}
-      {/* 상세 갤러리에는 핸들이 없다(103:192, 103:224). */}
-      <Handles source={Boolean(view.source)} hidden={Boolean(view.gallery)} theme={card.theme} onBack={goBack} />
+      {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
+      <Handles
+        mode={view.source ? 'source' : view.gallery === 'hero' ? 'images' : view.gallery ? 'hidden' : 'full'}
+        theme={card.theme}
+        onBack={goBack}
+      />
       {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
       {view.vibe && (
         <div className="sf-vibe">

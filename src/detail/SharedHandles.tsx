@@ -1,27 +1,68 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { easeOut, HANDLE_MS, handlePose } from './handles';
+import { cubicBezier } from './ease';
+import { dropPose, easeOut, HANDLE_MS, handlePose } from './handles';
+import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { themeVars } from './theme';
 
-type Props = { source: boolean; hidden?: boolean; theme: string; onBack: () => void };
+// full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
+export type HandlesMode = 'full' | 'source' | 'images' | 'hidden';
 
-// Full과 Source View가 함께 쓰는 핸들 한 쌍. 화면이 바뀌면 새 모서리로 이즈아웃하며 옮겨 간다.
-export function Handles({ source, hidden = false, theme, onBack }: Props) {
+type Props = { mode: HandlesMode; theme: string; onBack: () => void };
+
+const heroEase = cubicBezier(...HERO_BEZIER);
+
+// value를 to까지 옮기며 매 프레임 draw한다. 도중에 방향이 바뀌면 지금 자리에서 다시 출발한다.
+function useProgress(to: number, draw: () => void, timing: (to: number) => { ms: number; ease: (t: number) => number }) {
+  const value = useRef(to);
+
+  useEffect(() => {
+    const from = value.current;
+    if (from === to) return;
+    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { ms, ease } = timing(to);
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = instant ? 1 : Math.min(1, (now - start) / ms);
+      value.current = t === 1 ? to : from + (to - from) * ease(t);
+      draw();
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [to]);
+
+  return value;
+}
+
+// 화면들이 함께 쓰는 핸들 한 쌍.
+export function Handles({ mode, theme, onBack }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const top = useRef<SVGPathElement>(null);
   const bottom = useRef<SVGPathElement>(null);
-  const progress = useRef(source ? 1 : 0);
 
   const draw = () => {
     const element = box.current;
     if (!element?.clientWidth) return;
     const height = element.clientHeight / (element.clientWidth / 440);
-    const pose = handlePose(progress.current, height);
+    const pose = handlePose(toSource.current, height);
+    const drop = toImages.current;
     svg.current?.setAttribute('viewBox', `0 0 440 ${height}`);
-    svg.current?.setAttribute('stroke-width', String(pose.width));
-    top.current?.setAttribute('d', pose.topPath);
+    top.current?.setAttribute('d', drop > 0 ? dropPose(drop).path : pose.topPath);
+    top.current?.setAttribute('stroke-width', String(drop > 0 ? dropPose(drop).width : pose.width));
     bottom.current?.setAttribute('d', pose.bottomPath);
+    bottom.current?.setAttribute('stroke-width', String(pose.width));
+    // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
+    bottom.current?.setAttribute('opacity', String(Math.max(0, 1 - drop * 3)));
   };
+
+  const toSource = useProgress(mode === 'source' ? 1 : 0, draw, () => ({ ms: HANDLE_MS, ease: easeOut }));
+  // 화면(heroTransition)과 같은 시간, 같은 곡선으로 함께 움직인다.
+  const toImages = useProgress(mode === 'images' ? 1 : 0, draw, (to) => ({
+    ms: to ? HERO_OPEN_MS : HERO_CLOSE_MS,
+    ease: heroEase,
+  }));
 
   useLayoutEffect(() => {
     draw();
@@ -30,32 +71,14 @@ export function Handles({ source, hidden = false, theme, onBack }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  // 도중에 방향이 바뀌면 지금 자리에서 다시 출발한다.
-  useEffect(() => {
-    const from = progress.current;
-    const to = source ? 1 : 0;
-    if (from === to) return;
-    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const start = performance.now();
-    let frame = 0;
-    const step = (now: number) => {
-      const t = instant ? 1 : Math.min(1, (now - start) / HANDLE_MS);
-      progress.current = t === 1 ? to : from + (to - from) * easeOut(t);
-      draw();
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [source]);
-
   return (
-    <div ref={box} className="sf-handles" data-hidden={hidden || undefined} style={themeVars(theme)}>
+    <div ref={box} className="sf-handles" data-hidden={mode === 'hidden' || undefined} style={themeVars(theme)}>
       <svg ref={svg} preserveAspectRatio="none" aria-hidden="true">
         <path ref={top} />
         <path ref={bottom} />
       </svg>
       {/* Source View에서는 핸들이 뒤로 가기 버튼이다. */}
-      {source && (
+      {mode === 'source' && (
         <>
           <button type="button" className="sf-back sf-back-top" aria-label="Back" onClick={onBack} />
           <button type="button" className="sf-back sf-back-bottom" aria-label="Back" onClick={onBack} />

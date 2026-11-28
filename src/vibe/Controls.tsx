@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import micIcon from './assets/orb-glyph.svg';
 import listeningIcon from './assets/spot-listening.svg';
+import { choreograph, REST, type Frame } from './choreography';
 import { controlsPath, type Shape } from './goo';
 
 export type ControlsLayout = 'solo' | 'split' | 'triple';
@@ -13,13 +14,6 @@ const LAYOUTS: Record<ControlsLayout, Shape> = {
 };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-// 목표를 살짝 지나쳤다가 돌아온다(쫀득한 끝).
-const easeOutBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
-
-const MOVE_MS = 560;
-// 각 변이 조금씩 늦게 따라와야 그 사이에 물방울 목이 생긴다.
-const DELAY: Shape = { L: 0, R: 70, P: 30, M: 0 };
 
 type Props = {
   layout: ControlsLayout;
@@ -34,7 +28,7 @@ type Props = {
 };
 
 export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, onSubmit, onPause, onMic }: Props) {
-  const shape = useRef<Shape>({ ...LAYOUTS[layout] });
+  const shape = useRef<Frame>({ ...LAYOUTS[layout], ...REST });
   const frame = useRef(0);
   const fill = useRef<SVGPathElement>(null);
   const gradient = useRef<SVGLinearGradientElement>(null);
@@ -44,9 +38,12 @@ export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, 
   const mic = useRef<HTMLButtonElement>(null);
 
   const draw = () => {
-    const { L, R, P, M } = shape.current;
+    const { L, R, P, M, height, snap, link, blur } = shape.current;
+    const filter = blur > 0.05 ? `blur(${blur}px)` : '';
     const unit = (value: number) => `calc(${value} * var(--u))`;
-    fill.current?.setAttribute('d', controlsPath(shape.current));
+    fill.current?.setAttribute('d', controlsPath(shape.current, snap, link));
+    // 배경만 세로로 가늘어지거나 부푼다(중심 y=23).
+    fill.current?.setAttribute('transform', `translate(0 ${23 * (1 - height)}) scale(1 ${height})`);
     // 입력창은 흰색 70%, 버튼은 30%. 갈라지는 자리에서 자연스럽게 이어지게 한다.
     inputStop.current?.setAttribute('stop-opacity', String(0.3 + 0.4 * clamp((R - L - 46) / 200)));
     gradient.current?.setAttribute('x1', String(R - 4));
@@ -56,35 +53,37 @@ export function Controls({ layout, hidden, listening, inputRef, draft, onDraft, 
       field.current.style.left = unit(L);
       field.current.style.width = unit(R - L);
       field.current.style.opacity = String(clamp((R - L - 120) / 130));
+      field.current.style.filter = filter;
     }
-    if (mic.current) mic.current.style.left = unit(M - 23);
+    if (mic.current) {
+      mic.current.style.left = unit(M - 23);
+      mic.current.style.filter = filter;
+    }
     if (pause.current) {
       // 입력창 밖으로 드러난 만큼 아이콘이 초점이 맞는다.
       const shown = clamp((P + 23 - R - 24) / 28);
       pause.current.style.left = unit(P - 23);
       pause.current.style.opacity = String(shown);
-      pause.current.style.filter = shown < 1 ? `blur(${(1 - shown) * 5}px)` : '';
+      const soft = Math.max(blur, (1 - shown) * 5);
+      pause.current.style.filter = soft > 0.05 ? `blur(${soft}px)` : '';
     }
   };
 
   useLayoutEffect(draw);
 
   useEffect(() => {
-    const from = { ...shape.current };
+    const from: Shape = { ...shape.current };
     const to = LAYOUTS[layout];
+    const motion = choreograph(from, to);
     const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // 입력창이 줄며 일시정지를 떨어뜨릴 때만 오른쪽 끝이 한 번 튕긴다.
-    const bounce = to.R < from.R && layout === 'triple';
+    // 이미 목표 모양이면 움직이지 않는다.
+    if ((['L', 'R', 'P', 'M'] as const).every((key) => from[key] === to[key])) return;
     const start = performance.now();
 
     const step = (now: number) => {
-      let done = true;
-      for (const key of ['L', 'R', 'P', 'M'] as const) {
-        const t = instant ? 1 : clamp((now - start - DELAY[key]) / MOVE_MS);
-        if (t < 1) done = false;
-        const eased = key === 'R' && bounce ? easeOutBack(t) : easeOut(t);
-        shape.current[key] = from[key] + (to[key] - from[key]) * eased;
-      }
+      const t = instant ? motion.duration : now - start;
+      const done = t >= motion.duration;
+      shape.current = done ? { ...to, ...REST } : motion.at(t);
       draw();
       frame.current = done ? 0 : requestAnimationFrame(step);
     };

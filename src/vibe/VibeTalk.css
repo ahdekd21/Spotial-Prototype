@@ -201,14 +201,14 @@
   word-break: keep-all;
 }
 
-/* --- 인트로: 단어가 아래에서 올라오며 선명해진다 (Greeting.tsx) --- */
+/* --- 인트로: 단어와 글자가 아래에서 올라오며 선명해진다 (Greeting.tsx) --- */
 
 .vt-rise {
   display: inline-block;
 }
 
 .vt-greeting-intro .vt-rise {
-  animation: vt-rise 800ms cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both;
+  animation: vt-rise var(--duration) cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both;
 }
 
 /* 흐림 색은 참고 영상의 푸른빛. */

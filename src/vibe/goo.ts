@@ -3,7 +3,6 @@
 export type Shape = { L: number; R: number; P: number; M: number };
 
 const r = 23; // 버튼 반지름(피그마 46)
-const SNAP = 7; // 틈이 이보다 벌어지면 목이 끊긴다. 정지 상태의 간격은 8.
 
 const n = (value: number) => Math.round(value * 100) / 100;
 
@@ -13,14 +12,14 @@ function capsule(left: number, right: number) {
   return `M${n(left + r)} 0H${n(end - r)}A${r} ${r} 0 0 1 ${n(end - r)} ${2 * r}H${n(left + r)}A${r} ${r} 0 0 1 ${n(left + r)} 0Z`;
 }
 
-// 왼쪽 원(중심 a)과 오른쪽 원(중심 b)을 잇는 오목한 목.
-function neck(a: number, b: number) {
+// 왼쪽 원(중심 a)과 오른쪽 원(중심 b)을 잇는 오목한 목. 틈이 snap 이상이면 끊긴다.
+function neck(a: number, b: number, snap: number) {
   const d = b - a;
   const gap = d - 2 * r;
-  if (d <= 1 || gap >= SNAP) return '';
+  if (d <= 1 || gap >= snap) return '';
 
   // 틈이 벌어질수록 목이 가늘어진다.
-  const v = 0.55 - 0.45 * Math.max(0, gap / SNAP);
+  const v = 0.55 - 0.45 * Math.max(0, gap / snap);
   const overlap = d < 2 * r ? Math.acos(d / (2 * r)) : 0;
   const near = overlap + (Math.PI / 2 - overlap) * v;
   const far = Math.PI - near;
@@ -41,10 +40,10 @@ function neck(a: number, b: number) {
   );
 }
 
-export function controlsPath({ L, R, P, M }: Shape) {
+export function controlsPath({ L, R, P, M }: Shape, snap: number, link: number) {
   const inputEnd = Math.max(R, L + 2 * r) - r;
   // 오른쪽에 있는 원들을 왼쪽부터 잇는다. 입력창 속에 숨은 일시정지는 목을 만들지 않는다.
   const pauseOut = P > inputEnd + 0.5;
-  const necks = pauseOut ? neck(inputEnd, P) + neck(P, M) : neck(inputEnd, M);
+  const necks = pauseOut ? neck(inputEnd, P, snap) + neck(P, M, link) : neck(inputEnd, M, snap);
   return capsule(L, R) + capsule(P - r, P + r) + capsule(M - r, M + r) + necks;
 }

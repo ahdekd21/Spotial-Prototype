@@ -42,6 +42,20 @@ describe('scatter', () => {
     });
   });
 
+  it('글자 자리의 모듈은 어떻게 섞여도 먼저 출발해 먼저 끝난다', () => {
+    const first = [false, false, true, false, true, false];
+    [0, 0.3, 0.6, 0.99].forEach((value) => {
+      const poses = scatter(first.length, timing, () => value, first);
+      const behind = poses.filter((_, i) => first[i]);
+      const others = poses.filter((_, i) => !first[i]);
+      const latest = (list: typeof poses, key: (pose: (typeof poses)[number]) => number) => Math.max(...list.map(key));
+      expect(latest(behind, (pose) => pose.delay)).toBeLessThan(Math.min(...others.map((pose) => pose.delay)));
+      expect(latest(behind, (pose) => pose.delay + pose.duration)).toBeLessThan(
+        Math.min(...others.map((pose) => pose.delay + pose.duration)),
+      );
+    });
+  });
+
   it('하나뿐이거나 없어도 된다', () => {
     expect(scatter(1, timing)[0].delay).toBe(100);
     expect(scatter(0, timing)).toEqual([]);

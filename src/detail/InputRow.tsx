@@ -17,17 +17,24 @@ export function InputRow({ placeholder, onSubmit, onOpenVibe }: Props) {
         setDraft('');
       }}
     >
-      <input
-        value={draft}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        enterKeyHint="send"
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.
-          if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
-        }}
-      />
+      <label className="sf-field">
+        <input
+          value={draft}
+          aria-label={placeholder}
+          enterKeyHint="send"
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.
+            if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+          }}
+        />
+        {/* 글자의 대문자 높이를 Figma 좌표에 맞추려고 입력창의 placeholder 대신 쓴다. */}
+        {!draft && (
+          <span className="sf-placeholder sf-cap" aria-hidden="true">
+            {placeholder}
+          </span>
+        )}
+      </label>
       <button type="button" aria-label="Rearrange by voice" onClick={onOpenVibe}>
         <img src={markIcon} alt="" />
       </button>

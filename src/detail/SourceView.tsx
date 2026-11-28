@@ -6,6 +6,7 @@ import openIcon from './assets/open.svg';
 import { dateParts } from './compose';
 import { InputRow } from './InputRow';
 import { Photo } from './Photo';
+import { Squircle } from './SmoothBox';
 import { themeVars } from './theme';
 import type { Save } from './types';
 import './SpotlightFull.css';
@@ -57,7 +58,9 @@ export function SourceView({ save, theme, onBack, onOpenVibe }: Props) {
       <header className="sf-hero">
         <Photo path={save.image} />
       </header>
-      <span className="sf-chip sf-chip-glass sf-source-type">{TYPE_LABELS[save.kind] ?? 'Saves'}</span>
+      <span className="sf-chip sf-chip-glass sf-source-type">
+        <span className="sf-cap">{TYPE_LABELS[save.kind] ?? 'Saves'}</span>
+      </span>
 
       {source?.url && (
         <div className="sf-source-actions">
@@ -70,23 +73,24 @@ export function SourceView({ save, theme, onBack, onOpenVibe }: Props) {
         </div>
       )}
 
-      <p className="sf-source-saved">
-        {date && (
-          <>
-            Saved
-            <br />
-            <span className="sf-num">{date.day}</span> {date.month.toUpperCase()} <span className="sf-num">{date.year}</span>
-            <br />
-          </>
-        )}
-        <strong>{save.sourceApp}</strong>
-      </p>
-      <h1 className="sf-source-title">{save.title}</h1>
+      {date && (
+        <p className="sf-source-saved">
+          Saved
+          <br />
+          {date.day} {date.month.toUpperCase()} {date.year}
+        </p>
+      )}
+      <p className="sf-source-app">{save.sourceApp}</p>
+      <h1 className="sf-source-title">
+        <span>{save.title}</span>
+      </h1>
 
-      <div className="sf-capture" aria-label={capture ? 'Saved app screen' : 'App screen not available'}>
-        <Photo path={capture} />
-        {capture && <Photo path={capture} className="sf-image-soft" />}
-      </div>
+      <Squircle size={{ w: 384, h: 610 }} radii={[54, 54, 54, 54]} smoothing={0.7} className="sf-capture">
+        <div role="img" aria-label={capture ? 'Saved app screen' : 'App screen not available'}>
+          <Photo path={capture} className="sf-capture-shot" />
+          {capture && <Photo path={capture} className="sf-capture-shot sf-capture-soft" />}
+        </div>
+      </Squircle>
 
       <button type="button" className="sf-back sf-back-top" aria-label="Back" onClick={onBack}>
         <img src={handleTop} alt="" />

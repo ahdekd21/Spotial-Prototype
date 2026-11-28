@@ -10,10 +10,9 @@ export function MapWidget({ save, saves }: WidgetProps) {
     <div className="sf-widget sf-gradient sf-map">
       <Photo path={save.image} className="sf-texture" />
       <Chip label="Map" />
-      <StackDots count={saves.length} />
+      <StackDots count={saves.length} active={saves.indexOf(save)} />
       <div className="sf-copy">
-        <p className="sf-title">{name}</p>
-        {place?.area && place.area !== name && <p className="sf-meta">{place.area}</p>}
+        <p className="sf-title">{place?.area && place.area !== name ? `${name}, ${place.area}` : name}</p>
       </div>
     </div>
   );

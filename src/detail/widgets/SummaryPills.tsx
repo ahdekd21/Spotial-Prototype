@@ -3,8 +3,8 @@ export function SummaryPills({ rows }: { rows: { label: string; count: number }[
     <ul className="sf-summary">
       {rows.map((row) => (
         <li key={row.label}>
-          <span>{row.label}</span>
-          <span className="sf-num">{row.count}</span>
+          <span className="sf-cap">{row.label}</span>
+          <span className="sf-cap sf-num">{row.count}</span>
         </li>
       ))}
     </ul>

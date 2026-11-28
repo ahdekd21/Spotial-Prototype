@@ -7,11 +7,12 @@ export function ArticleWidget({ save, saves }: WidgetProps) {
   return (
     <div className="sf-widget sf-gradient sf-article">
       <Photo path={save.image} className="sf-texture" />
+      <span className="sf-article-sheen" />
       <Chip label={save.kind === 'post' ? 'Post' : 'Article'} tone="glass" />
-      <StackDots count={saves.length} />
-      <div className="sf-copy">
+      <StackDots count={saves.length} active={saves.indexOf(save)} />
+      <div className="sf-copy sf-article-copy">
         <p className="sf-title">{save.title}</p>
-        {excerpt && <p className="sf-meta sf-excerpt">{excerpt}</p>}
+        {excerpt && <p className="sf-meta">{excerpt}</p>}
       </div>
     </div>
   );

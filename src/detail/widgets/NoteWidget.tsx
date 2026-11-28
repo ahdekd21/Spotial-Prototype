@@ -1,5 +1,4 @@
 import { dateParts } from '../compose';
-import { Photo } from '../Photo';
 import type { WidgetProps } from '../types';
 import { Chip, StackDots } from './parts';
 
@@ -10,7 +9,6 @@ export function NoteWidget({ save, saves }: WidgetProps) {
   const date = dateParts(save.savedAt);
   return (
     <div className="sf-widget sf-gradient sf-note">
-      <Photo path={save.image} className="sf-texture" />
       <Chip label={LABELS[save.kind] ?? 'Your note'} />
       <StackDots count={saves.length} active={saves.indexOf(save)} dark />
       <div className="sf-note-body">

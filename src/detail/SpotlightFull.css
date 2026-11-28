@@ -189,25 +189,14 @@
   border-radius: calc(54 * var(--u));
 }
 
-/* 공통 테마 필드(field.ts)를 타일 좌표만큼 밀어 보여 준다. */
+/* 공통 테마 필드(field.ts)를 타일 좌표만큼 밀어 보여 준다.
+   글 위젯(노트, 지도, 글)의 바탕은 이것뿐이다. 저장 이미지는 영상, 이미지 위젯과 상단 이미지에만 넣는다. */
 .sf-gradient {
   background-color: var(--sf-background);
   background-image: var(--sf-field-image);
   background-repeat: no-repeat;
   background-size: calc(404 * var(--u)) calc(666 * var(--u));
   background-position: var(--x) var(--y);
-}
-
-.sf-photo.sf-texture {
-  opacity: 0.25;
-}
-
-.sf-map .sf-photo.sf-texture {
-  opacity: 0.2;
-}
-
-.sf-article .sf-photo.sf-texture {
-  opacity: 0.35;
 }
 
 /* 위 흰색 40% → 32.4% 지점에서 사라짐 */

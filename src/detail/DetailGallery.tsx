@@ -86,19 +86,17 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
       <button type="button" className="sf-chip sf-gallery-type" onClick={onBack} aria-label={`${TITLES[kind]}, back`}>
         <span className="sf-cap">{TITLES[kind]}</span>
       </button>
-      <div className="sf-source-actions sf-gallery-actions">
-        <button
-          type="button"
-          aria-label="Copy link"
-          aria-disabled={!link}
-          onClick={() => link && navigator.clipboard?.writeText(link)}
-        >
-          <img src={linkIcon} alt="" />
-        </button>
-        <a href={link} target="_blank" rel="noreferrer" aria-label="Open source" aria-disabled={!link}>
-          <img src={openIcon} alt="" />
-        </a>
-      </div>
+      {/* 저장에 원본 주소가 있을 때만 그린다. */}
+      {link && (
+        <div className="sf-source-actions sf-gallery-actions">
+          <button type="button" aria-label="Copy link" onClick={() => navigator.clipboard?.writeText(link)}>
+            <img src={linkIcon} alt="" />
+          </button>
+          <a href={link} target="_blank" rel="noreferrer" aria-label="Open source">
+            <img src={openIcon} alt="" />
+          </a>
+        </div>
+      )}
 
       {saves.length > 1 && (
         <span className="sf-dots sf-gallery-dots" aria-label={`${index + 1} of ${saves.length}`}>

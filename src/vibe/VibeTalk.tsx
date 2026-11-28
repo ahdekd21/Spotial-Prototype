@@ -52,10 +52,14 @@ const NOT_UNDERSTOOD = "I didn't catch that. Try again, or type.";
 function errorNotice(reason: string) {
   if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
   if (reason === 'not-allowed') return 'Microphone access is off. Type your question instead.';
+  if (reason === 'audio-capture') return 'No microphone found. Type your question instead.';
+  if (reason === 'network') return "Voice input can't connect right now. Type your question instead.";
   return "Voice input isn't available. Type your question instead.";
 }
 
-type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean };
+// 전사 오류를 가를 때 쓴다: 마이크가 어디까지 받았는지.
+type Heard = 'nothing' | 'audio' | 'sound' | 'speech';
+type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean; heard: Heard };
 
 export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [status, setStatus] = useState<Status>('intro');
@@ -120,9 +124,11 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   };
 
   const failTranscription = (reason: string) => {
+    const heard = session.current?.heard ?? 'nothing';
     closeSession();
     console.warn('[vibe] transcription_error', {
       reason,
+      heard,
       secureContext: window.isSecureContext,
       standalone: window.matchMedia('(display-mode: standalone)').matches,
     });
@@ -205,7 +211,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     // 문장 중간에 잠깐 쉬어도 이어서 듣고, 끝은 SILENCE_MS로 판단한다.
     recognition.continuous = true;
 
-    const current: Session = { recognition, transcript: '', stopping: false };
+    const current: Session = { recognition, transcript: '', stopping: false, heard: 'nothing' };
     const isCurrent = () => session.current === current;
     const waitForResponse = () => {
       if (isCurrent() && !current.transcript && !current.stopping) {
@@ -214,7 +220,16 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     };
 
     recognition.onstart = waitForResponse;
-    recognition.onaudiostart = waitForResponse;
+    recognition.onaudiostart = () => {
+      current.heard = 'audio';
+      waitForResponse();
+    };
+    recognition.onsoundstart = () => {
+      current.heard = 'sound';
+    };
+    recognition.onspeechstart = () => {
+      current.heard = 'speech';
+    };
     recognition.onresult = (event) => {
       if (!isCurrent()) return;
       current.transcript = Array.from(event.results, (result) => result[0].transcript).join('');

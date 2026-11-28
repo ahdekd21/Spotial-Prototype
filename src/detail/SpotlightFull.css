@@ -821,8 +821,8 @@
   z-index: 10;
 }
 
-/* 열릴 때: 테두리의 이너섀도가 바깥에서 먼저 들어오고, 가운데는 "Hey Olivia, what are"가 뜨는 동안 비쳐 있다가
-   "you"에 맞춰 닫힌다. 그사이 아래의 모듈들이 흐려지며 물러난다(vibeTransition.ts). */
+/* 열릴 때: 테두리의 이너섀도가 바깥에서 먼저 들어오고, 가운데는 비쳐 있다가 마지막에 닫힌다.
+   그사이 아래의 모듈들이 흐려지며 물러난다(vibeTransition.ts). */
 @property --vibe-hole {
   syntax: '<percentage>';
   inherits: false;

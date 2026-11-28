@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import data from '../data/olivia.json';
-import { highlightSpans, matchUtterance, querySpans } from './match';
+import { querySpans } from './chips';
+import { highlightSpans, matchUtterance } from './match';
 
 const candidates = data.guideQueries;
 const context = data.entryContexts.maps.context;
@@ -70,7 +71,17 @@ describe('highlightSpans', () => {
 
   it.each(candidates)('highlights phrases that exist in the English query of $id', ({ id, en }) => {
     const spans = querySpans(id, en);
-    expect(spans.length).toBeGreaterThan(1);
+    expect(spans.length).toBeGreaterThan(0);
     spans.slice(1).forEach((span, i) => expect(span.start).toBeGreaterThanOrEqual(spans[i].end));
+  });
+
+  it.each([
+    ['gq_01', ['Sydney restaurant', "I've saved"]],
+    ['gq_02', ['Bondi', 'tomorrow']],
+    ['gq_05', ['Jordan recommended']],
+    ['gq_07', ['buy', 'beach', 'tomorrow']],
+  ])('uses the chip phrases from the spec for %s', (id, phrases) => {
+    const { en } = candidates.find((candidate) => candidate.id === id)!;
+    expect(querySpans(id, en).map((span) => en.slice(span.start, span.end))).toEqual(phrases);
   });
 });

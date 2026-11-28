@@ -7,6 +7,7 @@ import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
 import { Glow } from './Glow';
 import { Greeting } from './Greeting';
+import { greetingTiming } from './greetingTiming';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -25,8 +26,9 @@ type Props = {
   onCancel: () => void;
 };
 
-const INTRO_INPUT_MS = 1900; // 인트로에서 입력창이 로고에서 밀려 나오는 시점
-const INTRO_MS = 2600;
+const INTRO_TYPED_MS = greetingTiming(data.persona.name).total; // 인사말이 다 쳐지는 시간
+const INTRO_INPUT_MS = INTRO_TYPED_MS - 700; // 마지막 단어가 쳐질 때 입력창이 로고에서 밀려 나온다
+const INTRO_MS = INTRO_TYPED_MS + 100;
 const SILENCE_MS = 1500; // 말이 멈춘 뒤 인식을 끝내기까지
 const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 화면 앱 모드 등)
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때

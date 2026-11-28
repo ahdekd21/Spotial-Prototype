@@ -195,7 +195,7 @@
   background-color: var(--sf-background);
   background-image: var(--sf-field-image);
   background-repeat: no-repeat;
-  background-size: calc(404 * var(--u)) calc(666 * var(--u));
+  background-size: calc(412 * var(--u)) calc(1100 * var(--u)); /* field.ts의 CANVAS */
   background-position: var(--x) var(--y);
 }
 
@@ -419,7 +419,11 @@
   mask-image: linear-gradient(#000 63%, transparent 93%);
 }
 
+/* 흐리면 가장자리가 비치므로, 옆으로 넉넉히 키워 카드 안에는 가장자리가 보이지 않게 한다. */
 .sf-photo.sf-video-soft {
+  left: calc(-48 * var(--u));
+  width: calc(100% + 96 * var(--u));
+  max-width: none;
   filter: blur(calc(24 * var(--u)));
 }
 
@@ -428,15 +432,15 @@
   left: calc(-0.2 * var(--u));
   top: calc(111 * var(--u));
   width: calc(200 * var(--u));
-  height: calc(127 * var(--u));
+  height: calc(141 * var(--u)); /* 카드 바닥까지 */
   background: radial-gradient(
     calc(270 * var(--u)) calc(108 * var(--u)) at calc(97 * var(--u)) calc(8.6 * var(--u)),
     var(--sf-media-tint),
     var(--sf-media-top)
   );
-  /* 위는 크게, 아래 끝은 살짝 풀어 카드의 바탕색이 비치게 한다. */
-  -webkit-mask-image: linear-gradient(transparent, #000 40%, #000 86%, transparent);
-  mask-image: linear-gradient(transparent, #000 40%, #000 86%, transparent);
+  /* 위는 크게 풀고, 아래도 바닥까지 길게 풀어 띠의 경계 없이 카드의 바탕색이 비치게 한다. */
+  -webkit-mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
 }
 
 /* 제목 y132, 출처 y154. 제목이 두 줄이면 위로 자란다. */

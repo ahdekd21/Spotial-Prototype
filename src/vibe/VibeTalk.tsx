@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import bg from './assets/bg.svg';
 import closeIcon from './assets/close.svg';
 import orbGlow from './assets/orb-glow.svg';
 import orbGlyph from './assets/orb-glyph.svg';
 import orbRing from './assets/orb-ring.svg';
 import retryIcon from './assets/retry.svg';
 import data from '../data/olivia.json';
+import { Glow } from './Glow';
 import { highlightSpans, matchUtterance, querySpans, rankCandidates } from './match';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
 import { Transcript } from './Transcript';
@@ -196,7 +196,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   return (
     <div className="vt" data-status={status}>
-      <img className="vt-bg" src={bg} alt="" />
+      <Glow speech={status === 'listening' ? spoken : ''} />
       <div className="vt-blur" />
 
       <header className="vt-header">

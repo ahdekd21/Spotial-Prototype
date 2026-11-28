@@ -199,6 +199,17 @@
   background-position: var(--x) var(--y);
 }
 
+/* 지도 그림은 그라디언트 위에 옅게 얹는다. */
+.sf-map-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
 /* 위 흰색 40% → 32.4% 지점에서 사라짐 */
 .sf-article-sheen {
   position: absolute;

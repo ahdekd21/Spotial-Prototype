@@ -321,8 +321,9 @@
   content: '';
   position: absolute;
   z-index: -1;
-  /* 행간 35.34 안에 높이 32. 위아래 칩 사이에 3.3이 남는다(피그마 26:75). */
-  inset: calc(1.67 * var(--u)) 0;
+  /* 높이 32. 행간 35.34라서 위아래 칩 사이에 3.3이 남는다(피그마 26:75).
+     글자 상자의 가운데보다 2.1 내려, 칩의 가운데가 줄의 글자 가운데(기준선 위 8.2)에 온다. */
+  inset: calc(3.09 * var(--u)) 0 calc(-1.09 * var(--u));
   border-radius: calc(22.654 * var(--u));
   background: var(--vt-noise, none), var(--chip);
   background-size: 48px 48px, auto, auto;
@@ -336,15 +337,16 @@
     transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* 칩 속 글자는 말하는 글보다 조금 작고 살짝 두껍다. 작아진 만큼 올려 가운데에 두고, 행간은 그대로다. */
+/* 칩 속 글자는 말하는 글보다 조금 작고 살짝 두껍다. 기준선을 1 올려 대문자와 소문자가 칩 가운데에 걸치게 한다.
+   줄 높이 34는 칩이 있는 줄이 다른 줄보다 벌어지지 않게 하는 값이다. */
 .vt-chip-on {
   margin: 0 calc(1 * var(--u));
   padding: 0 calc(13 * var(--u));
   color: #000;
-  font-size: calc(24.5 * var(--u));
+  font-size: calc(23.5 * var(--u));
   font-weight: 600;
-  line-height: calc(35.34 * var(--u));
-  vertical-align: calc(0.8 * var(--u));
+  line-height: calc(34 * var(--u));
+  vertical-align: calc(1 * var(--u));
 }
 
 /* 칩만 남는 상태(피그마 46:941). 진하기(--dim)는 Transcript.tsx가 줄 위치로 정한다. */

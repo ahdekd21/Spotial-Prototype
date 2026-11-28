@@ -2,8 +2,6 @@ import { useMemo, type CSSProperties, type ComponentType } from 'react';
 import '@fontsource/syncopate/400.css';
 import '@fontsource/syncopate/700.css';
 import bottomShape from './assets/bottom-shape.svg';
-import handleBottom from './assets/handle-bottom.svg';
-import handleTop from './assets/handle-top.svg';
 import { RiseText } from '../vibe/Rise';
 import '../vibe/VibeTalk.css'; // 타이포 모션(.vt-rise)
 import { faceOf, getSaves, summaryCounts } from './compose';
@@ -116,8 +114,6 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
       </div>
 
       <ProgressiveBlur />
-      <img className="sf-handle sf-handle-top" src={handleTop} alt="" />
-      <img className="sf-handle sf-handle-bottom" src={handleBottom} alt="" />
       <InputRow
         placeholder="Ask or rearrange this grid"
         // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.

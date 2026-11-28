@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, getSaves } from './compose';
+import { Handles } from './SharedHandles';
 import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
+import type { Save } from './types';
+
+const CLOSE_MS = 280; // Source View가 흐려지며 닫히는 시간(CSS의 sf-close)
 
 // Full 위에 열린 것. 방문 기록에 올려, Safari의 뒤로 가기 제스처로도 하나씩 닫히게 한다.
 type View = { source?: string; vibe?: boolean };
@@ -17,6 +21,15 @@ export function DetailRoute() {
   const [view, setView] = useState<View>({});
   const card = (asked && rearrange(asked.cardId)) || first;
   const source = view.source ? getSaves([view.source])[0] : undefined;
+  // 닫히는 모션 동안에는 직전의 Source View를 남겨 둔다.
+  const [shown, setShown] = useState<Save>();
+  if (source && source !== shown) setShown(source);
+
+  useEffect(() => {
+    if (source || !shown) return;
+    const timer = window.setTimeout(() => setShown(undefined), CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [source, shown]);
 
   useEffect(() => {
     const back = (event: PopStateEvent) => setView(event.state?.sf ?? {});
@@ -54,9 +67,17 @@ export function DetailRoute() {
         onSelectChunk={(chunk) => open({ source: faceOf(getSaves(chunk.saveIds), card.heroSaveId).id })}
         onOpenVibe={openVibe}
       />
-      {source && (
-        <SourceView save={source} theme={card.theme} onBack={() => window.history.back()} onOpenVibe={openVibe} />
+      {shown && (
+        <SourceView
+          key={shown.id}
+          save={shown}
+          theme={card.theme}
+          closing={!source}
+          onBack={() => window.history.back()}
+          onOpenVibe={openVibe}
+        />
       )}
+      <Handles source={Boolean(source)} theme={card.theme} onBack={() => window.history.back()} />
       {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
       {view.vibe && (
         <div className="sf-vibe">

@@ -569,85 +569,32 @@
 
 /* --- 하단: 블러, 핸들, 입력 행 --- */
 
-/* 바닥의 빛(BottomGlow.tsx). 스크롤 영역보다 먼저 그려 항상 위젯 뒤에 있다. */
+/* 바닥의 빛(1:2503, BottomGlow.tsx). 스크롤 영역보다 먼저 그려 항상 위젯 뒤에 있다.
+   좌우와 아래가 화면 밖으로 넉넉히 나가 있어, 움직여도 가장자리가 보이지 않는다. */
 .sf-glow {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  left: calc(-100.41 * var(--u));
+  bottom: calc(-65 * var(--u));
+  width: calc(640.82 * var(--u));
+  height: calc(249.33 * var(--u));
+  background-size: 100% 100%;
   pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: sf-drift 11s ease-in-out infinite;
+  will-change: transform;
 }
 
-/* 중심을 화면 바닥 가까이에 둔 타원. 정규분포에 가까운 단계로 사라져 경계가 생기지 않는다. */
-.sf-glow i {
-  --peak: 60%;
-  position: absolute;
-  left: calc((var(--cx) - var(--w) / 2) * var(--u));
-  bottom: calc((var(--cy) - var(--h) / 2) * var(--u));
-  width: calc(var(--w) * var(--u));
-  height: calc(var(--h) * var(--u));
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--sf-glow) var(--peak), transparent),
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.93), transparent) 12%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.76), transparent) 25%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.54), transparent) 39%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.33), transparent) 53%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.17), transparent) 66%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.07), transparent) 79%,
-    color-mix(in srgb, var(--sf-glow) calc(var(--peak) * 0.02), transparent) 90%,
-    transparent
-  );
-  transform-origin: 50% 50%;
-  animation: sf-breathe var(--period) ease-in-out var(--phase) infinite alternate;
-  will-change: transform, opacity;
-}
-
-/* 넓게 깔리는 바탕 */
-.sf-glow i:nth-child(1) {
-  --cx: 220;
-  --cy: -14;
-  --w: 900;
-  --h: 420;
-  --peak: 58%;
-  --period: 4.2s;
-  --phase: 0s;
-  --drift: 0;
-  --swell: 1.22;
-}
-
-/* 좌우에서 번갈아 차오르는 빛 */
-.sf-glow i:nth-child(2) {
-  --cx: 96;
-  --cy: -30;
-  --w: 520;
-  --h: 330;
-  --peak: 42%;
-  --period: 5.6s;
-  --phase: -2.1s;
-  --drift: 46;
-  --swell: 1.36;
-}
-
-.sf-glow i:nth-child(3) {
-  --cx: 352;
-  --cy: -42;
-  --w: 500;
-  --h: 330;
-  --peak: 38%;
-  --period: 6.8s;
-  --phase: -4.7s;
-  --drift: -52;
-  --swell: 1.4;
-}
-
-@keyframes sf-breathe {
-  from {
-    opacity: 0.45;
-    transform: translateX(0) scale(0.94, 0.78);
+/* 좌우로 흐르며 높이가 아주 조금 달라진다. */
+@keyframes sf-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1, 1);
   }
-  to {
-    opacity: 1;
-    transform: translateX(calc(var(--drift) * var(--u))) scale(1.08, var(--swell));
+  30% {
+    transform: translate(calc(22 * var(--u)), calc(-2 * var(--u))) scale(1.01, 1.05);
+  }
+  65% {
+    transform: translate(calc(-18 * var(--u)), calc(1 * var(--u))) scale(1.02, 0.97);
   }
 }
 

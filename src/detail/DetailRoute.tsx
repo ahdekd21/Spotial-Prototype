@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
@@ -10,6 +10,7 @@ import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
 import type { GalleryKind } from './types';
+import { emerge, recede, VIBE_ENTER_MS, VIBE_EXIT_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
@@ -49,6 +50,32 @@ export function DetailRoute() {
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
 
+  // 바이브토크. 닫은 뒤에도 걷히는 동안은 남겨 두고, 열 때마다 새로 시작한다.
+  const vibeOpen = Boolean(view.vibe);
+  const [vibe, setVibe] = useState({ open: false, mounted: false, run: 0 });
+  if (vibeOpen !== vibe.open) {
+    setVibe({ open: vibeOpen, mounted: true, run: vibe.run + Number(vibeOpen) });
+  }
+  const vibeLeaving = vibe.mounted && !vibeOpen;
+
+  useEffect(() => {
+    if (!vibeLeaving) return;
+    const timer = window.setTimeout(() => setVibe((it) => ({ ...it, mounted: false })), VIBE_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [vibeLeaving]);
+
+  // 열리면 화면의 모듈들이 뒤로 물러나고, 닫히면 돌아온다.
+  const stage = useRef<HTMLElement>(null);
+  const receded = useRef<Animation[]>([]);
+  useLayoutEffect(() => {
+    if (vibeOpen) {
+      receded.current = recede(stage.current!);
+    } else if (receded.current.length) {
+      emerge(stage.current!, receded.current);
+      receded.current = [];
+    }
+  }, [vibeOpen]);
+
   const leaving = useRef(false); // 뒤로 가는 중
 
   useEffect(() => {
@@ -76,12 +103,14 @@ export function DetailRoute() {
   const openVibe = () => open({ ...view, vibe: true });
 
   const closeVibe = () => {
+    if (!vibeOpen) return; // 걷히는 중
     setView({ ...view, vibe: false });
     window.history.back();
   };
 
   // 열린 것을 모두 닫고, 고른 질문의 Spotlight로 Full을 바꾼다.
   const applyMatch = (cardId: string) => {
+    if (!vibeOpen) return;
     const depth = Number(Boolean(openKey)) + Number(Boolean(view.vibe));
     setAsked((previous) => ({ cardId, run: (previous?.run ?? 0) + 1 }));
     setView({});
@@ -89,7 +118,7 @@ export function DetailRoute() {
   };
 
   return (
-    <main>
+    <main ref={stage}>
       {/* Full은 아래에 그대로 두어 읽던 위치가 남는다. 재구성하면 key가 바뀌어 처음부터 다시 나타난다. */}
       <SpotlightFull
         key={`${card.id}:${asked?.run ?? 0}`}
@@ -146,8 +175,19 @@ export function DetailRoute() {
         onBack={goBack}
       />
       {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
-      {view.vibe && (
-        <div className="sf-vibe">
+      {vibe.mounted && (
+        <div
+          key={vibe.run}
+          className="sf-vibe"
+          data-leaving={vibeLeaving || undefined}
+          style={{ '--vibe-enter': `${VIBE_ENTER_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties}
+          // 닫기를 누르면 바이브토크가 처음 화면으로 되돌아가기 전에, 보이는 모습 그대로 걷어 낸다.
+          onClickCapture={(event) => {
+            if (!(event.target as Element).closest('.vt-close')) return;
+            event.stopPropagation();
+            closeVibe();
+          }}
+        >
           <VibeTalk
             context={{ ...data.entryContexts.maps.context, for: card.intents }}
             candidates={data.guideQueries}

@@ -821,6 +821,112 @@
   z-index: 10;
 }
 
+/* 열릴 때: 테두리의 이너섀도가 바깥에서 먼저 들어오고, 가운데는 "Hey Olivia, what are"가 뜨는 동안 비쳐 있다가
+   "you"에 맞춰 닫힌다. 그사이 아래의 모듈들이 흐려지며 물러난다(vibeTransition.ts). */
+@property --vibe-hole {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -45%;
+}
+
+.sf-vibe .vt {
+  animation: sf-vibe-dim var(--vibe-enter) linear both;
+}
+
+.sf-vibe .vt-glow {
+  -webkit-mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 45%));
+  mask-image: radial-gradient(71% 71%, transparent var(--vibe-hole), #000 calc(var(--vibe-hole) + 45%));
+  animation: sf-vibe-frame var(--vibe-enter) linear both;
+}
+
+.sf-vibe .vt-header,
+.sf-vibe .vt-blur {
+  animation: sf-vibe-chrome 700ms ease-out 300ms both;
+}
+
+@keyframes sf-vibe-dim {
+  0% {
+    background-color: transparent;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.6);
+  }
+  100% {
+    background-color: #111;
+  }
+}
+
+@keyframes sf-vibe-frame {
+  0% {
+    --vibe-hole: 66%;
+    opacity: 0;
+    scale: 1.26;
+    animation-timing-function: cubic-bezier(0.25, 0.5, 0.35, 1);
+  }
+  35% {
+    --vibe-hole: 52%;
+    opacity: 1;
+    scale: 1.06;
+    animation-timing-function: linear;
+  }
+  82% {
+    --vibe-hole: 42%;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  100% {
+    --vibe-hole: -45%;
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes sf-vibe-chrome {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 닫힐 때: 가운데부터 열리며 빛이 테두리 밖으로 물러난다. 열리던 도중에도 지금 모습에서 이어지도록,
+   열 때의 모션은 그대로 두고 그 위에 얹는다. */
+.sf-vibe[data-leaving] {
+  pointer-events: none;
+  animation: sf-vibe-gone var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt {
+  pointer-events: none;
+  animation:
+    sf-vibe-dim var(--vibe-enter) linear both,
+    sf-vibe-clear var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.sf-vibe[data-leaving] .vt-glow {
+  animation:
+    sf-vibe-frame var(--vibe-enter) linear both,
+    sf-vibe-frame-out var(--vibe-exit) cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes sf-vibe-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-vibe-clear {
+  40% {
+    background-color: transparent;
+  }
+  to {
+    background-color: transparent;
+    filter: blur(calc(10 * var(--u)));
+  }
+}
+
+@keyframes sf-vibe-frame-out {
+  to {
+    --vibe-hole: 66%;
+    scale: 1.18;
+  }
+}
+
 /* --- Source View (11:1423) --- */
 
 .sf-source {
@@ -1072,6 +1178,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sf-vibe .vt,
+  .sf-vibe .vt *,
   .sf-bar *,
   .sf,
   .sf *,

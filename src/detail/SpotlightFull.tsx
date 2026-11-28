@@ -3,6 +3,7 @@ import '@fontsource/syncopate/400.css';
 import '@fontsource/syncopate/700.css';
 import { RiseText } from '../vibe/Rise';
 import '../vibe/VibeTalk.css'; // 타이포 모션(.vt-rise)
+import { BottomBlur } from './BottomBlur';
 import { BottomGlow } from './BottomGlow';
 import { faceOf, getSaves, summaryCounts } from './compose';
 import { themeField } from './field';
@@ -31,6 +32,7 @@ const WIDGETS: Record<WidgetType, ComponentType<WidgetProps>> = {
 };
 
 const STAGGER_MS = 80;
+const SCROLL_END = 208; // 마지막 위젯 아래의 여백(440폭 단위). 바닥 흐림(200)보다 크게
 
 const unit = (value: number) => `calc(${value} * var(--u))`;
 
@@ -59,7 +61,8 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
       <BottomGlow />
 
       <div className="sf-scroll">
-        <div className="sf-content" style={{ height: unit(bottom + 100) }}>
+        {/* 끝까지 올리면 마지막 위젯이 아래 흐림 위로 나온다. */}
+        <div className="sf-content" style={{ height: unit(bottom + SCROLL_END) }}>
           <header className="sf-hero">
             <Photo path={hero?.image} />
           </header>
@@ -112,6 +115,7 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
         </div>
       </div>
 
+      <BottomBlur />
       <InputRow
         placeholder="Ask or rearrange this grid"
         // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.

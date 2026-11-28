@@ -580,22 +580,66 @@
   background-size: 100% 100%;
   pointer-events: none;
   transform-origin: 50% 100%;
-  animation: sf-drift 11s ease-in-out infinite;
+  animation: sf-drift 9s ease-in-out infinite;
   will-change: transform;
 }
 
-/* 좌우로 흐르며 높이가 아주 조금 달라진다. */
+/* 좌우로 흐르며 높이가 조금 달라진다. */
 @keyframes sf-drift {
   0%,
   100% {
     transform: translate(0, 0) scale(1, 1);
   }
   30% {
-    transform: translate(calc(22 * var(--u)), calc(-2 * var(--u))) scale(1.01, 1.05);
+    transform: translate(calc(44 * var(--u)), calc(-6 * var(--u))) scale(1.02, 1.12);
   }
   65% {
-    transform: translate(calc(-18 * var(--u)), calc(1 * var(--u))) scale(1.02, 0.97);
+    transform: translate(calc(-38 * var(--u)), calc(4 * var(--u))) scale(1.05, 0.92);
   }
+}
+
+/* 바닥의 진행형 흐림(BottomBlur.tsx). 위젯 위, 입력 행 아래. 겹칠수록 흐림이 쌓여 아래로 갈수록 강해진다. */
+.sf-blur {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(200 * var(--u));
+  pointer-events: none;
+}
+
+.sf-blur i {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  backdrop-filter: blur(calc(var(--blur) * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+}
+
+/* 첨부 시안 기준: y772 근처부터 흐려지기 시작해 y800에서 뚜렷하고, 입력 행 둘레에서 가장 강하다. */
+.sf-blur i:nth-child(1) {
+  --blur: 3;
+  --from: 7%;
+  --to: 17%;
+}
+
+.sf-blur i:nth-child(2) {
+  --blur: 4.5;
+  --from: 14%;
+  --to: 25%;
+}
+
+.sf-blur i:nth-child(3) {
+  --blur: 6.5;
+  --from: 22%;
+  --to: 38%;
+}
+
+.sf-blur i:nth-child(4) {
+  --blur: 10;
+  --from: 34%;
+  --to: 60%;
 }
 
 /* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */

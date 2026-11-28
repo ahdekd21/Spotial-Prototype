@@ -1,11 +1,10 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Span } from './chips';
+import { riseStyle } from './Rise';
+import { riseSentence, WORD_RISE_MS, WORD_STEP_MS, type Part } from './typeMotion';
 
-const WORD_STAGGER_MS = 50;
-const STAGGER_LIMIT_MS = 1200;
-export const CHAR_FOCUS_MS = 600;
-
-const delayStyle = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
+// 받아쓴 말이 한꺼번에 많이 들어와도 이 시간 안에는 다 출발한다.
+const STAGGER_LIMIT_MS = 600;
 
 // 길어지면 방금 들어온 줄이 보이도록 아래를 따라간다.
 type ScrollerProps = { label: string; className: string; children: ReactNode; extra?: ReactNode };
@@ -32,15 +31,16 @@ function Scroller({ label, className, children, extra }: ScrollerProps) {
   );
 }
 
-// 받아쓰기와 입력한 문장. 새로 들어온 단어만 블러에서 선명해진다.
+// 받아쓰기와 입력한 문장. 새로 들어온 단어만 아래에서 올라온다.
+// 말하는 중에는 마지막 단어를 알 수 없으므로 단어 박자만 쓴다.
 export function SpokenText({ text, leaving }: { text: string; leaving: boolean }) {
   const words = text.split(/\s+/).filter(Boolean);
   // 한 번 정한 지연은 바꾸지 않는다. 바꾸면 이미 나온 단어가 다시 움직인다.
   const delays = useRef<number[]>([]);
   const added = words.length - delays.current.length;
   if (added > 0) {
-    const stagger = Math.min(WORD_STAGGER_MS, STAGGER_LIMIT_MS / added);
-    for (let i = 0; i < added; i += 1) delays.current.push(i * stagger);
+    const step = Math.min(WORD_STEP_MS, STAGGER_LIMIT_MS / added);
+    for (let i = 0; i < added; i += 1) delays.current.push(i * step);
   }
 
   return (
@@ -48,7 +48,7 @@ export function SpokenText({ text, leaving }: { text: string; leaving: boolean }
       {words.map((word, index) => (
         // 중간 전사는 단어 내용이 고쳐지므로 자리(index)를 key로 쓴다.
         <span key={index}>
-          <span className="vt-word" style={delayStyle(delays.current[index])}>
+          <span className="vt-rise vt-word" style={riseStyle({ delay: delays.current[index], duration: WORD_RISE_MS })}>
             {word}
           </span>{' '}
         </span>
@@ -57,10 +57,16 @@ export function SpokenText({ text, leaving }: { text: string; leaving: boolean }
   );
 }
 
-const charStagger = (text: string) => Math.min(40, STAGGER_LIMIT_MS / Math.max(1, text.length));
-
-// 영어 질의가 왼쪽부터 다 선명해지기까지 걸리는 시간.
-export const queryFocusMs = (text: string) => text.length * charStagger(text) + CHAR_FOCUS_MS;
+// 글자 위치마다 어느 조각과 함께 올라오는지. 마지막 단어만 글자마다 조각이 다르다.
+function partsByPosition(text: string) {
+  const sentence = riseSentence(text);
+  const at: Part[] = [];
+  Array.from(text.matchAll(/\S+/g)).forEach((match, word) => {
+    const parts = sentence[word];
+    for (let i = 0; i < match[0].length; i += 1) at[match.index + i] = parts[parts.length > 1 ? i : 0];
+  });
+  return at;
+}
 
 type Piece = { start: number; end: number; chip: number | null };
 
@@ -88,10 +94,10 @@ function clusters(text: string, spans: Span[]) {
   return result.filter((cluster) => cluster.length > 0);
 }
 
-// 영어 질의. 글자가 왼쪽부터 초점이 맞고, 지정한 구간은 차례로 칩이 된다.
+// 영어 질의. 타이포 모션 규칙대로 올라오고, 지정한 구간은 차례로 칩이 된다.
 // 칩이 생기며 자리가 벌어져도 단어가 다른 줄로 튀지 않도록, 칩이 모두 생긴 모습에서 줄바꿈 위치를 미리 잰다.
 export function QueryText({ text, spans, chips }: { text: string; spans: Span[]; chips: number }) {
-  const stagger = charStagger(text);
+  const timing = partsByPosition(text);
   const groups = clusters(text, spans);
   const measure = useRef<HTMLParagraphElement>(null);
   const [breaks, setBreaks] = useState('');
@@ -107,29 +113,37 @@ export function QueryText({ text, spans, chips }: { text: string; spans: Span[];
     document.fonts.ready.then(update);
   }, [text]);
 
-  const chars = (piece: Piece) =>
-    Array.from(text.slice(piece.start, piece.end), (char, i) =>
+  // 같이 올라오는 글자는 한 span으로 묶는다.
+  const typed = (piece: Piece) => {
+    const runs: { from: number; to: number }[] = [];
+    for (let at = piece.start; at < piece.end; at += 1) {
+      const last = runs.at(-1);
+      if (last && timing[at] === timing[last.from]) last.to = at + 1;
+      else runs.push({ from: at, to: at + 1 });
+    }
+    return runs.map(({ from, to }) =>
       // 띄어쓰기를 inline-block으로 감싸면 폭이 사라지므로 그대로 둔다.
-      char === ' ' ? (
-        ' '
-      ) : (
-        <span key={i} className="vt-char" style={delayStyle((piece.start + i) * stagger)}>
-          {char}
+      timing[from] ? (
+        <span key={from} className="vt-rise" style={riseStyle(timing[from])}>
+          {text.slice(from, to)}
         </span>
+      ) : (
+        text.slice(from, to)
       ),
     );
+  };
 
   const render = (isOn: (order: number) => boolean) => (cluster: Piece[]) => (
     <span className="vt-nowrap">
       {cluster.map((piece) =>
         piece.chip === null ? (
-          <span key={piece.start}>{chars(piece)}</span>
+          <span key={piece.start}>{typed(piece)}</span>
         ) : (
           <mark
             key={piece.start}
             className={`vt-chip vt-chip-${Math.min(piece.chip, 3) + 1}${isOn(piece.chip) ? ' vt-chip-on' : ''}`}
           >
-            {chars(piece)}
+            {typed(piece)}
           </mark>
         ),
       )}

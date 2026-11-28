@@ -11,7 +11,9 @@ import { introTiming, LOGO_APPEAR_MS } from './greetingTiming';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
-import { QueryText, queryFocusMs, SpokenText } from './Transcript';
+import { RiseText, riseStyle } from './Rise';
+import { QueryText, SpokenText } from './Transcript';
+import { riseSettleMs, WORD_RISE_MS, WORD_STEP_MS } from './typeMotion';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
@@ -32,7 +34,8 @@ const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 �
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
 const THINKING_MS = 1200; // 매칭이 바로 끝나도 생각 중 화면은 이만큼 보여 준다
 const LEAVE_MS = 300; // 원문이 흐려지며 사라지는 시간
-const FIRST_CHIP_MS = 300; // 영어 문장이 선명해진 뒤 첫 칩까지
+const FIRST_CHIP_MS = 300; // 영어 문장이 자리 잡은 뒤 첫 칩까지
+const SUGGESTION_START_MS = 600; // 안내 문구가 올라오는 중에 예시 질문이 뒤따른다
 const CHIP_INTERVAL_MS = 140;
 const HANDOFF_MS = 1500; // 마지막 칩 뒤 결과를 넘기기까지
 
@@ -137,7 +140,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setNotice(errorNotice(reason));
   };
 
-  // 영어 질의를 선명하게 만든 뒤 칩을 하나씩 만들고, 마지막에 결과를 넘긴다.
+  // 영어 질의를 올려 보여 준 뒤 칩을 하나씩 만들고, 마지막에 결과를 넘긴다.
   const spotialize = (result: Matched) => {
     setSpoken('');
     setSuggestions([]);
@@ -153,7 +156,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       if (count < total) schedule(() => showChip(count + 1), CHIP_INTERVAL_MS);
       else schedule(() => onMatch(result), HANDOFF_MS);
     };
-    schedule(() => showChip(1), queryFocusMs(result.query_en) + FIRST_CHIP_MS);
+    schedule(() => showChip(1), riseSettleMs(result.query_en) + FIRST_CHIP_MS);
   };
 
   const resolve = (transcript: string) => {
@@ -299,11 +302,15 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
       {notice && (
         <div className="vt-notice" role="status">
-          <p>{notice}</p>
-          {suggestions.map((candidate) => (
+          <p key={notice}>
+            <RiseText text={notice} />
+          </p>
+          {suggestions.map((candidate, index) => (
             <button
               key={candidate.id}
               type="button"
+              className="vt-rise"
+              style={riseStyle({ delay: SUGGESTION_START_MS + index * WORD_STEP_MS, duration: WORD_RISE_MS })}
               onClick={() => {
                 reset();
                 spotialize({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
@@ -331,7 +338,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       {label && (
         <p className="vt-label" key={label} role="status">
           <img src={labelIcon} alt="" />
-          <span>{label}</span>
+          <RiseText text={label} />
         </p>
       )}
 

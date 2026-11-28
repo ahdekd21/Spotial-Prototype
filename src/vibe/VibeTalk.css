@@ -201,17 +201,14 @@
   word-break: keep-all;
 }
 
-/* --- 인트로: 단어와 글자가 아래에서 올라오며 선명해진다 (Greeting.tsx) --- */
+/* --- 타이포 모션 규칙: 자동으로 나타나는 글자는 아래에서 올라오며 선명해진다 (typeMotion.ts) --- */
 
 .vt-rise {
   display: inline-block;
-}
-
-.vt-greeting-intro .vt-rise {
   animation: vt-rise var(--duration) cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay) both;
 }
 
-/* 흐림 색은 참고 영상의 푸른빛. */
+/* 흐림 색은 참고 영상의 푸른빛. 끝값은 적지 않아 원래 색(칩 위의 검정 포함)으로 돌아간다. */
 @keyframes vt-rise {
   from {
     opacity: 0;
@@ -223,36 +220,10 @@
   40% {
     color: #a9d0f4;
   }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-    color: #fff;
-    text-shadow: 0 0 0 rgb(106 159 212 / 0%);
-  }
 }
-
-/* --- 글자 초점 모션 --- */
 
 .vt-word {
-  display: inline-block;
   max-width: 100%;
-  animation: vt-focus-word 380ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
-}
-
-@keyframes vt-focus-word {
-  from {
-    opacity: 0;
-    filter: blur(9px);
-    transform: translateY(4px);
-    text-shadow: 0 0 14px rgb(255 255 255 / 70%);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
-    text-shadow: 0 0 0 rgb(255 255 255 / 0%);
-  }
 }
 
 .vt-text-leaving {
@@ -271,21 +242,11 @@
   white-space: nowrap;
 }
 
-.vt-char {
-  display: inline-block;
-  animation: vt-focus-char 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
-}
-
-@keyframes vt-focus-char {
+/* 글자가 아닌 것(라벨 아이콘)이 선명해지는 모션. */
+@keyframes vt-focus {
   from {
     opacity: 0;
     filter: blur(7px);
-    text-shadow: 0 0 14px rgb(255 255 255 / 70%);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    text-shadow: 0 0 0 rgb(255 255 255 / 0%);
   }
 }
 
@@ -302,7 +263,7 @@
 }
 
 .vt-measure .vt-chip,
-.vt-measure .vt-char {
+.vt-measure .vt-rise {
   animation: none;
   transition: none;
 }
@@ -394,7 +355,6 @@
   font-size: calc(18 * var(--u));
   font-weight: 500;
   letter-spacing: -0.025em;
-  animation: vt-focus-char 450ms ease-out both;
 }
 
 /* 아이콘 중심은 라벨 시작점에서 왼쪽 17.8u. 그림자까지 포함한 원본 크기 53.78u. */
@@ -405,6 +365,7 @@
   width: calc(53.78 * var(--u));
   height: calc(53.78 * var(--u));
   rotate: -45deg;
+  animation: vt-focus 450ms ease-out both;
 }
 
 /* --- 실패 안내와 예시 질문 --- */
@@ -420,7 +381,6 @@
   align-items: center;
   gap: 8px;
   text-align: center;
-  animation: vt-focus-char 450ms ease-out both;
 }
 
 .vt-notice p {

@@ -1,33 +1,21 @@
-import { Fragment, type CSSProperties } from 'react';
-import { introTiming } from './greetingTiming';
+import { Fragment, useState } from 'react';
+import { introTiming, returnLines } from './greetingTiming';
+import { RiseWords } from './Rise';
 
-// 인사말. intro 동안에는 앞부분은 단어씩, 끝부분은 글자씩 아래에서 올라오며 흐림이 걷힌다.
+// 인사말. 처음 열 때와 X는 인트로 박자로, 일시정지로 돌아올 때는 짧은 박자로 올라온다.
 export function Greeting({ name, intro }: { name: string; intro: boolean }) {
-  const { lines } = introTiming(name);
+  // 나타날 때의 박자를 고정한다. 인트로가 끝나며 바뀌면 글자가 다시 움직인다.
+  const [fromIntro] = useState(intro);
+  const lines = fromIntro ? introTiming(name).lines : returnLines(name);
   const label = lines.map((line) => line.map((word) => word.map((part) => part.text).join('')).join(' ')).join(' ');
 
   return (
-    <p className={intro ? 'vt-greeting vt-greeting-intro' : 'vt-greeting'}>
+    <p className="vt-greeting">
       <span aria-hidden="true">
         {lines.map((line, row) => (
           <Fragment key={row}>
             {row > 0 && <br />}
-            {line.map((word, i) => (
-              <Fragment key={i}>
-                {i > 0 && ' '}
-                <span className="vt-nowrap">
-                  {word.map(({ text, delay, duration }, at) => (
-                    <span
-                      key={at}
-                      className="vt-rise"
-                      style={{ '--delay': `${delay}ms`, '--duration': `${duration}ms` } as CSSProperties}
-                    >
-                      {text}
-                    </span>
-                  ))}
-                </span>
-              </Fragment>
-            ))}
+            <RiseWords words={line} />
           </Fragment>
         ))}
       </span>

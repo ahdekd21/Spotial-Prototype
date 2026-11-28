@@ -1,5 +1,5 @@
 export const LOGO_APPEAR_MS = 1100; // 로고가 천천히 떠오르는 시간
-export const UNFOLD_MS = 1450; // 로고에서 입력창이 펼쳐지는 시간(choreography.ts의 UNFOLD)
+export const UNFOLD_MS = 900; // 로고에서 입력창이 펼쳐지는 시간(choreography.ts의 UNFOLD)
 
 const WORD_RISE_MS = 950; // 한 단어가 아래에서 올라오며 선명해지는 시간
 const CHAR_RISE_MS = 750; // 한 글자가 올라오는 시간

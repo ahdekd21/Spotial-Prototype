@@ -400,7 +400,7 @@
 
 /* --- 실패 안내와 예시 질문 (피그마 117:643, 72:1034) ---
    글은 "생각 중" 라벨의 자리(Spot 중심 51.3, 글 x69.1)에서 올라온다. 예시 질문이 나오면 왼쪽 정렬의
-   제자리(Spot 중심 34.2·466, 글 x55·y453)로 올라가고, 예시 질문은 x40·y593에 놓인다. 높이는 956 기준. */
+   제자리(Spot 중심 34.2·527, 글 x55·y514)로 올라가고, 예시 질문은 x40·y612에 놓인다. 높이는 956 기준. */
 
 .vt-notice {
   position: absolute;
@@ -416,7 +416,7 @@
 }
 
 .vt-notice-head[data-raised] {
-  top: calc(453 / 956 * 100%);
+  top: calc(514 / 956 * 100%);
   left: calc(40 * var(--u));
   animation: vt-notice-raise 800ms cubic-bezier(0.22, 0.8, 0.18, 1) var(--move-at) both;
 }
@@ -465,10 +465,10 @@
   white-space: nowrap;
 }
 
-/* 글의 제자리(y453)에서 140 아래. */
+/* 글의 제자리(y514)에서 98 아래. */
 .vt-notice-picks {
   position: absolute;
-  top: calc(453 / 956 * 100% + 140 * var(--u));
+  top: calc(514 / 956 * 100% + 98 * var(--u));
   left: calc(40 * var(--u));
   right: calc(20 * var(--u));
   display: flex;

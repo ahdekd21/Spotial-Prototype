@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import closeIcon from './assets/close.svg';
-import orbGlow from './assets/orb-glow.svg';
-import orbGlyph from './assets/orb-glyph.svg';
-import orbRing from './assets/orb-ring.svg';
 import retryIcon from './assets/retry.svg';
+import labelIcon from './assets/spot-label.svg';
 import data from '../data/olivia.json';
-import { Glow } from './Glow';
 import { querySpans } from './chips';
-import { highlightSpans, matchUtterance, rankCandidates } from './match';
+import { Controls, type ControlsLayout } from './Controls';
+import { Glow } from './Glow';
+import { matchUtterance, rankCandidates } from './match';
+import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
-import { Transcript } from './Transcript';
+import { QueryText, queryFocusMs, SpokenText } from './Transcript';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
-type Status = 'idle' | 'listening' | 'transcribing' | 'matched' | 'clarify';
+type Status = 'idle' | 'listening' | 'thinking' | 'spotializing' | 'clarify';
 type Matched = Extract<MatchResult, { status: 'matched' }>;
 
 type Props = {
@@ -24,13 +24,25 @@ type Props = {
   onCancel: () => void;
 };
 
-const SILENCE_MS = 2000; // 말이 멈춘 뒤 인식을 끝내기까지
+const SILENCE_MS = 1500; // 말이 멈춘 뒤 인식을 끝내기까지
 const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 화면 앱 모드 등)
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
-const MATCH_DELAY_MS = 1200; // 타이핑과 필을 보여준 뒤 영어 질의로 바꾸기까지
+const THINKING_MS = 1200; // 매칭이 바로 끝나도 생각 중 화면은 이만큼 보여 준다
+const LEAVE_MS = 300; // 원문이 흐려지며 사라지는 시간
+const FIRST_CHIP_MS = 300; // 영어 문장이 선명해진 뒤 첫 칩까지
+const CHIP_INTERVAL_MS = 140;
+const HANDOFF_MS = 1500; // 마지막 칩 뒤 결과를 넘기기까지
+
+// 못 알아들었을 때 비슷한 후보가 모자라면 채우는 예시 질문(사양 12장 순서).
+const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_05'];
+
+const NOISE = { '--vt-noise': noiseImage() } as CSSProperties;
+
+const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
+const NOT_UNDERSTOOD = "I didn't catch that. Try again, or type.";
 
 function errorNotice(reason: string) {
-  if (reason === 'no-speech') return "I didn't catch that. Tap the button to try again, or type.";
+  if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
   if (reason === 'not-allowed') return 'Microphone access is off. Type your question instead.';
   return "Voice input isn't available. Type your question instead.";
 }
@@ -41,12 +53,15 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [status, setStatus] = useState<Status>('idle');
   const [spoken, setSpoken] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [chips, setChips] = useState(0);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const [suggestions, setSuggestions] = useState<GuideQuery[]>([]);
-  const [round, setRound] = useState(0); // 새 질문마다 타이핑을 처음부터
+  const [round, setRound] = useState(0); // 새 질문마다 글자 모션을 처음부터
   const timer = useRef<number | undefined>(undefined);
   const session = useRef<Session | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
 
   // 타이머는 한 번에 하나만 필요하다: 새로 걸면 이전 것은 무효.
   const schedule = (run: () => void, ms: number) => {
@@ -64,6 +79,11 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   useEffect(() => closeSession, []);
 
+  // 실패한 뒤에는 바로 입력할 수 있게 한다(아이폰은 키보드까지는 안 올라올 수 있다).
+  useEffect(() => {
+    if (notice) input.current?.focus({ preventScroll: true });
+  }, [notice]);
+
   // 진행 중인 것을 멈추고 직전 결과를 지운다.
   const reset = () => {
     closeSession();
@@ -71,6 +91,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setStatus('idle');
     setSpoken('');
     setMatched(null);
+    setLeaving(false);
+    setChips(0);
     setNotice('');
     setSuggestions([]);
     setRound((value) => value + 1);
@@ -88,28 +110,47 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setNotice(errorNotice(reason));
   };
 
-  const accept = (result: Matched) => {
+  // 영어 질의를 선명하게 만든 뒤 칩을 하나씩 만들고, 마지막에 결과를 넘긴다.
+  const spotialize = (result: Matched) => {
+    setSpoken('');
     setSuggestions([]);
+    setNotice('');
+    setLeaving(false);
+    setChips(0);
     setMatched(result);
-    setStatus('matched');
-    onMatch(result);
+    setStatus('spotializing');
+
+    const total = querySpans(result.cardId, result.query_en).length;
+    const showChip = (count: number) => {
+      setChips(count);
+      if (count < total) schedule(() => showChip(count + 1), CHIP_INTERVAL_MS);
+      else schedule(() => onMatch(result), HANDOFF_MS);
+    };
+    schedule(() => showChip(1), queryFocusMs(result.query_en) + FIRST_CHIP_MS);
   };
 
   const resolve = (transcript: string) => {
-    setStatus('transcribing');
+    const result = matchUtterance({ transcript, context, candidates });
+    setStatus('thinking');
     setSpoken(transcript);
-    schedule(() => {
-      const result = matchUtterance({ transcript, context, candidates });
-      if (result.status === 'matched') return accept(result);
 
+    schedule(() => {
+      if (result.status === 'matched') {
+        setLeaving(true);
+        return schedule(() => spotialize(result), LEAVE_MS);
+      }
       const ranked = rankCandidates(transcript, candidates).filter((entry) => entry.score > 0);
       console.warn('[vibe] match_failure', {
         transcript,
         ranked: ranked.slice(0, 3).map((entry) => ({ id: entry.candidate.id, score: entry.score })),
       });
-      setSuggestions(ranked.slice(0, 3).map((entry) => entry.candidate));
+      const examples = candidates.filter((candidate) => EXAMPLE_IDS.includes(candidate.id));
+      const picks = new Set([...ranked.map((entry) => entry.candidate), ...examples]);
+      setSuggestions([...picks].slice(0, 3));
+      setSpoken('');
+      setNotice(NOT_UNDERSTOOD);
       setStatus('clarify');
-    }, MATCH_DELAY_MS);
+    }, THINKING_MS);
   };
 
   const finishListening = () => {
@@ -123,9 +164,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   const stopListening = () => {
     const current = session.current;
-    if (!current) return;
+    if (!current || current.stopping) return;
     current.stopping = true;
-    setStatus('transcribing');
     schedule(finishListening, STOP_GRACE_MS);
     current.recognition.stop();
   };
@@ -133,6 +173,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   // iOS Safari는 사용자 탭 안에서 동기로 start()를 불러야 한다.
   const startListening = () => {
     reset();
+    input.current?.blur();
 
     const Recognition = getSpeechRecognition();
     if (!Recognition) return failTranscription('unsupported');
@@ -183,6 +224,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     if (!transcript) return;
     reset();
     setDraft('');
+    input.current?.blur();
     resolve(transcript);
   };
 
@@ -192,11 +234,11 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     onCancel();
   };
 
-  // 음성이 안 되는 환경에서는 처음부터, 그 밖에는 실패한 뒤에 입력칸을 연다.
-  const showField = status === 'idle' && (notice !== '' || !getSpeechRecognition());
+  const layout: ControlsLayout = status === 'listening' ? 'solo' : status === 'thinking' ? 'triple' : 'split';
+  const label = status === 'thinking' ? 'Spotial is thinking' : status === 'spotializing' ? 'Spotializing' : '';
 
   return (
-    <div className="vt" data-status={status}>
+    <div className="vt" data-status={status} style={NOISE}>
       <Glow speech={status === 'listening' ? spoken : ''} />
       <div className="vt-blur" />
 
@@ -210,70 +252,63 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         </button>
       </header>
 
-      {status === 'idle' && !spoken && (
+      {status === 'idle' && !notice && (
         <p className="vt-greeting" role="status">
-          {notice || `Hey ${data.persona.name}, What are you looking for today?`}
+          Hey {data.persona.name}, what are
+          <br />
+          you looking for today?
         </p>
+      )}
+
+      {notice && (
+        <div className="vt-notice" role="status">
+          <p>{notice}</p>
+          {suggestions.map((candidate) => (
+            <button
+              key={candidate.id}
+              type="button"
+              onClick={() => {
+                reset();
+                spotialize({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
+              }}
+            >
+              {candidate.en}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="vt-body">
         {matched ? (
-          <Transcript
+          <QueryText
             key={`query-${round}`}
             text={matched.query_en}
             spans={querySpans(matched.cardId, matched.query_en)}
+            chips={chips}
           />
         ) : (
-          spoken && <Transcript key={`spoken-${round}`} text={spoken} spans={highlightSpans(spoken, candidates)} />
-        )}
-
-        {status === 'clarify' && (
-          <div className="vt-clarify">
-            <p>{suggestions.length ? 'Which one did you mean?' : 'Try asking another way.'}</p>
-            {suggestions.map((candidate) => (
-              <button
-                key={candidate.id}
-                type="button"
-                onClick={() => {
-                  setRound((value) => value + 1);
-                  accept({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
-                }}
-              >
-                {candidate.en}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {showField && (
-          <input
-            className="vt-field"
-            value={draft}
-            placeholder="Ask Spotial anything..."
-            aria-label="Ask Spotial anything"
-            enterKeyHint="send"
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) submitDraft();
-            }}
-          />
+          spoken && <SpokenText key={`spoken-${round}`} text={spoken} leaving={leaving} />
         )}
       </div>
 
-      <button
-        type="button"
-        className="vt-orb"
-        aria-label={status === 'listening' ? 'Stop listening' : 'Start voice input'}
-        disabled={status === 'transcribing'}
-        onClick={status === 'listening' ? stopListening : startListening}
-      >
-        <img className="vt-orb-glow" src={orbGlow} alt="" />
-        <img className="vt-orb-ring" src={orbRing} alt="" />
-        <span className="vt-orb-core">
-          <img src={orbGlyph} alt="" />
-        </span>
-      </button>
+      {label && (
+        <p className="vt-label" key={label} role="status">
+          <img src={labelIcon} alt="" />
+          <span>{label}</span>
+        </p>
+      )}
+
+      <Controls
+        layout={layout}
+        hidden={status === 'spotializing'}
+        listening={status === 'listening'}
+        inputRef={input}
+        draft={draft}
+        onDraft={setDraft}
+        onSubmit={submitDraft}
+        onPause={reset}
+        onMic={status === 'listening' ? stopListening : startListening}
+      />
     </div>
   );
 }

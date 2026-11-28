@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import data from '../data/olivia.json';
 import { querySpans } from './chips';
-import { highlightSpans, matchUtterance } from './match';
+import { matchUtterance } from './match';
 
 const candidates = data.guideQueries;
 const context = data.entryContexts.maps.context;
@@ -49,27 +49,8 @@ describe('matchUtterance', () => {
   });
 });
 
-describe('highlightSpans', () => {
-  const words = (transcript: string) =>
-    highlightSpans(transcript, candidates).map(({ start, end }) => transcript.slice(start, end));
-
-  it('picks key words in speaking order, including entities outside the guide keywords', () => {
-    expect(words('조던이 말한 피자 가게랑 선크림 알려줘')).toEqual(['조던', '피자', '선크림']);
-  });
-
-  it('keeps only the longer of overlapping words', () => {
-    expect(words('해변 준비물 챙길 거')).toEqual(['해변', '준비물', '챙길']);
-  });
-
-  it('works on a half-finished interim transcript', () => {
-    expect(words('내일 본다')).toEqual(['내일']);
-  });
-
-  it('ignores a short word formed across two words', () => {
-    expect(words('그런 의미 아닌데')).toEqual([]);
-  });
-
-  it.each(candidates)('highlights phrases that exist in the English query of $id', ({ id, en }) => {
+describe('querySpans', () => {
+  it.each(candidates)('finds chip phrases in the English query of $id', ({ id, en }) => {
     const spans = querySpans(id, en);
     expect(spans.length).toBeGreaterThan(0);
     spans.slice(1).forEach((span, i) => expect(span.start).toBeGreaterThanOrEqual(spans[i].end));

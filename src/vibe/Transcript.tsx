@@ -1,47 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Span } from './match';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import type { Span } from './chips';
 
-const TICK_MS = 24;
+const WORD_STAGGER_MS = 50;
+const STAGGER_LIMIT_MS = 1200;
+export const CHAR_FOCUS_MS = 600;
 
-// 글자를 투두둑 쳐 나간다. 밀린 글자가 많으면 한 번에 여러 자씩 따라잡는다.
-function useTypedLength(length: number) {
-  const [count, setCount] = useState(0);
+const delayStyle = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
 
-  useEffect(() => {
-    if (count === length) return;
-    // 중간 전사가 고쳐지며 짧아지면 바로 맞춘다.
-    const next = count > length ? length : count + Math.ceil((length - count) / 16);
-    const timer = window.setTimeout(() => setCount(next), TICK_MS);
-    return () => window.clearTimeout(timer);
-  }, [count, length]);
-
-  return Math.min(count, length);
-}
-
-// 키워드는 끝 글자까지 다 쳐진 순간 필로 감싼다. 첫 번째 필만 단색 라임이다.
-function segments(text: string, spans: Span[], visible: number) {
-  const nodes: ReactNode[] = [];
-  let at = 0;
-  spans
-    .filter((span) => span.end <= visible)
-    .forEach((span, index) => {
-      nodes.push(text.slice(at, span.start));
-      nodes.push(
-        <mark key={span.start} className={index === 0 ? 'vt-pill vt-pill-primary' : 'vt-pill'}>
-          <span>{text.slice(span.start, span.end)}</span>
-        </mark>,
-      );
-      at = span.end;
-    });
-  nodes.push(text.slice(at, visible));
-  return nodes;
-}
-
-export function Transcript({ text, spans }: { text: string; spans: Span[] }) {
-  const visible = useTypedLength(text.length);
+// 길어지면 방금 들어온 줄이 보이도록 아래를 따라간다.
+function Scroller({ label, className, children }: { label: string; className: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
 
-  // 길어지면 방금 친 줄이 보이도록 아래를 따라간다.
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
@@ -50,12 +19,94 @@ export function Transcript({ text, spans }: { text: string; spans: Span[] }) {
   });
 
   return (
-    <div ref={box} className="vt-text">
-      {/* 화면 낭독기에는 타이핑 중인 조각 대신 전체 문장을 한 번에 준다. */}
-      <p aria-hidden="true">{segments(text, spans, visible)}</p>
+    <div ref={box} className={className}>
+      <p aria-hidden="true">{children}</p>
+      {/* 화면 낭독기에는 움직이는 조각 대신 전체 문장을 한 번에 준다. */}
       <p className="vt-sr-only" aria-live="polite">
-        {text}
+        {label}
       </p>
     </div>
+  );
+}
+
+// 받아쓰기와 입력한 문장. 새로 들어온 단어만 블러에서 선명해진다.
+export function SpokenText({ text, leaving }: { text: string; leaving: boolean }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  // 한 번 정한 지연은 바꾸지 않는다. 바꾸면 이미 나온 단어가 다시 움직인다.
+  const delays = useRef<number[]>([]);
+  const added = words.length - delays.current.length;
+  if (added > 0) {
+    const stagger = Math.min(WORD_STAGGER_MS, STAGGER_LIMIT_MS / added);
+    for (let i = 0; i < added; i += 1) delays.current.push(i * stagger);
+  }
+
+  return (
+    <Scroller label={text} className={leaving ? 'vt-text vt-text-leaving' : 'vt-text'}>
+      {words.map((word, index) => (
+        // 중간 전사는 단어 내용이 고쳐지므로 자리(index)를 key로 쓴다.
+        <span key={index}>
+          <span className="vt-word" style={delayStyle(delays.current[index])}>
+            {word}
+          </span>{' '}
+        </span>
+      ))}
+    </Scroller>
+  );
+}
+
+const charStagger = (text: string) => Math.min(40, STAGGER_LIMIT_MS / Math.max(1, text.length));
+
+// 영어 질의가 왼쪽부터 다 선명해지기까지 걸리는 시간.
+export const queryFocusMs = (text: string) => text.length * charStagger(text) + CHAR_FOCUS_MS;
+
+// 영어 질의. 글자가 왼쪽부터 초점이 맞고, 지정한 구간은 차례로 칩이 된다.
+// 칩 자리는 처음부터 잡아 두어서 칩이 생겨도 줄이 바뀌지 않는다.
+export function QueryText({ text, spans, chips }: { text: string; spans: Span[]; chips: number }) {
+  const stagger = charStagger(text);
+
+  // 단어 단위로 묶어야 글자 중간에서 줄이 바뀌지 않는다.
+  const words = (from: number, to: number) =>
+    text
+      .slice(from, to)
+      .split(/(\s+)/)
+      .reduce<{ at: number; nodes: ReactNode[] }>(
+        ({ at, nodes }, part) => {
+          if (/^\s+$/.test(part)) nodes.push(part);
+          else if (part) {
+            nodes.push(
+              <span key={at} className="vt-nowrap">
+                {Array.from(part, (char, i) => (
+                  <span key={i} className="vt-char" style={delayStyle((at + i) * stagger)}>
+                    {char}
+                  </span>
+                ))}
+              </span>,
+            );
+          }
+          return { at: at + part.length, nodes };
+        },
+        { at: from, nodes: [] },
+      ).nodes;
+
+  const nodes: ReactNode[] = [];
+  let at = 0;
+  spans.forEach((span, order) => {
+    nodes.push(...words(at, span.start));
+    nodes.push(
+      <mark
+        key={`chip-${span.start}`}
+        className={`vt-chip vt-chip-${Math.min(order, 3) + 1}${order < chips ? ' vt-chip-on' : ''}`}
+      >
+        {words(span.start, span.end)}
+      </mark>,
+    );
+    at = span.end;
+  });
+  nodes.push(...words(at, text.length));
+
+  return (
+    <Scroller label={text} className="vt-text">
+      {nodes}
+    </Scroller>
   );
 }

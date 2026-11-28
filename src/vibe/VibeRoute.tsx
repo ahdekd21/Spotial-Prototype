@@ -5,7 +5,9 @@ import './VibeRoute.css';
 
 export function VibeRoute() {
   const [cardId, setCardId] = useState<string | null>(null);
-  const card = data.guideQueries.find((query) => query.id === cardId);
+  // 매칭 결과 글자는 ?debug=1일 때만 보인다(전시 모드에서는 숨김).
+  const debug = new URLSearchParams(window.location.search).get('debug') === '1';
+  const card = debug ? data.guideQueries.find((query) => query.id === cardId) : undefined;
 
   return (
     <main>

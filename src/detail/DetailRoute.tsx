@@ -4,13 +4,15 @@ import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
 import { Handles } from './SharedHandles';
-import { HERO_CLOSE_MS } from './heroTransition';
+import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
+import { InputRow } from './InputRow';
 import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
 import type { GalleryKind } from './types';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
+const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
 
 // Full 위에 열린 것. 방문 기록에 올려, Safari의 뒤로 가기 제스처로도 하나씩 닫히게 한다.
 type View = { source?: string; gallery?: GalleryKind; vibe?: boolean };
@@ -22,7 +24,11 @@ export function DetailRoute() {
   const first = data.spotlights.find((item) => item.id === id) ?? data.spotlights.find((item) => item.id === 'sp_harbour')!;
   const [asked, setAsked] = useState<{ cardId: string; run: number } | null>(null);
   const [view, setView] = useState<View>({});
-  const card = (asked && rearrange(asked.cardId)) || first;
+  const base = (asked && rearrange(asked.cardId)) || first;
+  // Spotlight마다 마지막으로 본 이미지. 돌아오면 그 이미지가 상단에 남는다.
+  const [covers, setCovers] = useState<Record<string, string>>({});
+  const card = { ...base, coverSaveId: covers[base.id] };
+  const cover = card.coverSaveId ?? card.heroSaveId;
   const chunks = composeChunks(card);
   const openKey = view.source ?? view.gallery;
   // 닫히는 모션 동안에는 직전의 화면을 남겨 둔다.
@@ -33,7 +39,8 @@ export function DetailRoute() {
 
   useEffect(() => {
     if (openKey || !shown) return;
-    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS : CLOSE_MS;
+    // 움직임이 끝난 직후에 치운다.
+    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : CLOSE_MS;
     const timer = window.setTimeout(() => setShown(undefined), closeMs);
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
@@ -85,7 +92,6 @@ export function DetailRoute() {
           theme={card.theme}
           closing={!openKey}
           onBack={goBack}
-          onOpenVibe={openVibe}
         />
       )}
       {shown?.gallery && (
@@ -94,12 +100,29 @@ export function DetailRoute() {
           kind={shown.gallery}
           card={card}
           chunk={galleryChunk(card, shown.gallery)}
-          chunks={chunks}
+          initialIndex={
+            shown.gallery === 'hero' ? Math.max(0, galleryChunk(card, 'hero').saveIds.indexOf(cover)) : 0
+          }
           closing={!openKey}
+          onShow={
+            shown.gallery === 'hero' ? (saveId) => setCovers((all) => ({ ...all, [card.id]: saveId })) : undefined
+          }
           onBack={goBack}
-          onOpenVibe={openVibe}
         />
       )}
+      <InputRow
+        placeholder={openKey ? 'Ask about this source' : 'Ask or rearrange this grid'}
+        wide={Boolean(openKey)}
+        morphMs={view.gallery === 'hero' ? HERO_OPEN_MS : shown?.gallery === 'hero' ? HERO_CLOSE_MS : MORPH_MS}
+        theme={card.theme}
+        // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.
+        onSubmit={(text) =>
+          openKey
+            ? console.info('[full] source_question', { saveId: view.source ?? cover, text })
+            : console.info('[full] rearrange_request', { spotlightId: card.id, text })
+        }
+        onOpenVibe={openVibe}
+      />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
         mode={view.source ? 'source' : view.gallery === 'hero' ? 'images' : view.gallery ? 'hidden' : 'full'}

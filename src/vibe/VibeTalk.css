@@ -226,6 +226,36 @@
   max-width: 100%;
 }
 
+/* 글자 교체(SwapText): 기존 글자는 위로 올라가며 흐려진다. 두 글이 같은 자리에 겹친다. */
+.vt-lift {
+  display: inline-block;
+  animation: vt-lift var(--duration) cubic-bezier(0.5, 0, 0.75, 0.4) var(--delay) both;
+}
+
+@keyframes vt-lift {
+  60% {
+    color: #a9d0f4;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.85em);
+    filter: blur(10px);
+    color: #6a9fd4;
+  }
+}
+
+.vt-swap {
+  display: grid;
+}
+
+.vt-swap > span {
+  grid-area: 1 / 1;
+  display: block;
+  line-height: normal;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
 .vt-text-leaving {
   animation: vt-leave 300ms ease-in both;
 }

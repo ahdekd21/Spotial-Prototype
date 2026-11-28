@@ -81,6 +81,8 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
       >
         <Squircle size={item.size} radii={item.radii} className="sf-clip">
           <Widget save={face} saves={saves} size={item.size} theme={card.theme} />
+          {/* 상세 화면 아래로 내려갔을 때의 그늘 */}
+          <span className="sf-shade" />
         </Squircle>
         {onSelect && (
           <button type="button" className="sf-hit" aria-label={`Open ${face.title}`} onClick={() => onSelect(chunk)} />

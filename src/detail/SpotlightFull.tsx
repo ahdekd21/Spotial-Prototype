@@ -7,7 +7,6 @@ import { BottomBlur } from './BottomBlur';
 import { BottomGlow } from './BottomGlow';
 import { galleryChunk, getSaves } from './compose';
 import { themeField } from './field';
-import { InputRow } from './InputRow';
 import { Photo } from './Photo';
 import { topFade } from './scrollFade';
 import { themeVars } from './theme';
@@ -17,10 +16,11 @@ import './SpotlightFull.css';
 
 const SCROLL_END = 138; // 마지막 위젯 아래의 여백(440폭 단위). 바닥 흐림(130)보다 크게
 
-export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: SpotlightFullProps) {
+// 하단 입력 행은 화면들이 함께 쓰므로 바깥(DetailRoute)에서 그린다.
+export function SpotlightFull({ card, chunks, onSelectChunk }: SpotlightFullProps) {
   const field = useMemo(() => themeField(card.theme), [card.theme]);
   const { bottom } = gridItems(card, chunks);
-  const hero = getSaves([card.heroSaveId])[0];
+  const hero = getSaves([card.coverSaveId ?? card.heroSaveId])[0];
   const screenshots = galleryChunk(card, 'screenshots');
 
   return (
@@ -44,7 +44,8 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
         {/* 끝까지 올리면 마지막 위젯이 아래 흐림 위로 나온다. */}
         <div className="sf-content" style={{ height: unit(bottom + SCROLL_END) }}>
           <header className="sf-hero">
-            <Photo path={hero?.image} />
+            <Photo key={hero?.image} path={hero?.image} />
+            <span className="sf-hero-shade" />
           </header>
           <h1 className="sf-heading" key={card.id}>
             <RiseText text={card.title} />
@@ -69,12 +70,6 @@ export function SpotlightFull({ card, chunks, onSelectChunk, onOpenVibe }: Spotl
 
       <div className="sf-top-fade" aria-hidden="true" />
       <BottomBlur />
-      <InputRow
-        placeholder="Ask or rearrange this grid"
-        // 1차는 기록만 한다. 재구성은 매칭 연결 뒤에.
-        onSubmit={(text) => console.info('[full] rearrange_request', { spotlightId: card.id, text })}
-        onOpenVibe={onOpenVibe}
-      />
     </div>
   );
 }

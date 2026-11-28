@@ -34,3 +34,20 @@ export function riseSentence(text: string, startAt = 0): Part[][] {
 // 문장이 거의 자리 잡기까지 걸리는 시간. 올라오는 끝부분은 눈에 잘 띄지 않아 조금 뺀다.
 export const riseSettleMs = (text: string) =>
   Math.max(0, ...riseSentence(text).flat().map((part) => part.delay + part.duration - 150));
+
+// 글자가 바뀔 때(안내 문구 등): 같은 박자를 빠르게 줄여 "투두둑" 갈아 끼운다.
+// 기존 글자는 위로 사라지고(.vt-lift), 새 글자는 아래에서 올라온다(.vt-rise).
+const SWAP_PACE = 0.4;
+export const SWAP_LAG_MS = 140; // 새 글자는 기존 글자가 뜨기 시작한 뒤에 따라온다
+
+export const swapSentence = (text: string, startAt = 0): Part[][] =>
+  riseSentence(text).map((word) =>
+    word.map((part) => ({
+      ...part,
+      delay: Math.round(startAt + part.delay * SWAP_PACE),
+      duration: Math.round(part.duration * 0.6),
+    })),
+  );
+
+// 기존 글자가 모두 사라지기까지
+export const swapOutMs = (text: string) => Math.max(0, ...swapSentence(text).flat().map((p) => p.delay + p.duration));

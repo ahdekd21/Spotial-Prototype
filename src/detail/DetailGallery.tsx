@@ -1,26 +1,23 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import linkIcon from './assets/link.svg';
 import openIcon from './assets/open.svg';
 import { BottomBlur } from './BottomBlur';
 import { dateParts, getSaves } from './compose';
-import { themeField } from './field';
 import { dotWindow } from './gallery';
 import { playHeroTransition } from './heroTransition';
-import { InputRow } from './InputRow';
 import { Photo } from './Photo';
 import { themeVars } from './theme';
 import type { Chunk, GalleryKind, Spotlight } from './types';
-import { WidgetGrid } from './WidgetGrid';
 import './SpotlightFull.css';
 
 type Props = {
   kind: GalleryKind;
   card: Spotlight;
   chunk: Chunk; // 보여 줄 저장들
-  chunks: Chunk[]; // 아래에 엿보이는 Full의 위젯
+  initialIndex?: number;
   closing?: boolean;
+  onShow?: (saveId: string) => void; // 보고 있는 이미지가 바뀔 때
   onBack: () => void;
-  onOpenVibe?: () => void;
 };
 
 const TITLES: Record<GalleryKind, string> = { hero: 'Images', screenshots: 'Screenshots' };
@@ -31,9 +28,9 @@ const FLICK = 40; // 마우스로 끌어 다음 장으로 넘기는 거리
 const SNAP_MS = 280;
 
 // 상단 이미지 상세(103:192)와 Screenshots 상세(103:224). 이미지를 좌우로 넘긴다.
-export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBack, onOpenVibe }: Props) {
+export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = false, onShow, onBack }: Props) {
   const saves = getSaves(chunk.saveIds);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIndex);
   const start = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number; page: number } | null>(null);
@@ -41,11 +38,23 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
   const shownIndex = useRef(0);
   shownIndex.current = index;
 
+  // 마지막으로 본 이미지부터 연다.
+  useLayoutEffect(() => {
+    const track = root.current?.querySelector('.sf-gallery-track');
+    if (track) track.scrollLeft = initialIndex * track.clientWidth;
+  }, []);
+
   // 상단 이미지 상세는 Full이 아래로 미끄러지며 열리고 닫힌다.
   useLayoutEffect(() => {
-    if (kind !== 'hero' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (kind !== 'hero') return;
     return playHeroTransition(root.current!, shownIndex.current, closing);
   }, [kind, closing]);
+
+  // 닫으면 지금 보는 이미지가 Full의 상단 이미지가 된다.
+  const shownId = saves[Math.min(index, saves.length - 1)]?.id;
+  useEffect(() => {
+    if (!closing) onShow?.(shownId);
+  }, [shownId]);
 
   useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
 
@@ -90,7 +99,7 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
     <div
       ref={root}
       className={`sf sf-source sf-gallery sf-gallery-${kind}${closing ? ' sf-source-closing' : ''}`}
-      style={{ ...themeVars(card.theme), '--sf-field-image': `url(${themeField(card.theme)})` } as CSSProperties}
+      style={themeVars(card.theme)}
       role="dialog"
       aria-label={TITLES[kind]}
       onPointerDown={(event) => {
@@ -127,24 +136,8 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
         ))}
       </div>
 
-      {/* 상단 이미지 상세에만: 아래에 Full의 위젯이 흐리게 엿보이고, 손잡이로 돌아간다. */}
-      {kind === 'hero' && (
-        <>
-          <div className="sf-ghost" aria-hidden="true">
-            <img alt="" />
-            <span />
-          </div>
-          <div className="sf-peek" aria-hidden="true">
-            <div className="sf-peek-grid">
-              <WidgetGrid card={card} chunks={chunks} />
-            </div>
-            <div className="sf-peek-shade" />
-            {/* 전환하는 동안만 보이는 Full의 제목 */}
-            <h1 className="sf-heading sf-peek-title">{card.title}</h1>
-          </div>
-        </>
-      )}
-      <BottomBlur />
+      {/* 상단 이미지 상세의 아래쪽은 실제 Full의 위젯이 내려와 보인다(heroTransition.ts). */}
+      {kind === 'screenshots' && <BottomBlur />}
 
       {/* 데이터에 뒤로 가기 버튼이 없어, 유형 칩을 눌러도 돌아간다. */}
       <button data-chrome type="button" className="sf-chip sf-gallery-type" onClick={onBack} aria-label={`${TITLES[kind]}, back`}>
@@ -163,16 +156,16 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
       )}
 
       {saves.length > 1 && (
-        <span data-chrome className="sf-dots sf-gallery-dots" aria-label={`${index + 1} of ${saves.length}`}>
+        <span data-chrome data-late className="sf-dots sf-gallery-dots" aria-label={`${index + 1} of ${saves.length}`}>
           {Array.from({ length: dots.shown }, (_, i) => (
             <i key={i} data-on={i === dots.active || undefined} />
           ))}
         </span>
       )}
 
-      <p data-chrome data-dim className="sf-gallery-app">{save.sourceApp}</p>
+      <p data-chrome data-late data-dim className="sf-gallery-app">{save.sourceApp}</p>
       {date && (
-        <p data-chrome data-dim className="sf-gallery-saved">
+        <p data-chrome data-late data-dim className="sf-gallery-saved">
           Saved
           <br />
           {date.day} {date.month.toUpperCase()} {date.year}
@@ -181,11 +174,6 @@ export function DetailGallery({ kind, card, chunk, chunks, closing = false, onBa
 
       {kind === 'hero' && <button data-chrome type="button" className="sf-grabber" aria-label="Back to Spotlight" onClick={onBack} />}
 
-      <InputRow
-        placeholder="Ask about this source"
-        onSubmit={(text) => console.info('[full] source_question', { saveId: save.id, text })}
-        onOpenVibe={onOpenVibe}
-      />
     </div>
   );
 }

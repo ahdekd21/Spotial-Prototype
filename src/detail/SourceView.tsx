@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import linkIcon from './assets/link.svg';
 import openIcon from './assets/open.svg';
 import { dateParts } from './compose';
-import { InputRow } from './InputRow';
 import { Photo } from './Photo';
 import { Squircle } from './SmoothBox';
 import { themeVars } from './theme';
@@ -29,14 +28,13 @@ type Props = {
   theme: string;
   closing?: boolean; // 닫히는 동안(핸들이 돌아가는 사이에 흐려진다)
   onBack: () => void;
-  onOpenVibe?: () => void;
 };
 
 const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기만 뒤로 가기로 본다(px).
 const SWIPE = 70;
 
 // 저장했던 원래 앱 화면을 보여 준다(콘텐츠 이미지를 크게 보는 화면이 아니다).
-export function SourceView({ save, theme, closing = false, onBack, onOpenVibe }: Props) {
+export function SourceView({ save, theme, closing = false, onBack }: Props) {
   const start = useRef<number | null>(null);
   const date = dateParts(save.savedAt);
   // 앱 화면 캡처는 아직 데이터에 없다. 없으면 회색 자리표시이며, 콘텐츠 이미지로 채우지 않는다.
@@ -96,11 +94,6 @@ export function SourceView({ save, theme, closing = false, onBack, onOpenVibe }:
         </div>
       </Squircle>
 
-      <InputRow
-        placeholder="Ask about this source"
-        onSubmit={(text) => console.info('[full] source_question', { saveId: save.id, text })}
-        onOpenVibe={onOpenVibe}
-      />
     </div>
   );
 }

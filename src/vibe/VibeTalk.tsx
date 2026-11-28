@@ -5,8 +5,8 @@ import labelIcon from './assets/spot-label.svg';
 import data from '../data/olivia.json';
 import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
-import { FocusSweep } from './FocusSweep';
 import { Glow } from './Glow';
+import { Greeting } from './Greeting';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -273,14 +273,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         </button>
       </header>
 
-      {/* intro와 idle이 같은 요소를 써야 모션이 끝난 글자가 그대로 남는다. */}
       {(status === 'intro' || status === 'idle') && !notice && (
-        <p key={`greeting-${introRun}`} className={status === 'intro' ? 'vt-greeting vt-greeting-intro' : 'vt-greeting'}>
-          <FocusSweep text={`Hey ${data.persona.name},`} delay={300} duration={1400} />{' '}
-          <FocusSweep text="what are" delay={1000} duration={1300} />
-          <br />
-          <FocusSweep text="you looking for today?" delay={1100} duration={1300} />
-        </p>
+        <Greeting key={`greeting-${introRun}`} name={data.persona.name} intro={status === 'intro'} />
       )}
 
       {notice && (

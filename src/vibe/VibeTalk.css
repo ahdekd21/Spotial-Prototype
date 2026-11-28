@@ -200,6 +200,98 @@
   word-break: keep-all;
 }
 
+/* --- 인트로: 렌즈 초점 모션 (FocusSweep.tsx) --- */
+
+@property --vt-f {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -35%;
+}
+
+.vt-sweep {
+  position: relative;
+  display: inline-block;
+}
+
+/* 번진 빛이 잘리지 않도록 겹마다 사방에 여백을 둔다. */
+.vt-sweep > span {
+  display: block;
+  margin: -1em;
+  padding: 1em;
+}
+
+.vt-sweep > [aria-hidden] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vt-greeting-intro .vt-sweep {
+  animation: vt-sweep var(--duration) cubic-bezier(0.4, 0, 0.3, 1) var(--delay) both;
+}
+
+.vt-greeting-intro .vt-sweep-sharp {
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--vt-f) - 8%), #000 calc(var(--vt-f) + 12%));
+  mask-image: linear-gradient(to right, transparent calc(var(--vt-f) - 8%), #000 calc(var(--vt-f) + 12%));
+  animation: vt-sweep-glow var(--duration) ease-in var(--delay) both;
+}
+
+.vt-greeting-intro .vt-sweep-soft {
+  opacity: 1;
+  color: #cfe4ff;
+  filter: blur(3.5px);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent calc(var(--vt-f) - 42%),
+    #000 calc(var(--vt-f) - 22%),
+    #000 calc(var(--vt-f) - 4%),
+    transparent calc(var(--vt-f) + 14%)
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent calc(var(--vt-f) - 42%),
+    #000 calc(var(--vt-f) - 22%),
+    #000 calc(var(--vt-f) - 4%),
+    transparent calc(var(--vt-f) + 14%)
+  );
+}
+
+.vt-greeting-intro .vt-sweep-haze {
+  opacity: 1;
+  color: #6a9fd4;
+  filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--vt-f) - 38%), transparent calc(var(--vt-f) - 14%));
+  mask-image: linear-gradient(to right, #000 calc(var(--vt-f) - 38%), transparent calc(var(--vt-f) - 14%));
+}
+
+@keyframes vt-sweep {
+  0% {
+    --vt-f: 140%;
+    opacity: 0;
+    transform: scale(1.05);
+  }
+  35% {
+    --vt-f: 122%;
+    opacity: 1;
+  }
+  100% {
+    --vt-f: -35%;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vt-sweep-glow {
+  from,
+  60% {
+    text-shadow: 0 0 9px rgb(150 200 255 / 80%);
+  }
+  to {
+    text-shadow: 0 0 0 rgb(150 200 255 / 0%);
+  }
+}
+
 /* --- 글자 초점 모션 --- */
 
 .vt-word {
@@ -496,6 +588,30 @@
 @keyframes vt-spin {
   to {
     rotate: 360deg;
+  }
+}
+
+/* 인트로: 가운데 로고가 통 하고 나타난다. */
+.vt[data-status='intro'] .vt-controls {
+  animation: vt-pop 520ms ease-out 80ms both;
+}
+
+@keyframes vt-pop {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    scale: 0.6;
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+    scale: 1.09;
+  }
+  78% {
+    scale: 0.985;
+  }
+  to {
+    scale: 1;
   }
 }
 

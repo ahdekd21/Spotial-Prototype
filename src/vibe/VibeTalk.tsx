@@ -5,6 +5,7 @@ import labelIcon from './assets/spot-label.svg';
 import data from '../data/olivia.json';
 import { querySpans } from './chips';
 import { Controls, type ControlsLayout } from './Controls';
+import { FocusSweep } from './FocusSweep';
 import { Glow } from './Glow';
 import { matchUtterance, rankCandidates } from './match';
 import { noiseImage } from './noise';
@@ -13,7 +14,7 @@ import { QueryText, queryFocusMs, SpokenText } from './Transcript';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
-type Status = 'idle' | 'listening' | 'thinking' | 'spotializing' | 'clarify';
+type Status = 'intro' | 'idle' | 'listening' | 'thinking' | 'spotializing' | 'clarify';
 type Matched = Extract<MatchResult, { status: 'matched' }>;
 
 type Props = {
@@ -24,6 +25,8 @@ type Props = {
   onCancel: () => void;
 };
 
+const INTRO_INPUT_MS = 1900; // 인트로에서 입력창이 로고에서 밀려 나오는 시점
+const INTRO_MS = 2600;
 const SILENCE_MS = 1500; // 말이 멈춘 뒤 인식을 끝내기까지
 const NO_RESPONSE_MS = 10000; // 인식기가 아무 반응이 없을 때(홈 화면 앱 모드 등)
 const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
@@ -50,7 +53,8 @@ function errorNotice(reason: string) {
 type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean };
 
 export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<Status>('intro');
+  const [introInput, setIntroInput] = useState(false);
   const [spoken, setSpoken] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -78,6 +82,17 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   };
 
   useEffect(() => closeSession, []);
+
+  // 인트로는 화면을 처음 열 때 한 번. 도중에 마이크를 누르면 바로 듣기로 넘어간다.
+  useEffect(() => {
+    if (status !== 'intro') return;
+    const field = window.setTimeout(() => setIntroInput(true), INTRO_INPUT_MS);
+    const end = window.setTimeout(() => setStatus('idle'), INTRO_MS);
+    return () => {
+      window.clearTimeout(field);
+      window.clearTimeout(end);
+    };
+  }, [status]);
 
   // 실패한 뒤에는 바로 입력할 수 있게 한다(아이폰은 키보드까지는 안 올라올 수 있다).
   useEffect(() => {
@@ -234,7 +249,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     onCancel();
   };
 
-  const layout: ControlsLayout = status === 'listening' ? 'solo' : status === 'thinking' ? 'triple' : 'split';
+  const solo = status === 'listening' || (status === 'intro' && !introInput);
+  const layout: ControlsLayout = solo ? 'solo' : status === 'thinking' ? 'triple' : 'split';
   const label = status === 'thinking' ? 'Spotial is thinking' : status === 'spotializing' ? 'Spotializing' : '';
 
   return (
@@ -252,11 +268,13 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         </button>
       </header>
 
-      {status === 'idle' && !notice && (
-        <p className="vt-greeting" role="status">
-          Hey {data.persona.name}, what are
+      {/* intro와 idle이 같은 요소를 써야 모션이 끝난 글자가 그대로 남는다. */}
+      {(status === 'intro' || status === 'idle') && !notice && (
+        <p className={status === 'intro' ? 'vt-greeting vt-greeting-intro' : 'vt-greeting'}>
+          <FocusSweep text={`Hey ${data.persona.name},`} delay={300} duration={1400} />{' '}
+          <FocusSweep text="what are" delay={1000} duration={1300} />
           <br />
-          you looking for today?
+          <FocusSweep text="you looking for today?" delay={1100} duration={1300} />
         </p>
       )}
 

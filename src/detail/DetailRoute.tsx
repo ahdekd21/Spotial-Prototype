@@ -4,6 +4,7 @@ import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
 import { Handles } from './SharedHandles';
+import { HERO_CLOSE_MS } from './heroTransition';
 import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
@@ -32,7 +33,8 @@ export function DetailRoute() {
 
   useEffect(() => {
     if (openKey || !shown) return;
-    const timer = window.setTimeout(() => setShown(undefined), CLOSE_MS);
+    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS : CLOSE_MS;
+    const timer = window.setTimeout(() => setShown(undefined), closeMs);
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
 

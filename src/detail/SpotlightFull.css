@@ -941,6 +941,15 @@
   touch-action: pan-x;
 }
 
+.sf-gallery-track {
+  cursor: grab;
+  user-select: none;
+}
+
+.sf-gallery-track:active {
+  cursor: grabbing;
+}
+
 .sf-gallery-track figure {
   position: relative;
   flex: 0 0 100%;
@@ -1004,22 +1013,25 @@
   text-align: right;
 }
 
+/* 상단 이미지 상세는 흐려지며 열리는 대신 미끄러진다(heroTransition.ts). */
+.sf-source.sf-gallery-hero,
+.sf-source.sf-gallery-hero.sf-source-closing {
+  animation: none;
+}
+
 /* 아래에 엿보이는 Full의 위젯: y837부터, 50% 위에 검정 40% → 85% */
 .sf-peek {
   position: absolute;
-  top: calc(837 * var(--u));
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
-.sf-peek > div {
+/* 그리드의 첫 줄(y217)이 y837에 오게 한다. */
+.sf-peek-grid {
   position: absolute;
   inset: 0;
-  /* 그리드의 첫 줄(y217)이 y837에 오게 한다. */
-  translate: 0 calc(-217 * var(--u));
+  translate: 0 calc(620 * var(--u));
   opacity: 0.5;
 }
 
@@ -1027,11 +1039,39 @@
   animation: none;
 }
 
-.sf-peek::after {
-  content: '';
+.sf-peek-shade {
+  position: absolute;
+  top: calc(837 * var(--u));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 85%) calc(91 * var(--u)));
+}
+
+.sf h1.sf-peek-title {
+  opacity: 0;
+}
+
+/* 전환하는 동안 대표 이미지 자리와 상세 자리를 오가는 한 장 */
+.sf-ghost {
+  position: absolute;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sf-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-ghost span {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 85%) calc(91 * var(--u)));
+  background: linear-gradient(to top, var(--sf-background) 7.4%, transparent);
+  opacity: 0;
 }
 
 /* 손잡이 (187, 811) 66×6. 누르는 영역은 넉넉하게. */

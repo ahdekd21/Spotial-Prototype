@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, getSaves } from './compose';
@@ -30,8 +29,7 @@ export function DetailRoute() {
     setView(next);
   };
 
-  // flushSync: 버튼을 누른 순간 안에서 음성인식이 시작되어야 한다.
-  const openVibe = () => flushSync(() => open({ ...view, vibe: true }));
+  const openVibe = () => open({ ...view, vibe: true });
 
   const closeVibe = () => {
     setView({ ...view, vibe: false });
@@ -59,14 +57,16 @@ export function DetailRoute() {
       {source && (
         <SourceView save={source} theme={card.theme} onBack={() => window.history.back()} onOpenVibe={openVibe} />
       )}
+      {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
       {view.vibe && (
-        <VibeTalk
-          entry="overlay"
-          context={{ ...data.entryContexts.maps.context, for: card.intents }}
-          candidates={data.guideQueries}
-          onMatch={(result) => applyMatch(result.cardId)}
-          onCancel={closeVibe}
-        />
+        <div className="sf-vibe">
+          <VibeTalk
+            context={{ ...data.entryContexts.maps.context, for: card.intents }}
+            candidates={data.guideQueries}
+            onMatch={(result) => applyMatch(result.cardId)}
+            onCancel={closeVibe}
+          />
+        </div>
       )}
     </main>
   );

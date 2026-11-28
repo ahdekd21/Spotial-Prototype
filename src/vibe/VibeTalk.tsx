@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import closeIcon from './assets/close.svg';
 import retryIcon from './assets/retry.svg';
 import labelIcon from './assets/spot-label.svg';
@@ -26,8 +26,6 @@ type Props = {
   onMatch: (result: Matched) => void;
   // 닫기를 누르거나, 새 질문을 시작해 직전 매칭 결과를 버릴 때 호출한다.
   onCancel: () => void;
-  // landing: 인트로부터 시작하는 전체 화면. overlay: 다른 화면 위에 띄워 바로 듣는다.
-  entry?: 'landing' | 'overlay';
 };
 
 const INTRO = introTiming(data.persona.name);
@@ -66,9 +64,8 @@ function errorNotice(reason: string) {
 type Heard = 'nothing' | 'audio' | 'sound' | 'speech';
 type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean; heard: Heard };
 
-export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'landing' }: Props) {
-  const overlay = entry === 'overlay';
-  const [status, setStatus] = useState<Status>(overlay ? 'listening' : 'intro');
+export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
+  const [status, setStatus] = useState<Status>('intro');
   const [introInput, setIntroInput] = useState(false);
   const [introRun, setIntroRun] = useState(0); // X를 누를 때마다 인트로를 처음부터
   const [spoken, setSpoken] = useState('');
@@ -82,6 +79,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'land
   const timer = useRef<number | undefined>(undefined);
   const session = useRef<Session | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
+  const handedOff = useRef(false); // 결과를 onMatch로 넘겼는지
 
   // 타이머는 한 번에 하나만 필요하다: 새로 걸면 이전 것은 무효.
   const schedule = (run: () => void, ms: number) => {
@@ -118,8 +116,9 @@ export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'land
   // 진행 중인 것을 멈추고 직전 결과를 지운다.
   const reset = () => {
     closeSession();
-    // overlay의 onCancel은 화면을 닫는 신호라, X를 눌렀을 때만 부른다.
-    if (matched && !overlay) onCancel();
+    // 넘긴 결과가 있을 때만 버렸다고 알린다. 넘기기 전에 다시 물으면 부모는 알 것이 없다.
+    if (handedOff.current) onCancel();
+    handedOff.current = false;
     setStatus('idle');
     setSpoken('');
     setMatched(null);
@@ -158,7 +157,12 @@ export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'land
     const showChip = (count: number) => {
       setChips(count);
       if (count < total) schedule(() => showChip(count + 1), CHIP_INTERVAL_MS);
-      else schedule(() => onMatch(result), HANDOFF_MS);
+      else {
+        schedule(() => {
+          handedOff.current = true;
+          onMatch(result);
+        }, HANDOFF_MS);
+      }
     };
     schedule(() => showChip(1), riseSettleMs(result.query_en) + FIRST_CHIP_MS);
   };
@@ -271,17 +275,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'land
     resolve(transcript);
   };
 
-  // overlay는 여는 탭 안에서 바로 듣기 시작해야 한다(iOS Safari). 레이아웃 효과는 그 탭 안에서 실행된다.
-  useLayoutEffect(() => {
-    if (overlay) startListening();
-  }, []);
-
   const close = () => {
-    if (overlay) {
-      closeSession();
-      onCancel();
-      return;
-    }
     reset();
     setDraft('');
     input.current?.blur();
@@ -296,7 +290,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel, entry = 'land
   const label = status === 'thinking' ? 'Spotial is thinking' : status === 'spotializing' ? 'Spotializing' : '';
 
   return (
-    <div className="vt" data-status={status} data-entry={entry} style={STYLE}>
+    <div className="vt" data-status={status} style={STYLE}>
       <Glow speech={status === 'listening' ? spoken : ''} />
       <div className="vt-blur" />
 

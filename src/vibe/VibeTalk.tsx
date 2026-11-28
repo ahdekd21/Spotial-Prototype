@@ -55,6 +55,7 @@ type Session = { recognition: SpeechRecognitionLike; transcript: string; stoppin
 export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [status, setStatus] = useState<Status>('intro');
   const [introInput, setIntroInput] = useState(false);
+  const [introRun, setIntroRun] = useState(0); // X를 누를 때마다 인트로를 처음부터
   const [spoken, setSpoken] = useState('');
   const [matched, setMatched] = useState<Matched | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -83,7 +84,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
   useEffect(() => closeSession, []);
 
-  // 인트로는 화면을 처음 열 때 한 번. 도중에 마이크를 누르면 바로 듣기로 넘어간다.
+  // 인트로는 화면을 처음 열 때와 X를 누를 때. 도중에 마이크를 누르면 바로 듣기로 넘어간다.
   useEffect(() => {
     if (status !== 'intro') return;
     const field = window.setTimeout(() => setIntroInput(true), INTRO_INPUT_MS);
@@ -92,7 +93,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       window.clearTimeout(field);
       window.clearTimeout(end);
     };
-  }, [status]);
+  }, [status, introRun]);
 
   // 실패한 뒤에는 바로 입력할 수 있게 한다(아이폰은 키보드까지는 안 올라올 수 있다).
   useEffect(() => {
@@ -246,6 +247,10 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const close = () => {
     reset();
     setDraft('');
+    input.current?.blur();
+    setIntroInput(false);
+    setIntroRun((value) => value + 1);
+    setStatus('intro');
     onCancel();
   };
 
@@ -270,7 +275,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
       {/* intro와 idle이 같은 요소를 써야 모션이 끝난 글자가 그대로 남는다. */}
       {(status === 'intro' || status === 'idle') && !notice && (
-        <p className={status === 'intro' ? 'vt-greeting vt-greeting-intro' : 'vt-greeting'}>
+        <p key={`greeting-${introRun}`} className={status === 'intro' ? 'vt-greeting vt-greeting-intro' : 'vt-greeting'}>
           <FocusSweep text={`Hey ${data.persona.name},`} delay={300} duration={1400} />{' '}
           <FocusSweep text="what are" delay={1000} duration={1300} />
           <br />
@@ -316,7 +321,9 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         </p>
       )}
 
+      {/* key가 바뀌면 로고가 가운데에서 다시 나타난다. */}
       <Controls
+        key={`controls-${introRun}`}
         layout={layout}
         hidden={status === 'spotializing'}
         listening={status === 'listening'}

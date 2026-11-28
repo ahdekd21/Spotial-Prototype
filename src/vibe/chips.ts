@@ -1,12 +1,13 @@
 export type Span = { start: number; end: number };
 
-// 영어 질의(query_en)에서 칩이 되는 의미 구. gq_01, 02, 05, 07은 사양 12장 표를 따른다.
+// 영어 질의(query_en)에서 칩이 되는 구간. 서로 다른 뜻은 단어별로 나누고,
+// 한 덩어리로 읽히는 말("I've saved", "photo spots")만 묶는다.
 const CHIP_PHRASES: Record<string, string[]> = {
-  gq_01: ['Sydney restaurant', "I've saved"],
+  gq_01: ['Sydney', 'restaurant', "I've saved"],
   gq_02: ['Bondi', 'tomorrow'],
   gq_03: ['seaside park', 'video', 'last week'],
   gq_04: ["today's photos", 'framing'],
-  gq_05: ['Jordan recommended'],
+  gq_05: ['Jordan', 'recommended'],
   gq_06: ['photo spots', 'rest of my trip'],
   gq_07: ['buy', 'beach', 'tomorrow'],
   gq_08: ['unchecked', 'trip list'],

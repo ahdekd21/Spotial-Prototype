@@ -57,11 +57,11 @@ describe('querySpans', () => {
   });
 
   it.each([
-    ['gq_01', ['Sydney restaurant', "I've saved"]],
+    ['gq_01', ['Sydney', 'restaurant', "I've saved"]],
     ['gq_02', ['Bondi', 'tomorrow']],
-    ['gq_05', ['Jordan recommended']],
+    ['gq_05', ['Jordan', 'recommended']],
     ['gq_07', ['buy', 'beach', 'tomorrow']],
-  ])('uses the chip phrases from the spec for %s', (id, phrases) => {
+  ])('splits the chips as agreed for %s', (id, phrases) => {
     const { en } = candidates.find((candidate) => candidate.id === id)!;
     expect(querySpans(id, en).map((span) => en.slice(span.start, span.end))).toEqual(phrases);
   });

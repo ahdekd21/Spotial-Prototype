@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Span } from './chips';
 
 const WORD_STAGGER_MS = 50;
@@ -8,7 +8,9 @@ export const CHAR_FOCUS_MS = 600;
 const delayStyle = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
 
 // 길어지면 방금 들어온 줄이 보이도록 아래를 따라간다.
-function Scroller({ label, className, children }: { label: string; className: string; children: ReactNode }) {
+type ScrollerProps = { label: string; className: string; children: ReactNode; extra?: ReactNode };
+
+function Scroller({ label, className, children, extra }: ScrollerProps) {
   const box = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -25,6 +27,7 @@ function Scroller({ label, className, children }: { label: string; className: st
       <p className="vt-sr-only" aria-live="polite">
         {label}
       </p>
+      {extra}
     </div>
   );
 }
@@ -59,54 +62,104 @@ const charStagger = (text: string) => Math.min(40, STAGGER_LIMIT_MS / Math.max(1
 // 영어 질의가 왼쪽부터 다 선명해지기까지 걸리는 시간.
 export const queryFocusMs = (text: string) => text.length * charStagger(text) + CHAR_FOCUS_MS;
 
-// 영어 질의. 글자가 왼쪽부터 초점이 맞고, 지정한 구간은 차례로 칩이 된다.
-// 칩 자리는 처음부터 잡아 두어서 칩이 생겨도 줄이 바뀌지 않는다.
-export function QueryText({ text, spans, chips }: { text: string; spans: Span[]; chips: number }) {
-  const stagger = charStagger(text);
+type Piece = { start: number; end: number; chip: number | null };
 
-  // 단어 단위로 묶어야 글자 중간에서 줄이 바뀌지 않는다.
-  const words = (from: number, to: number) =>
+// 띄어쓰기에서만 나눈 덩어리. 칩 안의 띄어쓰기는 나누지 않고, 칩에 붙은 문장부호는 같은 덩어리다.
+function clusters(text: string, spans: Span[]) {
+  const result: Piece[][] = [[]];
+  const plain = (from: number, to: number) => {
+    let at = from;
     text
       .slice(from, to)
       .split(/(\s+)/)
-      .reduce<{ at: number; nodes: ReactNode[] }>(
-        ({ at, nodes }, part) => {
-          if (/^\s+$/.test(part)) nodes.push(part);
-          else if (part) {
-            nodes.push(
-              <span key={at} className="vt-nowrap">
-                {Array.from(part, (char, i) => (
-                  <span key={i} className="vt-char" style={delayStyle((at + i) * stagger)}>
-                    {char}
-                  </span>
-                ))}
-              </span>,
-            );
-          }
-          return { at: at + part.length, nodes };
-        },
-        { at: from, nodes: [] },
-      ).nodes;
-
-  const nodes: ReactNode[] = [];
+      .forEach((part) => {
+        if (/^\s+$/.test(part)) result.push([]);
+        else if (part) result.at(-1)!.push({ start: at, end: at + part.length, chip: null });
+        at += part.length;
+      });
+  };
   let at = 0;
   spans.forEach((span, order) => {
-    nodes.push(...words(at, span.start));
-    nodes.push(
-      <mark
-        key={`chip-${span.start}`}
-        className={`vt-chip vt-chip-${Math.min(order, 3) + 1}${order < chips ? ' vt-chip-on' : ''}`}
-      >
-        {words(span.start, span.end)}
-      </mark>,
-    );
+    plain(at, span.start);
+    result.at(-1)!.push({ ...span, chip: order });
     at = span.end;
   });
-  nodes.push(...words(at, text.length));
+  plain(at, text.length);
+  return result.filter((cluster) => cluster.length > 0);
+}
+
+// 영어 질의. 글자가 왼쪽부터 초점이 맞고, 지정한 구간은 차례로 칩이 된다.
+// 칩이 생기며 자리가 벌어져도 단어가 다른 줄로 튀지 않도록, 칩이 모두 생긴 모습에서 줄바꿈 위치를 미리 잰다.
+export function QueryText({ text, spans, chips }: { text: string; spans: Span[]; chips: number }) {
+  const stagger = charStagger(text);
+  const groups = clusters(text, spans);
+  const measure = useRef<HTMLParagraphElement>(null);
+  const [breaks, setBreaks] = useState('');
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const tops = Array.from(measure.current?.children ?? [], (child) => (child as HTMLElement).offsetTop);
+      // 줄이 바뀌는 덩어리의 번호. 문자열이라 값이 같으면 다시 그리지 않는다.
+      setBreaks(tops.flatMap((top, i) => (i > 0 && top > tops[i - 1] + 4 ? [i] : [])).join(','));
+    };
+    update();
+    // 글꼴이 늦게 도착하면 폭이 달라지므로 다시 잰다.
+    document.fonts.ready.then(update);
+  }, [text]);
+
+  const chars = (piece: Piece) =>
+    Array.from(text.slice(piece.start, piece.end), (char, i) =>
+      // 띄어쓰기를 inline-block으로 감싸면 폭이 사라지므로 그대로 둔다.
+      char === ' ' ? (
+        ' '
+      ) : (
+        <span key={i} className="vt-char" style={delayStyle((piece.start + i) * stagger)}>
+          {char}
+        </span>
+      ),
+    );
+
+  const render = (isOn: (order: number) => boolean) => (cluster: Piece[]) => (
+    <span className="vt-nowrap">
+      {cluster.map((piece) =>
+        piece.chip === null ? (
+          <span key={piece.start}>{chars(piece)}</span>
+        ) : (
+          <mark
+            key={piece.start}
+            className={`vt-chip vt-chip-${Math.min(piece.chip, 3) + 1}${isOn(piece.chip) ? ' vt-chip-on' : ''}`}
+          >
+            {chars(piece)}
+          </mark>
+        ),
+      )}
+    </span>
+  );
+
+  const breakAt = new Set(breaks.split(',').map(Number));
+  const visible = render((order) => order < chips);
+  const final = render(() => true);
 
   return (
-    <Scroller label={text} className="vt-text">
-      {nodes}
+    <Scroller
+      label={text}
+      className="vt-text"
+      extra={
+        <p ref={measure} className="vt-measure" aria-hidden="true">
+          {groups.map((cluster, i) => (
+            <Fragment key={i}>
+              {final(cluster)}{' '}
+            </Fragment>
+          ))}
+        </p>
+      }
+    >
+      {groups.map((cluster, i) => (
+        <Fragment key={i}>
+          {i > 0 && (breakAt.has(i) ? <br /> : ' ')}
+          {visible(cluster)}
+        </Fragment>
+      ))}
     </Scroller>
   );
 }

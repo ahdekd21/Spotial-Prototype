@@ -170,6 +170,7 @@
 }
 
 .vt-text {
+  position: relative;
   flex: 0 1 auto;
   min-height: 0;
   overflow-x: hidden;
@@ -349,19 +350,39 @@
   }
 }
 
-/* --- 칩: 자리는 처음부터 있고, 배경이 부풀며 나타난다 --- */
+/* --- 칩: 평소에는 보통 글자이고, 칩이 될 때 자리가 벌어지며 배경이 부푼다 --- */
+
+/* 줄바꿈 위치를 미리 재는 사본. 칩이 모두 생긴 모습이며 보이지 않는다. */
+.vt-text .vt-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.vt-measure .vt-chip,
+.vt-measure .vt-char {
+  animation: none;
+  transition: none;
+}
+
 
 .vt-chip {
   position: relative;
   isolation: isolate;
   display: inline-block;
   white-space: nowrap;
-  margin: 0 calc(1 * var(--u));
-  padding: 0 calc(11 * var(--u));
+  margin: 0;
+  padding: 0;
   background: none;
   color: #fff;
-  font-weight: 500;
-  transition: color 240ms ease-out;
+  font-weight: 400;
+  transition:
+    color 240ms ease-out,
+    margin 360ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    padding 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .vt-chip::before {
@@ -382,7 +403,10 @@
 }
 
 .vt-chip-on {
+  margin: 0 calc(1 * var(--u));
+  padding: 0 calc(11 * var(--u));
   color: #000;
+  font-weight: 500;
 }
 
 .vt-chip-on::before {
@@ -531,10 +555,6 @@
 
 .vt-field::placeholder {
   color: #3a3c40;
-}
-
-.vt-field:focus-visible {
-  box-shadow: 0 0 0 1px #ceff5b;
 }
 
 .vt-field:disabled {

@@ -11,6 +11,28 @@
   color: #fff;
 }
 
+/* --- overlay: 아래 화면이 비치는 유리 위에 띄운다 --- */
+
+.vt[data-entry='overlay'] {
+  z-index: 10;
+  background: rgb(0 0 0 / 62%);
+  -webkit-backdrop-filter: blur(calc(24 * var(--u)));
+  backdrop-filter: blur(calc(24 * var(--u)));
+  animation: vt-overlay-in 240ms ease-out;
+}
+
+/* 불투명한 배경 그림은 가장자리의 빛만 남긴다. */
+.vt[data-entry='overlay'] .vt-glow {
+  -webkit-mask-image: radial-gradient(closest-side, transparent 55%, #000 135%);
+  mask-image: radial-gradient(closest-side, transparent 55%, #000 135%);
+}
+
+@keyframes vt-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .vt img {
   display: block;
   pointer-events: none;

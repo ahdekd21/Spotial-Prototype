@@ -2,7 +2,7 @@ import { CHAR_RISE_MS, riseSentence, WORD_RISE_MS, WORD_STEP_MS, wordBeat, type 
 
 // 인트로 전체 길이: 시작부터 "today?"가 자리 잡기까지. 아래의 값들은 서로의 비율을 정하며,
 // 실제 시간은 이 길이에 맞춰 모두 같은 비율로 줄거나 는다.
-export const INTRO_MS = 2000;
+export const INTRO_MS = 3000;
 
 const LOGO_APPEAR_MS = 1100; // 로고가 천천히 떠오르는 시간
 const UNFOLD_MS = 900; // 로고에서 입력창이 펼쳐지는 시간(choreography.ts의 UNFOLD)

@@ -16,11 +16,11 @@ const rounds = Array.from({ length: 50 }, (_, i) => scatter(behind.length, RECED
 describe('인트로 전체의 길이', () => {
   const intro = introTiming(data.persona.name);
 
-  it('인사말과 입력창이 2초 안에 자리 잡는다', () => {
-    expect(INTRO_MS).toBe(2000);
+  it('인사말과 입력창이 3초 안에 자리 잡는다', () => {
+    expect(INTRO_MS).toBe(3000);
     const ends = intro.lines.flat(2).map(endOf);
-    expect(Math.abs(Math.max(...ends) - 2000)).toBeLessThanOrEqual(1);
-    expect(intro.inputAt + 900 * intro.pace).toBeLessThanOrEqual(2000);
+    expect(Math.abs(Math.max(...ends) - INTRO_MS)).toBeLessThanOrEqual(1);
+    expect(intro.inputAt + 900 * intro.pace).toBeLessThanOrEqual(INTRO_MS);
   });
 
   it('카드와 테두리 빛은 인사말과 같은 비율로 줄고, "you"에 맞춰 끝난다', () => {

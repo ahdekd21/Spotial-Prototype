@@ -9,11 +9,12 @@ import { Glow } from './Glow';
 import { Greeting } from './Greeting';
 import { introTiming } from './greetingTiming';
 import { matchUtterance, rankCandidates } from './match';
+import { Notice } from './Notice';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
-import { RiseText, riseStyle } from './Rise';
+import { RiseText } from './Rise';
 import { QueryText, SpokenText } from './Transcript';
-import { riseSettleMs, WORD_RISE_MS, WORD_STEP_MS } from './typeMotion';
+import { riseSettleMs } from './typeMotion';
 import type { GuideQuery, MatchResult, VibeContext } from './types';
 import './VibeTalk.css';
 
@@ -35,7 +36,6 @@ const STOP_GRACE_MS = 2000; // stop() 뒤에 onend가 오지 않을 때
 const THINKING_MS = 1200; // 매칭이 바로 끝나도 생각 중 화면은 이만큼 보여 준다
 const LEAVE_MS = 300; // 원문이 흐려지며 사라지는 시간
 const FIRST_CHIP_MS = 300; // 영어 문장이 자리 잡은 뒤 첫 칩까지
-const SUGGESTION_START_MS = 600; // 안내 문구가 올라오는 중에 예시 질문이 뒤따른다
 const CHIP_INTERVAL_MS = 140;
 const HANDOFF_MS = 1500; // 마지막 칩 뒤 결과를 넘기기까지
 
@@ -50,7 +50,7 @@ const STYLE = {
 } as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
-const NOT_UNDERSTOOD = "I didn't catch that. Try again, or type.";
+const NOT_UNDERSTOOD = "I didn't quite catch that. Try again, type it out, or try asking...";
 
 function errorNotice(reason: string) {
   if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
@@ -315,25 +315,15 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       )}
 
       {notice && (
-        <div className="vt-notice" role="status">
-          <p key={notice}>
-            <RiseText text={notice} />
-          </p>
-          {suggestions.map((candidate, index) => (
-            <button
-              key={candidate.id}
-              type="button"
-              className="vt-rise"
-              style={riseStyle({ delay: SUGGESTION_START_MS + index * WORD_STEP_MS, duration: WORD_RISE_MS })}
-              onClick={() => {
-                reset();
-                spotialize({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
-              }}
-            >
-              {candidate.en}
-            </button>
-          ))}
-        </div>
+        <Notice
+          key={notice}
+          text={notice}
+          suggestions={suggestions}
+          onPick={(candidate) => {
+            reset();
+            spotialize({ status: 'matched', cardId: candidate.id, keywords: [], query_en: candidate.en });
+          }}
+        />
       )}
 
       <div className="vt-body">

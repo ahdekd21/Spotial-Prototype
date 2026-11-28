@@ -398,36 +398,66 @@
   animation: vt-focus 450ms ease-out both;
 }
 
-/* --- 실패 안내와 예시 질문 --- */
+/* --- 실패 안내와 예시 질문 (피그마 117:643, 72:1034) ---
+   왼쪽 정렬. Spot의 중심 (34.2, 466), 글 x55·y453, 예시 질문 x40·y593. 높이는 956 기준. */
 
 .vt-notice {
   position: absolute;
-  top: 46%;
-  left: 50%;
-  width: calc(340 * var(--u));
-  translate: -50% 0;
+  top: calc(453 / 956 * 100%);
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
+  align-items: flex-start;
+  gap: calc(11 * var(--u));
+  padding: 0 calc(20 * var(--u)) 0 calc(40 * var(--u));
+}
+
+/* 라벨의 Spot과 같은 그림. 그림자까지 포함한 원본 크기 53.78u. */
+.vt .vt-notice-spot {
+  position: absolute;
+  left: calc(7.31 * var(--u));
+  top: calc(-13.69 * var(--u));
+  width: calc(53.78 * var(--u));
+  height: calc(53.78 * var(--u));
+  rotate: -45deg;
+  animation: vt-focus 450ms ease-out both;
 }
 
 .vt-notice p {
-  margin: 0 0 8px;
+  margin: 0;
+  padding-left: calc(15 * var(--u));
   font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
-  font-size: calc(28 * var(--u));
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  line-height: calc(23 * var(--u));
+  letter-spacing: -0.025em;
+}
+
+/* 글(y499까지)과 첫 예시 질문 사이 94. 위의 간격 11을 뺀 값. */
+.vt-notice p:has(~ button) {
+  margin-bottom: calc(83 * var(--u));
 }
 
 .vt .vt-notice button {
-  padding: 9px 16px;
-  border-radius: calc(24.9 * var(--u));
-  background: rgb(255 255 255 / 10%);
-  font-family: 'Familjen Grotesk', sans-serif;
-  font-size: calc(16 * var(--u));
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: calc(44 * var(--u));
+  padding: calc(11 * var(--u)) calc(16.6 * var(--u));
+  border-radius: calc(5 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u));
+  background: linear-gradient(to right, rgb(255 255 255 / 17%), rgb(255 255 255 / 7%));
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+
+.vt-notice button span {
+  display: block;
+  text-box: trim-both cap alphabetic;
 }
 
 /* --- 하단 버튼 (피그마 46:902) --- */

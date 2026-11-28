@@ -1,0 +1,677 @@
+/* 좌표와 크기는 440폭 피그마 단위(--u). 색은 theme.ts의 변수만 쓴다. */
+.sf {
+  --u: calc(min(100vw, 402px) / 440);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(440 * var(--u));
+  translate: -50% 0;
+  overflow: hidden;
+  background: var(--sf-background);
+  color: var(--sf-text);
+  font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
+  letter-spacing: -0.02em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sf p,
+.sf h1,
+.sf ul,
+.sf dl,
+.sf dd {
+  margin: 0;
+  padding: 0;
+}
+
+.sf button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-num {
+  font-family: 'Space Grotesk', 'Familjen Grotesk', sans-serif;
+}
+
+.sf-nowrap {
+  white-space: nowrap;
+}
+
+.sf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sf-content {
+  position: relative;
+}
+
+/* --- 이미지 --- */
+
+.sf-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-photo-empty {
+  background: var(--sf-placeholder);
+}
+
+/* --- 대표 이미지와 제목 --- */
+
+.sf-hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(275.3 * var(--u));
+  overflow: hidden;
+  will-change: filter;
+  animation: sf-hero 500ms ease-out both;
+}
+
+.sf-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--sf-background) 7.4%, transparent);
+}
+
+/* 가장자리에 사진이 실선처럼 비치지 않게 1px 줄인다. */
+.sf-hero .sf-photo {
+  height: calc(100% - 1px);
+}
+
+@keyframes sf-hero {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+
+.sf-heading {
+  position: absolute;
+  left: calc(24 * var(--u));
+  right: calc(24 * var(--u));
+  top: calc(126 * var(--u));
+  height: calc(72 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 calc(32 * var(--u)) rgb(0 0 0 / 16%);
+}
+
+/* --- 타일 --- */
+
+.sf-cell {
+  position: absolute;
+  animation: sf-enter 450ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay) both;
+  transition: scale 120ms ease-out;
+}
+
+.sf-cell:not(.sf-cell-summary):active {
+  scale: 0.97;
+}
+
+@keyframes sf-enter {
+  from {
+    opacity: 0;
+    translate: 0 calc(16 * var(--u));
+  }
+}
+
+.sf-cell > svg {
+  position: absolute;
+}
+
+.sf-clip,
+.sf-widget {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sf .sf-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: calc(54 * var(--u));
+}
+
+/* 위쪽 라임에서 아래쪽 테마 색으로. 모든 타일이 한 장을 나눠 쓴다. */
+.sf-gradient {
+  background-color: var(--sf-theme);
+  background-image: linear-gradient(
+    var(--sf-lime),
+    color-mix(in srgb, var(--sf-lime) 30%, color-mix(in srgb, var(--sf-theme) 40%, var(--sf-text))) 38%,
+    var(--sf-theme)
+  );
+  background-repeat: no-repeat;
+  background-size: calc(404 * var(--u)) calc(666 * var(--u));
+  background-position: var(--x) var(--y);
+}
+
+.sf-photo.sf-texture {
+  opacity: 0.25;
+}
+
+.sf-map .sf-texture {
+  opacity: 0.2;
+}
+
+.sf-article .sf-texture {
+  opacity: 0.35;
+}
+
+.sf-article::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 255 255 / 40%), transparent 32%);
+  pointer-events: none;
+}
+
+.sf-chip {
+  position: absolute;
+  z-index: 1;
+  left: calc(18 * var(--u));
+  top: calc(28 * var(--u));
+  height: calc(40 * var(--u));
+  display: flex;
+  align-items: center;
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(20 * var(--u));
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.sf-chip-dark {
+  background: var(--sf-chip);
+  color: var(--sf-text);
+}
+
+.sf-chip-glass {
+  background: var(--sf-glass);
+  color: var(--sf-text);
+  -webkit-backdrop-filter: blur(calc(12.7 * var(--u)));
+  backdrop-filter: blur(calc(12.7 * var(--u)));
+}
+
+.sf-chip-outline {
+  border: calc(1.4 * var(--u)) solid var(--sf-ink);
+  color: var(--sf-ink);
+  font-weight: 700;
+}
+
+.sf-dots {
+  position: absolute;
+  z-index: 1;
+  right: calc(18 * var(--u));
+  top: calc(45.5 * var(--u));
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+
+.sf-dots i {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.sf-dots i:first-child {
+  opacity: 1;
+}
+
+.sf-dots-dark {
+  color: var(--sf-ink);
+}
+
+/* 글 묶음: 제목은 y78에서 시작 */
+.sf-copy {
+  position: absolute;
+  z-index: 1;
+  left: calc(22 * var(--u));
+  right: calc(18 * var(--u));
+  top: calc(78 * var(--u));
+}
+
+/* 흰 글씨는 밝은 사진 위에서도 읽히게 한다. */
+.sf-cell:not([data-top]) .sf-map::before,
+.sf-cell:not([data-top]) .sf-article::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sf-scrim);
+}
+
+.sf-map .sf-copy,
+.sf-article .sf-copy {
+  text-shadow: 0 0 calc(10 * var(--u)) rgb(0 0 0 / 35%);
+}
+
+/* 맨 윗줄은 그라디언트가 라임이라 어두운 글씨를 쓴다. */
+.sf-cell[data-top] .sf-map,
+.sf-cell[data-top] .sf-article {
+  color: var(--sf-chip);
+}
+
+.sf-cell[data-top] .sf-copy {
+  text-shadow: none;
+}
+
+.sf-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: calc(18 * var(--u));
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.sf-meta {
+  margin-top: calc(6 * var(--u)) !important;
+  font-size: calc(14 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  opacity: 0.6;
+}
+
+.sf-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  margin-top: calc(14 * var(--u)) !important;
+}
+
+.sf-note-body {
+  position: absolute;
+  left: calc(20 * var(--u));
+  width: calc(160 * var(--u));
+  top: calc(78 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
+}
+
+.sf-note-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--sf-quote);
+  font-size: calc(18 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.sf-note-from {
+  color: var(--sf-quote-soft);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* 영상 청크 */
+.sf-video-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 15%), rgb(0 0 0 / 20%) 45%, rgb(0 0 0 / 85%));
+}
+
+.sf-play {
+  position: absolute;
+  left: calc(126 * var(--u));
+  top: calc(62 * var(--u));
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(calc(12 * var(--u)));
+  backdrop-filter: blur(calc(12 * var(--u)));
+}
+
+.sf-video .sf-copy {
+  top: auto;
+  bottom: calc(26 * var(--u));
+}
+
+.sf-video .sf-title {
+  -webkit-line-clamp: 2;
+}
+
+/* 시간 목록(쉐도잉) */
+.sf-shadowing {
+  background: var(--sf-accent);
+}
+
+.sf-shadowing dl {
+  position: absolute;
+  left: calc(22 * var(--u));
+  right: calc(20 * var(--u));
+  top: calc(30 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+.sf-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+}
+
+.sf-row-stacked {
+  flex-direction: column;
+  gap: 0;
+}
+
+.sf-row dt {
+  color: var(--sf-accent-ink);
+  font-size: calc(18 * var(--u));
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.sf-row dd {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--sf-accent-ink-soft);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sf-shadowing .sf-chip {
+  top: auto;
+  bottom: calc(20 * var(--u));
+}
+
+.sf-shadowing .sf-dots {
+  top: auto;
+  bottom: calc(38 * var(--u));
+}
+
+/* 이미지 청크 */
+.sf-image {
+  background: linear-gradient(var(--sf-media-top), var(--sf-media-bottom));
+}
+
+.sf-image-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(246 * var(--u));
+  overflow: hidden;
+  border-radius: calc(50 * var(--u));
+}
+
+/* 아래로 갈수록 흐려지는 사본 */
+.sf-photo.sf-image-soft {
+  filter: blur(calc(14 * var(--u)));
+  scale: 1.08;
+  -webkit-mask-image: linear-gradient(transparent 52%, #000 82%);
+  mask-image: linear-gradient(transparent 52%, #000 82%);
+}
+
+/* 구성 설명 */
+.sf-summary {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--u));
+  list-style: none;
+}
+
+.sf-summary li {
+  height: calc(54 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(54 * var(--u));
+  background: var(--sf-ink);
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.sf-summary .sf-num {
+  color: var(--sf-accent);
+  font-size: calc(20 * var(--u));
+  font-weight: 700;
+}
+
+/* --- 하단: 블러, 핸들, 입력 행 --- */
+
+.sf-bottom-shape {
+  position: absolute;
+  left: calc(-200.4 * var(--u));
+  bottom: calc(-165 * var(--u));
+  width: calc(840.8 * var(--u));
+  height: calc(449.3 * var(--u));
+  pointer-events: none;
+}
+
+.sf-blur {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(185 * var(--u));
+  background: rgb(217 217 217 / 1%);
+  -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+  backdrop-filter: blur(calc(10 * var(--u)));
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+  pointer-events: none;
+}
+
+.sf-handle {
+  position: absolute;
+  width: calc(69.8 * var(--u));
+  height: calc(69.8 * var(--u));
+  pointer-events: none;
+}
+
+.sf-handle-top {
+  top: calc(11 * var(--u));
+  left: calc(360 * var(--u));
+  scale: 1 -1;
+}
+
+.sf-handle-bottom {
+  bottom: calc(9 * var(--u));
+  left: calc(10 * var(--u));
+  scale: -1 1;
+}
+
+.sf-input {
+  position: absolute;
+  left: 50%;
+  bottom: max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px));
+  width: calc(379 * var(--u));
+  height: calc(46 * var(--u));
+  display: flex;
+  gap: calc(8 * var(--u));
+  translate: -50% 0;
+}
+
+.sf-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(16.6 * var(--u));
+  border: 0;
+  border-radius: calc(23 * var(--u));
+  outline: 0;
+  background: var(--sf-field);
+  -webkit-backdrop-filter: blur(calc(12.7 * var(--u)));
+  backdrop-filter: blur(calc(12.7 * var(--u)));
+  color: var(--sf-chip);
+  font-family: inherit;
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.sf-input input::placeholder {
+  color: var(--sf-field-text);
+}
+
+.sf .sf-input button {
+  position: relative;
+  flex: none;
+  width: calc(46 * var(--u));
+  border-radius: 50%;
+  background: var(--sf-button);
+  -webkit-backdrop-filter: blur(calc(12.7 * var(--u)));
+  backdrop-filter: blur(calc(12.7 * var(--u)));
+}
+
+.sf-input img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Source View (11:1423) --- */
+
+.sf-source {
+  z-index: 2;
+  touch-action: pan-y;
+  animation: sf-open 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sf-open {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.sf .sf-source-type {
+  top: calc(60 * var(--u));
+}
+
+.sf-source-actions {
+  position: absolute;
+  top: calc(60 * var(--u));
+  right: calc(18 * var(--u));
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+
+.sf-source-actions > * {
+  width: calc(41 * var(--u));
+  height: calc(40 * var(--u));
+  display: grid !important;
+  place-items: center;
+  border-radius: calc(20.3 * var(--u));
+  background: var(--sf-glass) !important;
+}
+
+.sf-source-actions img {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+.sf p.sf-source-saved {
+  position: absolute;
+  right: calc(20 * var(--u));
+  top: calc(119 * var(--u));
+  font-size: calc(12 * var(--u));
+  line-height: 1.1;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.sf h1.sf-source-title {
+  position: absolute;
+  left: calc(24 * var(--u));
+  top: calc(130 * var(--u));
+  width: calc(270 * var(--u));
+  height: calc(68 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  font-size: calc(28 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 calc(32 * var(--u)) rgb(0 0 0 / 16%);
+}
+
+.sf-capture {
+  position: absolute;
+  left: calc(28 * var(--u));
+  top: calc(212 * var(--u));
+  width: calc(384 * var(--u));
+  /* 화면이 낮으면 입력 행 위까지만 */
+  height: min(calc(610 * var(--u)), calc(100% - 212 * var(--u) - 100 * var(--u)));
+  overflow: hidden;
+  border-radius: calc(54 * var(--u));
+}
+
+.sf .sf-back {
+  position: absolute;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+}
+
+.sf-back img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sf .sf-back-top {
+  top: calc(196.5 * var(--u));
+  left: calc(366.5 * var(--u));
+}
+
+.sf-back-top img {
+  scale: 1 -1;
+}
+
+.sf .sf-back-bottom {
+  top: min(calc(775.5 * var(--u)), calc(100% - 137 * var(--u)));
+  left: calc(13.5 * var(--u));
+}
+
+.sf-back-bottom img {
+  scale: -1 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf,
+  .sf *,
+  .sf *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

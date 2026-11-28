@@ -1,0 +1,104 @@
+import { useRef } from 'react';
+import handleBottom from './assets/source-handle-bottom.svg';
+import handleTop from './assets/source-handle-top.svg';
+import linkIcon from './assets/link.svg';
+import openIcon from './assets/open.svg';
+import { dateParts } from './compose';
+import { InputRow } from './InputRow';
+import { Photo } from './Photo';
+import { themeVars } from './theme';
+import type { Save } from './types';
+import './SpotlightFull.css';
+
+const TYPE_LABELS: Record<string, string> = {
+  video: 'Videos',
+  link: 'Articles',
+  post: 'Posts',
+  photo: 'Photos',
+  screenshot: 'Screenshots',
+  place: 'Places',
+  message: 'Messages',
+  memo: 'Notes',
+  voice: 'Voice memos',
+  product: 'Products',
+  ticket: 'Tickets',
+  todo: 'Checklists',
+};
+
+type Props = { save: Save; theme: string; onBack: () => void; onOpenVibe?: () => void };
+
+const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기만 뒤로 가기로 본다(px).
+const SWIPE = 70;
+
+// 저장했던 원래 앱 화면을 보여 준다(콘텐츠 이미지를 크게 보는 화면이 아니다).
+export function SourceView({ save, theme, onBack, onOpenVibe }: Props) {
+  const start = useRef<number | null>(null);
+  const date = dateParts(save.savedAt);
+  // 앱 화면 캡처는 아직 데이터에 없다. 없으면 회색 자리표시이며, 콘텐츠 이미지로 채우지 않는다.
+  const captures = save as Save & { appScreenAssetId?: string; savedScreenAssetId?: string };
+  const capture = captures.appScreenAssetId ?? captures.savedScreenAssetId;
+  const source = save.actions.find((action) => action.type === 'open_source') as { url?: string } | undefined;
+
+  return (
+    <div
+      className="sf sf-source"
+      style={themeVars(theme)}
+      role="dialog"
+      aria-label={save.title}
+      onPointerDown={(event) => {
+        const left = event.currentTarget.getBoundingClientRect().left;
+        start.current = event.clientX - left < EDGE ? event.clientX : null;
+      }}
+      onPointerUp={(event) => {
+        if (start.current !== null && event.clientX - start.current > SWIPE) onBack();
+        start.current = null;
+      }}
+    >
+      <header className="sf-hero">
+        <Photo path={save.image} />
+      </header>
+      <span className="sf-chip sf-chip-glass sf-source-type">{TYPE_LABELS[save.kind] ?? 'Saves'}</span>
+
+      {source?.url && (
+        <div className="sf-source-actions">
+          <button type="button" aria-label="Copy link" onClick={() => navigator.clipboard?.writeText(source.url!)}>
+            <img src={linkIcon} alt="" />
+          </button>
+          <a href={source.url} target="_blank" rel="noreferrer" aria-label="Open source">
+            <img src={openIcon} alt="" />
+          </a>
+        </div>
+      )}
+
+      <p className="sf-source-saved">
+        {date && (
+          <>
+            Saved
+            <br />
+            <span className="sf-num">{date.day}</span> {date.month.toUpperCase()} <span className="sf-num">{date.year}</span>
+            <br />
+          </>
+        )}
+        <strong>{save.sourceApp}</strong>
+      </p>
+      <h1 className="sf-source-title">{save.title}</h1>
+
+      <div className="sf-capture" aria-label={capture ? 'Saved app screen' : 'App screen not available'}>
+        <Photo path={capture} />
+        {capture && <Photo path={capture} className="sf-image-soft" />}
+      </div>
+
+      <button type="button" className="sf-back sf-back-top" aria-label="Back" onClick={onBack}>
+        <img src={handleTop} alt="" />
+      </button>
+      <button type="button" className="sf-back sf-back-bottom" aria-label="Back" onClick={onBack}>
+        <img src={handleBottom} alt="" />
+      </button>
+      <InputRow
+        placeholder="Ask about this source"
+        onSubmit={(text) => console.info('[full] source_question', { saveId: save.id, text })}
+        onOpenVibe={onOpenVibe}
+      />
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 // Source View에서 Full로 돌아올 때, 가운데의 캡처 카드가 눌렀던 타일로 모핑한다.
 // 실제 타일과 카드를 같은 자리·크기·모서리로 함께 줄여, 카드가 옅어지는 동안 타일로 바뀌어 보인다.
 // 시간과 곡선은 핸들(handles.ts)과 같아, 핸들과 함께 움직인다.
+import { SOFT_RISE, softBeat } from '../vibe/typeMotion';
 import { easeOut, HANDLE_MS } from './handles';
 import { squirclePath } from './squircle';
 
@@ -22,6 +23,22 @@ export function morphShape(from: Shape, to: Shape, t: number): Shape {
     radii: from.radii.map((radius, i) => mix(radius, to.radii[i], t)) as Radii,
     smoothing: mix(from.smoothing, to.smoothing, t),
   };
+}
+
+// 타일 안의 칩과 글, 점과 단추. 화면에 놓인 순서대로 따라 올라온다.
+const LANDING = '.sf-chip, .sf-title, .sf-meta, .sf-note-quote, .sf-note-from, .sf-row, .sf-dots, .sf-play';
+const RISE_EASE = 'cubic-bezier(0.16, 0.84, 0.3, 1)'; // .vt-rise와 같은 곡선
+
+// 줄어드는 타일의 왼쪽 위에 글이 붙어 끌려오지 않게, 자리를 잡아 갈 때 아래에서 살짝 올라오며 선명해진다.
+export function landText(cell: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+  return Array.from(cell.querySelectorAll<HTMLElement>(LANDING)).map((element, i) => {
+    const size = parseFloat(getComputedStyle(element).fontSize) || 16;
+    return element.animate(
+      [{ opacity: 0, translate: `0 ${size * SOFT_RISE.lift}px`, filter: `blur(${SOFT_RISE.blur}px)`, offset: 0 }],
+      { ...softBeat(i), easing: RISE_EASE, fill: 'backwards' },
+    );
+  });
 }
 
 // card는 Source View의 .sf-capture, cell은 Full의 타일(.sf-cell). 돌려주는 함수를 부르면 타일을 원래대로 둔다.

@@ -9,16 +9,16 @@ import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { InputRow } from './InputRow';
 import { OriginalView } from './OriginalView';
 import { boxAt, watchPinch, type Pinch, type Point } from './pinch';
-import { HANDLE_MS } from './handles';
-import { morphCardToTile } from './sourceMorph';
+import { landText, morphCardToTile } from './sourceMorph';
 import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
 import type { GalleryKind } from './types';
-import { emerge, recede, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
+import { emerge, recede, surface, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
+const RETURN_MS = 1200; // 타일들이 떠오르고 글이 자리 잡기까지. 그동안 옅어진 Source View를 남겨 둔다.
 const ORIGINAL_CLOSE_MS = 420; // 원본 화면이 카드로 접히는 시간(CSS의 sf-original-close)
 // 벌려서 열 수 있는 것(Full의 타일, 상단 이미지, Screenshots)
 const OPENABLE = ['.sf-hit', '.sf-hero-hit', '.sf-cell-summary button']
@@ -57,7 +57,7 @@ export function DetailRoute() {
   useEffect(() => {
     if (openKey || !shown) return;
     // 움직임이 끝난 직후에 치운다.
-    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : shown.from ? HANDLE_MS : CLOSE_MS;
+    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : shown.from ? RETURN_MS : CLOSE_MS;
     const timer = window.setTimeout(() => setShown(undefined), closeMs);
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
@@ -132,13 +132,23 @@ export function DetailRoute() {
     return () => window.clearTimeout(timer);
   }, [originalOpen, original]);
 
-  // Source View가 닫히는 동안, 가운데의 카드가 눌렀던 타일로 모핑한다.
+  // Source View가 닫히는 동안, 가운데의 카드가 눌렀던 타일로 모핑하고 나머지 타일은 떠오른다.
   const returning = !openKey && shown?.source ? shown.from : undefined;
   useLayoutEffect(() => {
     if (!returning) return;
-    const card = stage.current!.querySelector<HTMLElement>('.sf-source:not(.sf-gallery) .sf-capture');
-    const tile = stage.current!.querySelector<HTMLElement>(`.sf-cell[data-chunk="${CSS.escape(returning)}"]`);
-    if (card && tile) return morphCardToTile(card, tile);
+    const root = stage.current!;
+    const card = root.querySelector<HTMLElement>('.sf-source:not(.sf-gallery) .sf-capture');
+    const tile = root.querySelector<HTMLElement>(`.sf-cell[data-chunk="${CSS.escape(returning)}"]`);
+    if (!card || !tile) return;
+    const others = Array.from(
+      root.querySelectorAll('.sf-cell:not(.sf-cell-summary), .sf-cell .sf-summary li'),
+    ).filter((it) => it !== tile);
+    const moving = [...surface(root, others), ...landText(tile)];
+    const settle = morphCardToTile(card, tile);
+    return () => {
+      settle();
+      moving.forEach((animation) => animation.cancel());
+    };
   }, [returning]);
 
   // 벌리면 한 단계 들어가고(Full → Source View → 원본), 오므리면 한 단계 돌아온다.

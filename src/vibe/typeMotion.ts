@@ -35,6 +35,14 @@ export function riseSentence(text: string, startAt = 0, step = WORD_STEP_MS): Pa
 export const riseSettleMs = (text: string, step = WORD_STEP_MS) =>
   Math.max(0, ...riseSentence(text, 0, step).flat().map((part) => part.delay + part.duration - 150));
 
+// 약한 올라오기: 이미 읽은 글이 제자리를 되찾을 때(Source View에서 타일로 돌아올 때).
+// 모양과 곡선은 .vt-rise와 같고, 덜 올라오고 덜 흐리며 덩어리(칩, 제목, 설명)마다 한 박씩 따라온다.
+export const SOFT_RISE = { startAt: 240, step: 75, duration: 560, lift: 0.45, blur: 5, most: 6 };
+export const softBeat = (index: number) => ({
+  delay: SOFT_RISE.startAt + Math.min(index, SOFT_RISE.most - 1) * SOFT_RISE.step,
+  duration: SOFT_RISE.duration,
+});
+
 // 영어 질의처럼 긴 글은 같은 모양으로, 단어 박자만 빠르게 한다.
 const LONG_WORDS = 12;
 const LONG_STEP_MS = 85;

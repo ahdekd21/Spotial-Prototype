@@ -85,7 +85,13 @@ export function scatter(
   return poses;
 }
 
-function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe>()) {
+function play(
+  root: HTMLElement,
+  away: boolean,
+  seen = new Map<Element, Keyframe>(),
+  only?: Element[], // 없으면 화면의 모든 단위(VIBE_PARTS)
+  timing: Timing = away ? RECEDE : EMERGE,
+) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
   const sheet = root.querySelector('.sf');
   const width = document.documentElement.clientWidth;
@@ -93,7 +99,8 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
   const u = (sheet?.clientWidth ?? width) / 440;
 
   // 화면 밖에 있는 것은 움직일 필요가 없다.
-  const parts = Array.from(root.querySelectorAll<HTMLElement | SVGElement>(VIBE_PARTS))
+  const found = only ?? Array.from(root.querySelectorAll(VIBE_PARTS));
+  const parts = (found as (HTMLElement | SVGElement)[])
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width && box.bottom > 0 && box.top < height);
   const text = away ? root.querySelector('.vt-greeting')?.getBoundingClientRect() : undefined;
@@ -105,7 +112,7 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
       box.top < text.bottom + TEXT_MARGIN &&
       box.bottom > text.top - TEXT_MARGIN,
   );
-  const poses = scatter(parts.length, away ? RECEDE : EMERGE, Math.random, behindText);
+  const poses = scatter(parts.length, timing, Math.random, behindText);
 
   return parts.map(({ element, box }, i) => {
     const { delay, duration, scale } = poses[i];
@@ -138,6 +145,10 @@ function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe
     });
   });
 }
+
+// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 같은 깊이에서 무작위로 투두둑 떠오른다.
+export const SURFACE: Timing = { delay: [60, 420], duration: [440, 640] };
+export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false, new Map(), tiles, SURFACE);
 
 // 모듈을 뒤로 보낸다. 돌려주는 애니메이션을 취소할 때까지 사라진 채로 있다.
 export const recede = (root: HTMLElement) => play(root, true);

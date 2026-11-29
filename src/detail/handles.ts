@@ -54,12 +54,6 @@ export function handlePose(progress: number, height: number) {
 
 export const HANDLE_MS = 620;
 
-const TOP_EDGE = 15; // Full에서 위 핸들의 가장 위(440폭 단위)
-const BELOW_INSET = 4; // 상태 막대와의 틈
-
-// 위 세이프 에어리어(inset)가 있을 때 Full의 위 핸들을 내리는 거리.
-export const topHandleDrop = (inset: number) => (inset > 0 ? Math.max(0, inset + BELOW_INSET - TOP_EDGE) : 0);
-
 // 빠르게 출발해 부드럽게 멈춘다.
 export const easeOut = (t: number) => 1 - (1 - t) ** 4;
 

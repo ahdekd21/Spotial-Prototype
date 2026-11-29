@@ -7,9 +7,6 @@ import '@fontsource/familjen-grotesk/600.css';
 import '@fontsource/familjen-grotesk/700.css';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './global.css';
-import { watchViewport } from './viewport';
-
-watchViewport();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

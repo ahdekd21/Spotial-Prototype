@@ -3,7 +3,7 @@
   --u: calc(min(100vw, var(--app-max)) / 440);
   position: fixed;
   top: 0;
-  height: var(--app-height, 100%); /* viewport.ts */
+  bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;
@@ -684,7 +684,7 @@
   position: fixed;
   z-index: 6;
   top: 0;
-  height: var(--app-height, 100%); /* viewport.ts */
+  bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;
@@ -787,7 +787,7 @@
   position: fixed;
   z-index: 5;
   top: 0;
-  height: var(--app-height, 100%); /* viewport.ts */
+  bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;

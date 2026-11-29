@@ -764,8 +764,9 @@
   display: none;
 }
 
-.sf-input[data-multiline] .sf-field textarea {
-  top: calc(16.25 * var(--u));
+/* 두 줄부터는 첫 줄의 대문자 위 끝이 22에 온다(136:1551). */
+.sf-input[data-extended] .sf-field textarea {
+  top: calc(16.75 * var(--u));
 }
 
 .sf-measure {
@@ -774,7 +775,7 @@
   pointer-events: none;
 }
 
-/* 네 줄부터는 버튼 위까지 넓어진다(Union 136:1477). 모양은 InputRow.tsx가 clip-path로 자른다. */
+/* 두 줄부터는 버튼 위까지 넓어진다(Union 136:1545, 136:1477). 모양은 InputRow.tsx가 clip-path로 자른다. */
 .sf-field-shape {
   position: absolute;
   top: 0;

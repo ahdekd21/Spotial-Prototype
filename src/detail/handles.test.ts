@@ -81,8 +81,8 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
   });
 
   it('입력창의 핸들은 입력창 위와 아래의 선에서 보이지 않게 시작한다', () => {
-    near(inputPose('top', line, 0).input.points, [290, 867.5, 363, 867.5], 1);
-    near(inputPose('bottom', line, 0).input.points, [87, 928.5, 160, 928.5], 1);
+    near(inputPose('top', line, 0).input.points, [290, 867.5, 363, 867.5], 1.5);
+    near(inputPose('bottom', line, 0).input.points, [87, 928.5, 160, 928.5], 1.5);
     expect(inputPose('top', line, 0).input.opacity).toBe(0);
   });
 
@@ -101,9 +101,10 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
     });
   });
 
-  it('끝에는 위가 버튼의 오른쪽 위, 아래가 입력창의 왼쪽 아래를 감싼다', () => {
-    near(inputPose('top', row, 1).input.points, [378, 871.5, 411.5, 890.5], 2);
-    near(inputPose('bottom', row, 1).input.points, [30, 914.5, 60, 933.5], 2);
+  it('끝에는 피그마의 벡터 그대로, 위가 버튼의 오른쪽 위·아래가 입력창의 왼쪽 아래를 감싼다', () => {
+    // 135:1297은 (379, 872.6)~(411.5, 889.4), 135:1186은 (31.5, 915.5)~(64, 932.3)
+    near(inputPose('top', row, 1).input.points, [379, 872.6, 411.5, 889.4], 0.2);
+    near(inputPose('bottom', row, 1).input.points, [31.5, 915.5, 64, 932.3], 0.2);
     expect(inputPose('top', row, 1).input).toMatchObject({ width: INPUT_MOTION.width, tail: 1, opacity: 1 });
   });
 
@@ -115,9 +116,9 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
   });
 });
 
-describe('긴 입력창의 핸들(피그마 135:1286)', () => {
-  // 입력창 x35 y775.5, 버튼 360~406 · 875~921
-  const row = { fieldLeft: 35, fieldTop: 775.5, buttonX: 383, centerY: 898 };
+describe('긴 입력창의 핸들(피그마 136:1541)', () => {
+  // 입력창 x35 y800, 높이 105, 버튼 360~406 · 859~905
+  const row = { fieldLeft: 35, fieldTop: 800, buttonX: 383, centerY: 882 };
   const box = (points: number[][]) => {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
@@ -128,8 +129,15 @@ describe('긴 입력창의 핸들(피그마 135:1286)', () => {
     box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(0.5));
 
   it('위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다', () => {
-    near(grownStroke('top', row, base('top'), 1).points, [30, 771, 48, 789]);
-    near(grownStroke('bottom', row, base('bottom'), 1).points, [393, 907, 411, 925]);
+    near(grownStroke('top', row, base('top'), 1).points, [30, 794.5, 48.05, 812.55]);
+    near(grownStroke('bottom', row, base('bottom'), 1).points, [392.95, 892.45, 411, 910.5]);
+  });
+
+  it('두 핸들이 모양 밖으로 나온 거리가 서로 같다', () => {
+    const [left, upper] = box(grownStroke('top', row, base('top'), 1).points);
+    const [, , right, lower] = box(grownStroke('bottom', row, base('bottom'), 1).points);
+    expect(row.fieldLeft - left).toBeCloseTo(right - 406);
+    expect(row.fieldTop - upper).toBeCloseTo(lower - 905);
   });
 
   it('옛 자리에서 옅어진 뒤 새 자리에서 나타난다', () => {

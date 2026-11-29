@@ -87,7 +87,6 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
         className="sf-input"
         data-wide={wide || undefined}
         data-typing={typing || undefined}
-        data-multiline={lines > 1 || undefined}
         data-extended={lines >= LINES.extendAt || undefined}
         style={
           { '--field-height': fieldHeight(lines), '--shown': Math.min(lines, LINES.max) } as CSSProperties

@@ -123,7 +123,7 @@ export function dropPose(progress: number) {
 // 입력창 줄의 자리(440폭 단위). 입력창의 왼쪽 끝과 위 끝, 버튼의 가운데.
 export type Row = { fieldLeft: number; fieldTop: number; buttonX: number; centerY: number };
 
-export const INPUT_MOTION = { ms: 800, radius: 30.5, width: 4 };
+export const INPUT_MOTION = { ms: 800, width: 4 };
 const CAP = 23; // 입력창 끝 둥근 부분의 중심까지
 const POINTS = 32;
 
@@ -131,12 +131,22 @@ const POINTS = 32;
 const TIME = { dissolve: [0, 0.2], appear: [0, 0.25], head: [0, 0.85], tail: [0.1, 1] };
 const glide = cubicBezier(0.35, 0, 0.15, 1); // 부드럽게 출발해 길게 가라앉는다.
 
-// 길은 자리의 끝에서 시작한다. 각도는 화면 좌표(아래가 +y)의 도이며 -90이 위다.
-//   start → turn: 자리의 둥근 구간, line: 처음의 선(둥근 구간이 끝난 곳부터의 거리, 135:1016),
-//   end: 다 감겼을 때 둥근 구간 너머에 남는 각(135:1102)
+type Matrix = [number, number, number, number, number, number]; // x' = a·x + b·y + c, y' = d·x + e·y + f
+const moved = ([a, b, c, d, e, f]: Matrix) => ([x, y]: Point): Point => [a * x + b * y + c, d * x + e * y + f];
+
+// 3차 곡선 두 구간짜리 피그마 벡터. 점들은 앞의 끝에서 뒤의 끝으로.
+const curveOf = (points: Point[]) => [...sample(points.slice(0, 4)), ...sample(points.slice(3)).slice(1)];
+
+// 한 줄 입력창의 핸들(135:1297, 135:1186의 벡터). 바깥 끝에서 입력창을 따라가는 쪽 끝의 순서.
+const SINGLE: Point[] = [
+  [19.4695, 0], [14.6428, 1.5995], [10.5576, 4.516], [7.7508, 8.0422],
+  [4.3827, 12.2738], [1.2625, 16.0244], [0, 30.9712],
+];
+// place는 벡터를 자리의 기준점에서 잰 좌표로 옮긴다. 기준점은 위가 버튼의 가운데, 아래가 입력창 왼쪽 둥근 끝의 가운데.
+//   line: 처음의 선(135:1016). 곡선의 안쪽 끝에서 입력창을 따라 잰 앞 끝과 뒤 끝의 거리
 const SIDES = {
-  top: { start: -23, turn: -90, line: [23, 96], end: 9 },
-  bottom: { start: 157, turn: 90, line: [26, 99], end: 4 },
+  top: { place: moved([0.084, -0.996, 26.861, 0.996, 0.084, -32.5]), line: [19, 92] },
+  bottom: { place: moved([-0.084, 0.996, -24.861, -0.996, -0.084, 32.4]), line: [20, 93] },
 };
 
 const within = ([from, to]: number[], t: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
@@ -157,29 +167,28 @@ function spaced(points: Point[], from: number, to: number, count = POINTS): Poin
   });
 }
 
-const arc = (x: number, y: number, from: number, to: number, radius = INPUT_MOTION.radius, count = POINTS) =>
-  Array.from({ length: count }, (_, i): Point => {
-    const angle = ((from + ((to - from) * i) / (count - 1)) * Math.PI) / 180;
-    return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
-  });
-
 export type Stroke = { points: Point[]; width: number; tail: number; opacity: number };
+
+const lengthOf = (points: Point[]) =>
+  points.reduce(
+    (sum, point, i) => (i ? sum + Math.hypot(point[0] - points[i - 1][0], point[1] - points[i - 1][1]) : 0),
+    0,
+  );
 
 // progress는 0(평소)에서 1(입력 중)까지의 시간. screen은 화면 핸들의 진하기.
 // input의 점은 뒤쪽 끝에서 앞서가는 끝의 순서이고, tail은 뒤쪽 끝의 진하기다.
 export function inputPose(side: 'top' | 'bottom', row: Row, progress: number): { screen: number; input: Stroke } {
-  const { start, turn, line, end } = SIDES[side];
+  const { place, line } = SIDES[side];
   const field = row.fieldLeft + CAP;
   const [near, far] = side === 'top' ? [row.buttonX, field] : [field, row.buttonX];
-  // 자리의 둥근 구간에서 시작해, 입력창을 따라 반대쪽으로 곧게 뻗는다.
-  const straightEnd: Point = [far, row.centerY + Math.sign(turn) * INPUT_MOTION.radius];
-  const path = [...arc(near, row.centerY, start, turn), straightEnd];
-  const length = (degrees: number) => (Math.abs(degrees) * Math.PI * INPUT_MOTION.radius) / 180;
-  const bend = length(start - turn);
+  // 자리의 곡선에서 시작해, 입력창을 따라 반대쪽으로 곧게 뻗는다.
+  const curve = curveOf(SINGLE.map(place)).map(([x, y]): Point => [near + x, row.centerY + y]);
+  const path: Point[] = [...curve, [far, curve[curve.length - 1][1]]];
+  const bend = lengthOf(curve);
 
   const head = mix(bend + line[0], 0, glide(within(TIME.head, progress)));
   const settle = glide(within(TIME.tail, progress));
-  const tail = mix(bend + line[1], bend + length(end), settle);
+  const tail = mix(bend + line[1], bend, settle);
 
   return {
     screen: 1 - within(TIME.dissolve, progress),
@@ -192,18 +201,24 @@ export function inputPose(side: 'top' | 'bottom', row: Row, progress: number): {
   };
 }
 
-// 긴 입력창에서의 자리(135:1286). 위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다.
-const GROWN = { radius: 18, top: [13, 13.5], bottom: [10, 9] };
+// 긴 입력창에서의 자리(136:1541의 벡터 136:1543). 위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다.
+// 두 핸들 모두 모양의 옆으로 5, 위아래로 5.5 밖에 놓인다.
+const GROWN: Point[] = [
+  [0, 18.0513], [1.1282, 13.5385], [3.7862, 9.1882], [6.7692, 6.2051],
+  [9.7523, 3.2221], [13.5385, 1.1282], [18.0513, 0],
+];
+const OUTSIDE = { x: 5, y: 5.5 };
 export const GROWN_MS = 300;
 
 // grown은 0(한 줄의 자리)에서 1(긴 입력창의 자리)까지. 옛 자리에서 옅어진 뒤 새 자리에서 나타난다.
 export function grownStroke(side: 'top' | 'bottom', row: Row, base: Stroke, grown: number): Stroke {
   if (grown < 0.5) return { ...base, opacity: base.opacity * (1 - grown * 2) };
-  const [x, y] = GROWN[side];
-  const points =
+  // 아래 핸들은 위 핸들을 뒤집어 버튼의 오른쪽 아래 끝에 놓는다.
+  const place =
     side === 'top'
-      ? arc(row.fieldLeft + x, row.fieldTop + y, -180, -90, GROWN.radius)
-      : arc(row.buttonX + x, row.centerY + y, 0, 90, GROWN.radius);
+      ? moved([1, 0, row.fieldLeft - OUTSIDE.x, 0, 1, row.fieldTop - OUTSIDE.y])
+      : moved([-1, 0, row.buttonX + CAP + OUTSIDE.x, 0, -1, row.centerY + CAP + OUTSIDE.y]);
+  const points = curveOf(GROWN.map(place));
   return { points, width: base.width, tail: 1, opacity: base.opacity * (grown * 2 - 1) };
 }
 
@@ -218,10 +233,7 @@ export function returnPose(rest: Point[], side: 'top' | 'bottom', progress: numb
   const { line, way } = EDGE[side];
   const corner = [0, 3, 6].flatMap((i) => sample(rest.slice(i, i + 4)).slice(i ? 1 : 0));
   const [x, y] = corner[corner.length - 1];
-  const bend = corner.reduce(
-    (sum, point, i) => (i ? sum + Math.hypot(point[0] - corner[i - 1][0], point[1] - corner[i - 1][1]) : 0),
-    0,
-  );
+  const bend = lengthOf(corner);
   const settle = glide(within(RETURN.tail, progress));
   const head = mix(bend + line[0], 0, glide(within(RETURN.head, progress)));
   const tail = mix(bend + line[1], bend, settle);

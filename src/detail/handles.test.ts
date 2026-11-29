@@ -70,8 +70,8 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
   const head = (side: 'top' | 'bottom', t: number) => inputPose(side, row, t).input.points.at(-1)!;
   const steps = Array.from({ length: 41 }, (_, i) => i / 40);
 
-  it('2초 동안 움직인다', () => {
-    expect(INPUT_MOTION.ms).toBe(2000);
+  it('0.8초 동안 움직인다', () => {
+    expect(INPUT_MOTION.ms).toBe(800);
   });
 
   it('화면의 핸들은 앞부분에서 옅어져 사라진다', () => {

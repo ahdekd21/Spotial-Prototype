@@ -121,7 +121,7 @@ export function dropPose(progress: number) {
 // 입력창 줄의 자리(440폭 단위). 왼쪽 끝, 버튼의 가운데, 세로 가운데.
 export type Row = { fieldLeft: number; buttonX: number; centerY: number };
 
-export const INPUT_MOTION = { ms: 2000, radius: 30.5, width: 4 };
+export const INPUT_MOTION = { ms: 800, radius: 30.5, width: 4 };
 const CAP = 23; // 입력창 끝 둥근 부분의 중심까지
 const POINTS = 32;
 

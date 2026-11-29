@@ -434,7 +434,6 @@
   top: calc(-15.4 * var(--u));
   width: calc(53.78 * var(--u));
   height: calc(53.78 * var(--u));
-  rotate: -45deg;
   animation: vt-focus 450ms ease-out both;
 }
 
@@ -468,14 +467,13 @@
   }
 }
 
-/* 라벨의 Spot과 같은 그림. 그림자까지 포함한 원본 크기 53.78u. 자리는 라벨의 Spot과 같다. */
+/* 라벨의 Spot과 같은 그림(기울기는 파일에 들어 있다). 여백까지 포함한 크기 53.78u. 자리는 라벨의 Spot과 같다. */
 .vt .vt-notice-spot {
   position: absolute;
   left: calc(-29.69 * var(--u));
   top: calc(-15.39 * var(--u));
   width: calc(53.78 * var(--u));
   height: calc(53.78 * var(--u));
-  rotate: -45deg;
   animation: vt-focus 450ms ease-out both;
 }
 
@@ -644,11 +642,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-/* 흐림은 마스크 바깥에 걸어야 가장자리까지 부드러워진다. */
-.vt-mic-listening {
-  filter: blur(calc(0.5 * var(--u)));
 }
 
 .vt-mic-listening > span {

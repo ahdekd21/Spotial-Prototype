@@ -1,13 +1,13 @@
 import { type ComponentType, type CSSProperties } from 'react';
-import { faceOf, getSaves, summaryCounts } from './compose';
+import { summaryCounts } from './compose';
 import { GRID_LEFT, GRID_TOP, placeTiles, summarySize, TILE_SIZE } from './layout';
-import { Squircle } from './SmoothBox';
 import type { Chunk, Size, Spotlight, WidgetProps, WidgetType } from './types';
 import { ArticleWidget } from './widgets/ArticleWidget';
 import { ImageWidget } from './widgets/ImageWidget';
 import { MapWidget } from './widgets/MapWidget';
 import { NoteWidget } from './widgets/NoteWidget';
 import { ShadowingWidget } from './widgets/ShadowingWidget';
+import { Tile } from './Tile';
 import { SummaryPills } from './widgets/SummaryPills';
 import { VideoWidget } from './widgets/VideoWidget';
 
@@ -76,30 +76,15 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
         </div>
       );
     }
-    const saves = getSaves(chunk.saveIds);
-    const face = saves.find((save) => save.id === chunk.faceId) ?? faceOf(saves, card.heroSaveId);
-    const Widget = WIDGETS[chunk.type];
     return (
-      <div
+      <Tile
         key={chunk.id}
-        className="sf-cell"
+        item={{ ...item, chunk }}
+        card={card}
         style={position}
-        data-type={chunk.type}
-        data-chunk={chunk.id}
-        data-radii={item.radii.join(',')}
-        data-dim={chunk.dim || undefined}
-        data-focus={chunk.faceId ? true : undefined}
-        data-top={item.y === GRID_TOP || undefined}
-      >
-        <Squircle size={item.size} radii={item.radii} className="sf-clip">
-          <Widget save={face} saves={saves} size={item.size} theme={card.theme} />
-          {/* 상세 화면 아래로 내려갔을 때의 그늘 */}
-          <span className="sf-shade" />
-        </Squircle>
-        {onSelect && (
-          <button type="button" className="sf-hit" aria-label={`Open ${face.title}`} onClick={() => onSelect(chunk)} />
-        )}
-      </div>
+        widget={WIDGETS[chunk.type]}
+        onSelect={onSelect}
+      />
     );
   });
 }

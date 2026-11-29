@@ -1,4 +1,5 @@
 import data from '../data/olivia.json';
+import type { Page } from './genUi';
 
 export type Save = (typeof data.saves)[number];
 export type Spotlight = (typeof data.spotlights)[number];
@@ -32,7 +33,8 @@ export type Size = { w: number; h: number }; // 440폭 피그마 단위
 
 export type WidgetProps = {
   save: Save; // 타일에 보이는 대표 저장
-  saves: Save[]; // 묶인 저장 전체(점의 개수, 시간 목록)
+  saves: Save[]; // 묶인 저장 전체
+  page?: Page; // 지금 그리는 쪽의 내용(genUi.ts)
   size: Size;
   theme: string; // spotlight.theme
 };

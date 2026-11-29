@@ -701,8 +701,9 @@
     left 350ms cubic-bezier(0.25, 0.75, 0.15, 1),
     width 350ms cubic-bezier(0.25, 0.75, 0.15, 1);
   width: calc(379 * var(--u));
-  height: calc(46 * var(--u));
+  /* 높이는 입력창을 따른다. 바닥에 붙어 있어 위로 자란다. */
   display: flex;
+  align-items: flex-end;
   justify-content: flex-end;
   gap: calc(8 * var(--u));
   margin: 0;
@@ -713,7 +714,10 @@
   position: relative;
   flex: none;
   width: calc(317 * var(--u));
-  transition: width var(--morph) cubic-bezier(0.25, 0.75, 0.15, 1);
+  height: calc(var(--field-height, 46) * var(--u));
+  transition:
+    width var(--morph) cubic-bezier(0.25, 0.75, 0.15, 1),
+    height 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
   border-radius: calc(22.81 * var(--u));
   background: var(--sf-field);
   -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));
@@ -723,17 +727,89 @@
   letter-spacing: -0.03em;
 }
 
-.sf-field input {
-  width: 100%;
-  height: 100%;
-  padding: 0 calc(16.59 * var(--u));
+/* 여러 줄(135:1286): 왼쪽 17, 오른쪽 14, 행간 140%, 양끝 맞춤 */
+.sf-field textarea,
+.sf-measure {
+  position: absolute;
+  left: calc(16.59 * var(--u));
+  right: calc(14 * var(--u));
+  top: calc(12.5 * var(--u));
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: inherit;
+  font: inherit;
+  line-height: calc(21 * var(--u));
+  letter-spacing: inherit;
+  text-align: justify;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.sf-field textarea {
+  width: calc(100% - 30.59 * var(--u));
+  height: calc(var(--shown, 1) * 21 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  resize: none;
   outline: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--sf-chip);
-  font: inherit;
-  letter-spacing: inherit;
+  /* 높이는 바로 바꾼다. 천천히 바꾸면 그동안 윗줄이 밀려 올라간다. */
+  transition: top 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
+}
+
+.sf-field textarea::-webkit-scrollbar {
+  display: none;
+}
+
+.sf-input[data-multiline] .sf-field textarea {
+  top: calc(16.25 * var(--u));
+}
+
+.sf-measure {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 네 줄부터는 버튼 위까지 넓어진다(Union 136:1477). 모양은 InputRow.tsx가 clip-path로 자른다. */
+.sf-field-shape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  background: var(--sf-field);
+  -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));
+  backdrop-filter: blur(calc(6.4 * var(--u)));
+  transition: right 250ms cubic-bezier(0.25, 0.75, 0.15, 1);
+}
+
+.sf-input[data-extended] .sf-field-shape {
+  right: calc(-54 * var(--u));
+}
+
+.sf-field[data-shaped] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sf-field[data-shaped] .sf-field-shape {
+  visibility: visible;
+}
+
+/* 입력창의 스크롤 표시(136:1540) */
+.sf-thumb {
+  position: absolute;
+  left: calc(100% - 4 * var(--u));
+  width: calc(2 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: rgb(255 255 255 / 40%);
+  pointer-events: none;
 }
 
 .sf-placeholder {
@@ -790,6 +866,7 @@ html[data-keyboard] .sf-glow {
   cursor: pointer;
   flex: none;
   width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
   border-radius: 50%;
   background: var(--sf-button);
   -webkit-backdrop-filter: blur(calc(6.4 * var(--u)));

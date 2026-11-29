@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { SwapText } from '../vibe/Rise';
 import markIcon from '../vibe/assets/spot-mark.svg';
+import { fieldHeight, fieldPath, LINES, scrollThumb } from './inputShape';
 import { themeVars } from './theme';
 
 type Props = {
@@ -11,24 +12,86 @@ type Props = {
   onSubmit: (text: string) => void;
   onOpenVibe: () => void;
   onTyping: (typing: boolean) => void; // 입력창에 들어오고 나갈 때
+  onLines: (lines: number) => void; // 입력창의 줄 수가 바뀔 때
 };
 
 // 모든 화면이 함께 쓰는 하단 입력 행(Figma 72:1068). 화면이 바뀌면 폭이 이어지고 안내 문구가 갈아 올라온다.
-export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVibe, onTyping }: Props) {
+// 글이 길어지면 위로 자라고(135:1286), 다섯 줄을 넘으면 안에서 스크롤한다.
+export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVibe, onTyping, onLines }: Props) {
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
+  const [lines, setLines] = useState(1);
+  const bar = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLLabelElement>(null);
+  const shape = useRef<HTMLSpanElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const measure = useRef<HTMLSpanElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
   const type = (next: boolean) => {
     setTyping(next);
     onTyping(next);
   };
   useEffect(() => setDraft(''), [placeholder]);
 
+  // 입력창과 같은 폭의 보이지 않는 글로 줄 수를 센다. 글이나 폭이 바뀌면 다시 센다.
+  useLayoutEffect(() => {
+    const element = measure.current!;
+    const count = () => {
+      const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+      if (lineHeight) setLines(Math.max(1, Math.round(element.offsetHeight / lineHeight)));
+    };
+    count();
+    const observer = new ResizeObserver(count);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [draft]);
+  useEffect(() => onLines(lines), [lines]);
+
+  // 버튼 위까지 감싸는 모양. 크기가 변하는 동안 매번 다시 자른다.
+  useEffect(() => {
+    const element = shape.current!;
+    const draw = () => {
+      const host = field.current!;
+      const unit = bar.current!.clientWidth / 440;
+      const width = host.offsetWidth;
+      const extension = element.offsetWidth - width;
+      const shaped = unit > 0 && extension > 0.5;
+      host.toggleAttribute('data-shaped', shaped);
+      if (!shaped) return;
+      const path = fieldPath(width / unit, extension / unit, element.offsetHeight / unit, unit);
+      element.style.clipPath = `path('${path}')`;
+    };
+    const observer = new ResizeObserver(draw);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const scrolls = lines > LINES.max;
+  const placeThumb = () => {
+    const element = area.current;
+    if (!element || !thumb.current) return;
+    const room = element.scrollHeight - element.clientHeight;
+    const { top, length } = scrollThumb(lines, room > 0 ? element.scrollTop / room : 0);
+    thumb.current.style.top = `calc(${top} * var(--u))`;
+    thumb.current.style.height = `calc(${length} * var(--u))`;
+  };
+  useLayoutEffect(placeThumb, [lines, draft]);
+
   return (
-    <div className="sf-bar" style={{ ...themeVars(theme), '--morph': `${morphMs}ms` } as CSSProperties}>
+    <div
+      ref={bar}
+      className="sf-bar"
+      style={{ ...themeVars(theme), '--morph': `${morphMs}ms` } as CSSProperties}
+    >
       <form
         className="sf-input"
         data-wide={wide || undefined}
         data-typing={typing || undefined}
+        data-multiline={lines > 1 || undefined}
+        data-extended={lines >= LINES.extendAt || undefined}
+        style={
+          { '--field-height': fieldHeight(lines), '--shown': Math.min(lines, LINES.max) } as CSSProperties
+        }
         onSubmit={(event) => {
           event.preventDefault();
           const text = draft.trim();
@@ -37,19 +100,30 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
           setDraft('');
         }}
       >
-        <label className="sf-field">
-          <input
+        <label ref={field} className="sf-field">
+          <span ref={shape} className="sf-field-shape" aria-hidden="true" />
+          <textarea
+            ref={area}
+            rows={1}
             value={draft}
             aria-label={placeholder}
             enterKeyHint="send"
             onFocus={() => type(true)}
             onBlur={() => type(false)}
             onChange={(event) => setDraft(event.target.value)}
+            onScroll={placeThumb}
             onKeyDown={(event) => {
-              // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.
-              if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+              // Enter는 보내기, Shift+Enter는 줄바꿈. 한글 조합 중의 Enter는 글자 확정이므로 그대로 둔다.
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
             }}
           />
+          {/* 끝의 폭 없는 글자는 마지막 빈 줄도 한 줄로 세게 한다. */}
+          <span ref={measure} className="sf-measure" aria-hidden="true">
+            {`${draft}​`}
+          </span>
+          {scrolls && <span ref={thumb} className="sf-thumb" aria-hidden="true" />}
           {/* 글자의 대문자 높이를 Figma 좌표에 맞추려고 입력창의 placeholder 대신 쓴다. */}
           {!draft && (
             <span className="sf-placeholder" aria-hidden="true">

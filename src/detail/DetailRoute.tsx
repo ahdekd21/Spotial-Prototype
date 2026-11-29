@@ -82,6 +82,7 @@ export function DetailRoute() {
   }, [vibeOpen]);
 
   const [typing, setTyping] = useState(false); // 하단 입력창에 입력하는 중
+  const [lines, setLines] = useState(1); // 하단 입력창의 줄 수
   const leaving = useRef(false); // 뒤로 가는 중
 
   useEffect(() => {
@@ -175,12 +176,14 @@ export function DetailRoute() {
         }
         onOpenVibe={openVibe}
         onTyping={setTyping}
+        onLines={setLines}
       />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
         mode={view.source ? 'source' : view.gallery === 'hero' ? 'images' : view.gallery ? 'hidden' : 'full'}
         theme={card.theme}
         typing={typing}
+        lines={lines}
         onBack={goBack}
       />
       {/* 바이브토크를 Full과 Source View 위에 놓는다. */}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPose, easeOut, handlePose, INPUT_MOTION, inputPose } from './handles';
+import { dropPose, easeOut, handlePose, INPUT_MOTION, inputPose, grownStroke, leavingOpacity, returnPose, RETURN_MOTION } from './handles';
 
 const ends = (points: number[][]) => [points[0], points.at(-1)!].map((p) => p.map((v) => Math.round(v)));
 
@@ -58,8 +58,8 @@ describe('dropPose (위 핸들 → 상세 화면의 손잡이)', () => {
 
 describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
   // 135:1016의 입력창: x38, 버튼 363~409, 가운데 y898. 135:1102의 입력창: x35, 버튼 360~406, 가운데 y902.5
-  const line = { fieldLeft: 38, buttonX: 386, centerY: 898 };
-  const row = { fieldLeft: 35, buttonX: 383, centerY: 902.5 };
+  const line = { fieldLeft: 38, fieldTop: 875, buttonX: 386, centerY: 898 };
+  const row = { fieldLeft: 35, fieldTop: 879.5, buttonX: 383, centerY: 902.5 };
   const box = (points: number[][]) => {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
@@ -112,5 +112,68 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
       expect(box(inputPose('top', row, t).input.points)[0]).toBeGreaterThan(row.buttonX - 100);
       expect(box(inputPose('bottom', row, t).input.points)[2]).toBeLessThan(row.fieldLeft + 125);
     });
+  });
+});
+
+describe('긴 입력창의 핸들(피그마 135:1286)', () => {
+  // 입력창 x35 y775.5, 버튼 360~406 · 875~921
+  const row = { fieldLeft: 35, fieldTop: 775.5, buttonX: 383, centerY: 898 };
+  const box = (points: number[][]) => {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const base = (side: 'top' | 'bottom') => inputPose(side, row, 1).input;
+  const near = (points: number[][], expected: number[]) =>
+    box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(0.5));
+
+  it('위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다', () => {
+    near(grownStroke('top', row, base('top'), 1).points, [30, 771, 48, 789]);
+    near(grownStroke('bottom', row, base('bottom'), 1).points, [393, 907, 411, 925]);
+  });
+
+  it('옛 자리에서 옅어진 뒤 새 자리에서 나타난다', () => {
+    expect(grownStroke('top', row, base('top'), 0)).toMatchObject({ opacity: 1 });
+    expect(grownStroke('top', row, base('top'), 0.5).opacity).toBe(0);
+    expect(grownStroke('top', row, base('top'), 1).opacity).toBe(1);
+  });
+});
+
+describe('입력을 끝낼 때', () => {
+  const rest = handlePose(0, 956);
+  const at = (side: 'top' | 'bottom', t: number) => returnPose(rest[side], side, t, 8);
+  const box = (points: number[][]) => {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const near = (points: number[][], expected: number[]) =>
+    box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(0.8));
+
+  it('0.6초 동안 돌아온다', () => {
+    expect(RETURN_MOTION.ms).toBe(600);
+  });
+
+  it('입력창의 핸들은 앞부분에서 옅어져 사라진다', () => {
+    expect(leavingOpacity(0)).toBe(1);
+    expect(leavingOpacity(0.4)).toBe(0);
+  });
+
+  it('화면의 핸들은 가장자리의 선에서 출발한다(135:1016)', () => {
+    near(at('top', 0).points, [426, 116, 426, 235]);
+    near(at('bottom', 0).points, [14, 707, 14, 780]);
+    expect(at('top', 0)).toMatchObject({ opacity: 0, tail: 0 });
+  });
+
+  it('앞서가는 끝은 모서리 쪽이다', () => {
+    const [top, bottom] = [at('top', 0.15), at('bottom', 0.15)];
+    expect(top.points.at(-1)![1]).toBeLessThan(top.points[0][1]);
+    expect(bottom.points.at(-1)![1]).toBeGreaterThan(bottom.points[0][1]);
+  });
+
+  it('끝에는 평소의 모서리 그대로다', () => {
+    near(at('top', 1).points, [364, 15, 425.8, 76.8]);
+    near(at('bottom', 1).points, [14, 881, 75.8, 943]);
+    expect(at('top', 1)).toMatchObject({ width: 8, opacity: 1, tail: 1 });
   });
 });

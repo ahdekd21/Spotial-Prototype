@@ -112,14 +112,16 @@ export function dropPose(progress: number) {
   return { points, path: d, width: 8 + (BAR.width - 8) * p };
 }
 
-// --- 입력창 모션(피그마 "바이브톡" 페이지 135:1016 → 135:1102) ---
-// 화면의 핸들은 제자리에서 옅어져 사라지고, 입력창의 핸들이 따로 나타난다.
-// 입력창의 핸들은 자리 가까이에서 선으로 나타나(1016) 휘어 감기며 자리 잡는다(1102).
+// --- 입력창 모션(피그마 "바이브톡" 페이지 135:1016 → 135:1102 → 135:1210) ---
+// 입력을 시작하면: 화면의 핸들은 제자리에서 옅어져 사라지고, 입력창의 핸들이 따로 나타난다.
+//   입력창의 핸들은 자리 가까이에서 선으로 나타나(1016) 휘어 감기며 자리 잡는다(1102).
 //   위: 입력창 위의 선 → 로고 버튼의 오른쪽 위. 아래: 입력창 아래의 선 → 입력창의 왼쪽 아래.
-// 앞서가는 끝이 진하고 뒤가 옅다. 입력을 끝내면 같은 길을 거꾸로 간다.
+//   글이 길어져 입력창이 버튼 위까지 감싸면, 위는 입력창의 왼쪽 위·아래는 버튼의 오른쪽 아래로 간다(1210).
+// 입력을 끝내면: 입력창의 핸들은 그 자리에서 옅어지고, 화면의 핸들이 가장자리의 선에서 모서리로 감겨 돌아온다.
+// 선은 앞서가는 끝이 진하고 뒤가 옅다.
 
-// 입력창 줄의 자리(440폭 단위). 왼쪽 끝, 버튼의 가운데, 세로 가운데.
-export type Row = { fieldLeft: number; buttonX: number; centerY: number };
+// 입력창 줄의 자리(440폭 단위). 입력창의 왼쪽 끝과 위 끝, 버튼의 가운데.
+export type Row = { fieldLeft: number; fieldTop: number; buttonX: number; centerY: number };
 
 export const INPUT_MOTION = { ms: 800, radius: 30.5, width: 4 };
 const CAP = 23; // 입력창 끝 둥근 부분의 중심까지
@@ -155,10 +157,10 @@ function spaced(points: Point[], from: number, to: number, count = POINTS): Poin
   });
 }
 
-const arc = (x: number, y: number, from: number, to: number, count = POINTS) =>
+const arc = (x: number, y: number, from: number, to: number, radius = INPUT_MOTION.radius, count = POINTS) =>
   Array.from({ length: count }, (_, i): Point => {
     const angle = ((from + ((to - from) * i) / (count - 1)) * Math.PI) / 180;
-    return [x + INPUT_MOTION.radius * Math.cos(angle), y + INPUT_MOTION.radius * Math.sin(angle)];
+    return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
   });
 
 export type Stroke = { points: Point[]; width: number; tail: number; opacity: number };
@@ -189,6 +191,50 @@ export function inputPose(side: 'top' | 'bottom', row: Row, progress: number): {
     },
   };
 }
+
+// 긴 입력창에서의 자리(135:1286). 위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다.
+const GROWN = { radius: 18, top: [13, 13.5], bottom: [10, 9] };
+export const GROWN_MS = 300;
+
+// grown은 0(한 줄의 자리)에서 1(긴 입력창의 자리)까지. 옛 자리에서 옅어진 뒤 새 자리에서 나타난다.
+export function grownStroke(side: 'top' | 'bottom', row: Row, base: Stroke, grown: number): Stroke {
+  if (grown < 0.5) return { ...base, opacity: base.opacity * (1 - grown * 2) };
+  const [x, y] = GROWN[side];
+  const points =
+    side === 'top'
+      ? arc(row.fieldLeft + x, row.fieldTop + y, -180, -90, GROWN.radius)
+      : arc(row.buttonX + x, row.centerY + y, 0, 90, GROWN.radius);
+  return { points, width: base.width, tail: 1, opacity: base.opacity * (grown * 2 - 1) };
+}
+
+export const RETURN_MOTION = { ms: 600, width: 6 };
+const RETURN = { dissolve: [0, 0.4], appear: [0, 0.25], head: [0, 0.85], tail: [0.1, 1] };
+// 돌아올 때 처음의 선: 모서리 곡선이 끝나는 곳부터 가장자리를 따라 잰 앞 끝과 뒤 끝의 거리(135:1016).
+// way는 그 가장자리가 뻗는 방향(1은 아래, -1은 위).
+const EDGE = { top: { line: [39, 158], way: 1 }, bottom: { line: [101, 174], way: -1 } };
+
+// 화면의 핸들이 돌아오는 모습. rest는 평소 핸들의 3차 곡선 점들(handlePose), width는 평소의 굵기.
+export function returnPose(rest: Point[], side: 'top' | 'bottom', progress: number, width: number): Stroke {
+  const { line, way } = EDGE[side];
+  const corner = [0, 3, 6].flatMap((i) => sample(rest.slice(i, i + 4)).slice(i ? 1 : 0));
+  const [x, y] = corner[corner.length - 1];
+  const bend = corner.reduce(
+    (sum, point, i) => (i ? sum + Math.hypot(point[0] - corner[i - 1][0], point[1] - corner[i - 1][1]) : 0),
+    0,
+  );
+  const settle = glide(within(RETURN.tail, progress));
+  const head = mix(bend + line[0], 0, glide(within(RETURN.head, progress)));
+  const tail = mix(bend + line[1], bend, settle);
+  return {
+    points: spaced([...corner, [x, y + way * line[1]]], head, tail, 64).reverse(),
+    width: mix(RETURN_MOTION.width, width, settle),
+    tail: settle,
+    opacity: within(RETURN.appear, progress),
+  };
+}
+
+// 입력을 끝낼 때 입력창의 핸들이 옅어지는 정도(1에서 0).
+export const leavingOpacity = (progress: number) => 1 - within(RETURN.dissolve, progress);
 
 export const linePath = (points: Point[]) =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');

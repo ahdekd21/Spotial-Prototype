@@ -1,14 +1,31 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cubicBezier } from './ease';
-import { dropPose, easeOut, HANDLE_MS, handlePose, INPUT_MOTION, inputPose, linePath, type Row, type Stroke } from './handles';
+import {
+  dropPose,
+  easeOut,
+  GROWN_MS,
+  grownStroke,
+  HANDLE_MS,
+  handlePose,
+  INPUT_MOTION,
+  inputPose,
+  leavingOpacity,
+  linePath,
+  RETURN_MOTION,
+  returnPose,
+  type Row,
+  type Stroke,
+} from './handles';
 import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
+import { LINES } from './inputShape';
 import { themeVars } from './theme';
 
 // full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
 export type HandlesMode = 'full' | 'source' | 'images' | 'hidden';
 
 // typing: 하단 입력창에 입력하는 동안. 화면의 핸들은 사라지고 입력창의 핸들이 나타난다.
-type Props = { mode: HandlesMode; theme: string; typing?: boolean; onBack: () => void };
+// lines: 입력창의 줄 수. 바뀌면 입력창의 높이가 따라 바뀐다.
+type Props = { mode: HandlesMode; theme: string; typing?: boolean; lines?: number; onBack: () => void };
 
 const FOLLOW_MS = 700; // 입력창이 키보드를 따라 움직이는 동안 핸들도 따라 그린다.
 
@@ -45,15 +62,22 @@ function inputRow(frame: HTMLElement): Row | null {
   if (!field || !button) return null;
   const box = frame.getBoundingClientRect();
   const unit = frame.clientWidth / 440;
+  // 입력창이 길어져도 버튼은 바닥 줄에 남으므로, 세로 가운데는 버튼으로 잰다.
   return {
     fieldLeft: (field.left - box.left) / unit,
+    fieldTop: (field.top - box.top) / unit,
     buttonX: (button.left + button.width / 2 - box.left) / unit,
-    centerY: (field.top + field.height / 2 - box.top) / unit,
+    centerY: (button.top + button.height / 2 - box.top) / unit,
   };
 }
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
-export function Handles({ mode, theme, typing = false, onBack }: Props) {
+export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Props) {
+  // 화면 전환의 매 프레임에 그리는 함수는 예전 렌더의 것일 수 있어, 지금 값은 ref로 읽는다.
+  const active = typing && (mode === 'full' || mode === 'source');
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const held = useRef(0); // 입력을 끝낸 순간까지 진행한 만큼
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const top = useRef<SVGPathElement>(null);
@@ -70,6 +94,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
     const drop = toImages.current;
     svg.current?.setAttribute('viewBox', `0 0 440 ${height}`);
     const typed = drop > 0 ? 0 : toInput.current;
+    if (activeRef.current) held.current = typed;
     const row = typed > 0 ? inputRow(element) : null;
     const paint = (path: SVGPathElement | null, d: string, width: number, opacity = 1) => {
       path?.setAttribute('d', d);
@@ -89,13 +114,24 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
       path?.setAttribute('stroke', `url(#${fade?.id})`);
     };
     if (row) {
-      // 화면의 핸들은 제자리에서 옅어지고, 입력창의 핸들이 따로 나타난다.
-      const upper = inputPose('top', row, typed);
-      const lower = inputPose('bottom', row, typed);
-      paint(top.current, pose.topPath, pose.width, upper.screen);
-      paint(bottom.current, pose.bottomPath, pose.width, lower.screen);
-      trail(inputTop.current, fades.current[0], upper.input);
-      trail(inputBottom.current, fades.current[1], lower.input);
+      const sides = [
+        ['top', top, inputTop, pose.topPath],
+        ['bottom', bottom, inputBottom, pose.bottomPath],
+      ] as const;
+      sides.forEach(([side, screen, input, restPath], i) => {
+        if (activeRef.current) {
+          // 화면의 핸들은 제자리에서 옅어지고, 입력창의 핸들이 따로 나타난다.
+          const next = inputPose(side, row, typed);
+          paint(screen.current, restPath, pose.width, next.screen);
+          trail(input.current, fades.current[i], grownStroke(side, row, next.input, toGrown.current));
+        } else {
+          // 입력창의 핸들은 그 자리에서 옅어지고, 화면의 핸들이 선에서 모서리로 돌아온다.
+          const left = held.current ? 1 - typed / held.current : 1;
+          const last = grownStroke(side, row, inputPose(side, row, held.current).input, toGrown.current);
+          trail(input.current, fades.current[i], { ...last, opacity: last.opacity * leavingOpacity(left) });
+          trail(screen.current, fades.current[i + 2], returnPose(pose[side], side, left, pose.width));
+        }
+      });
     } else {
       paint(top.current, drop > 0 ? dropPose(drop).path : pose.topPath, drop > 0 ? dropPose(drop).width : pose.width);
       // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
@@ -112,11 +148,12 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
     ease: heroEase,
   }));
 
-  // 시간은 고르게 흐르고, 구간마다의 속도는 inputPose가 정한다.
-  const toInput = useProgress(typing && (mode === 'full' || mode === 'source') ? 1 : 0, draw, () => ({
-    ms: INPUT_MOTION.ms,
+  // 시간은 고르게 흐르고, 구간마다의 속도는 handles.ts가 정한다. 시작할 때와 끝낼 때의 길이가 다르다.
+  const toInput = useProgress(active ? 1 : 0, draw, (to) => ({
+    ms: to ? INPUT_MOTION.ms : RETURN_MOTION.ms,
     ease: (t) => t,
   }));
+  const toGrown = useProgress(lines >= LINES.extendAt ? 1 : 0, draw, () => ({ ms: GROWN_MS, ease: (t) => t }));
 
   // 입력창은 CSS로 움직이므로, 입력을 시작하고 끝낼 때와 키보드가 바뀔 때 잠시 따라 그린다.
   useEffect(() => {
@@ -136,7 +173,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
       cancelAnimationFrame(frame);
       window.visualViewport?.removeEventListener('resize', follow);
     };
-  }, [typing, mode]);
+  }, [typing, mode, lines]);
 
   useLayoutEffect(() => {
     draw();
@@ -148,7 +185,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
   return (
     <div ref={box} className="sf-handles" data-hidden={mode === 'hidden' || undefined} style={themeVars(theme)}>
       <svg ref={svg} preserveAspectRatio="none" aria-hidden="true">
-        {['input-top', 'input-bottom'].map((name, i) => (
+        {['input-top', 'input-bottom', 'screen-top', 'screen-bottom'].map((name, i) => (
           <linearGradient
             key={name}
             ref={(element) => {

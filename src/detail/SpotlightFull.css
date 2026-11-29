@@ -929,9 +929,9 @@ html[data-keyboard] .sf-glow::after {
 }
 
 /* 카드가 타일로 모핑하는 동안에는 크기를 줄이지 않고 옅어지기만 해, 카드가 타일과 겹쳐 움직인다.
-   빨리 걷어, 아래의 타일들이 어둠에서 켜지는 것처럼 보이지 않게 한다. */
+   너무 천천히 걷히면 아래의 타일들이 어둠에서 켜지는 것처럼 보인다. */
 .sf-source.sf-source-closing.sf-source-morphing {
-  animation: sf-melt 280ms ease-out forwards;
+  animation: sf-melt 330ms ease-out forwards;
 }
 
 @keyframes sf-melt {

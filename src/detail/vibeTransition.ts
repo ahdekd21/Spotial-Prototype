@@ -149,12 +149,12 @@ function play(
   });
 }
 
-// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 살짝 아래에서 무작위로 떠오른다.
-// 시선이 눌렀던 타일에 머물도록, 처음부터 거의 보이는 채로 초점만 맞춰 온다.
+// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 중간 깊이에서 무작위로 떠오른다.
+// 어둠에서 켜지면 시선이 흩어지고 거의 보이는 채면 밋밋해, 그 사이에 둔다.
 export const SURFACE: Timing = {
-  delay: [40, 240],
-  duration: [480, 620],
-  depth: { opacity: 0.82, blur: 0.22, brightness: 0.9, scale: [0.965, 0.985] },
+  delay: [50, 330],
+  duration: [460, 630],
+  depth: { opacity: 0.41, blur: 0.6, brightness: 0.55, scale: [0.87, 0.94] },
 };
 export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false, new Map(), tiles, SURFACE);
 

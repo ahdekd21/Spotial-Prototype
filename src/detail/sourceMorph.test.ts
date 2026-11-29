@@ -26,10 +26,13 @@ describe('타일로 돌아올 때의 박자', () => {
     expect(softBeat(1).delay - softBeat(0).delay).toBe(SOFT_RISE.step);
   });
 
-  it('나머지 타일은 어둠에서 켜지지 않고 거의 보이는 채로 떠오른다', () => {
-    expect(SURFACE.depth!.opacity).toBeGreaterThanOrEqual(0.8);
-    expect(SURFACE.depth!.brightness).toBeGreaterThanOrEqual(0.85);
-    expect(SURFACE.depth!.scale[0]).toBeGreaterThan(0.95);
+  it('나머지 타일은 중간 깊이에서 떠오른다(어둠에서 켜지지도, 밋밋하지도 않게)', () => {
+    const { opacity, brightness, scale } = SURFACE.depth!;
+    [opacity, brightness].forEach((value) => {
+      expect(value).toBeGreaterThan(0.3);
+      expect(value).toBeLessThan(0.7);
+    });
+    expect(scale[0]).toBeGreaterThan(0.84);
   });
 
   it('남겨 둔 시간(1200) 안에 글과 타일이 모두 자리 잡는다', () => {

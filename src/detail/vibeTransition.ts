@@ -11,8 +11,10 @@ export const VIBE_EXIT_MS = 700; // 바이브토크가 걷히기까지
 
 type Range = readonly [number, number];
 type Pace = { delay: Range; duration: Range };
+// 가장 깊이 있을 때의 모습. 없으면 거의 보이지 않는 어둠 속(바이브토크).
+type Depth = { opacity: number; blur: number; brightness: number; scale: Range };
 // behindText는 인사말 자리의 모듈에 쓰는 박자. end가 있으면 마지막 모듈이 그때 끝난다.
-export type Timing = Pace & { behindText?: Pace; end?: number };
+export type Timing = Pace & { behindText?: Pace; end?: number; depth?: Depth };
 
 const share = (from: number, to: number): Range => [VIBE_ENTER_MS * from, VIBE_ENTER_MS * to];
 
@@ -75,7 +77,7 @@ export function scatter(
   const between = ([min, max]: Range) => min + (max - min) * random();
   const poses = Array.from({ length: count }, (_, i) => {
     const pace = (behindText[i] && timing.behindText) || timing;
-    return { delay: between(pace.delay), duration: between(pace.duration), scale: between(SCALE) };
+    return { delay: between(pace.delay), duration: between(pace.duration), scale: between(timing.depth?.scale ?? SCALE) };
   });
 
   // 글자 자리가 아닌 것 중 가장 늦은 하나를 늘여, 전환이 정해진 때에 끝나게 한다.
@@ -131,7 +133,8 @@ function play(
         ...(style.translate === 'none' && { translate: `${x}px ${y}px` }),
       };
     };
-    const far = pose(1, 0, 1, BRIGHTNESS);
+    const deep = timing.depth ?? { opacity: 0, blur: 1, brightness: BRIGHTNESS };
+    const far = pose(1, deep.opacity, deep.blur, deep.brightness);
     const way = PATH.map((step) => ({
       ...pose(step.depth, step.opacity, step.blur, step.brightness),
       offset: step.offset,
@@ -146,8 +149,13 @@ function play(
   });
 }
 
-// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 같은 깊이에서 무작위로 투두둑 떠오른다.
-export const SURFACE: Timing = { delay: [60, 420], duration: [440, 640] };
+// Source View에서 돌아올 때, 눌렀던 것을 뺀 타일들이 살짝 아래에서 무작위로 떠오른다.
+// 시선이 눌렀던 타일에 머물도록, 처음부터 거의 보이는 채로 초점만 맞춰 온다.
+export const SURFACE: Timing = {
+  delay: [40, 240],
+  duration: [480, 620],
+  depth: { opacity: 0.82, blur: 0.22, brightness: 0.9, scale: [0.965, 0.985] },
+};
 export const surface = (root: HTMLElement, tiles: Element[]) => play(root, false, new Map(), tiles, SURFACE);
 
 // 모듈을 뒤로 보낸다. 돌려주는 애니메이션을 취소할 때까지 사라진 채로 있다.

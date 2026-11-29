@@ -29,9 +29,3 @@ body {
 a {
   color: #baff71;
 }
-
-.screen {
-  max-width: 402px;
-  margin: 0 auto;
-  padding: max(var(--safe-top), 16px) 25px;
-}

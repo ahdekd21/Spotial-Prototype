@@ -1,16 +1,6 @@
 import { DetailRoute } from './detail/DetailRoute';
-import { VibeRoute } from './vibe/VibeRoute';
 
+// 화면은 하나다. 바이브토크는 Spotlight 위에 열리고, 주소는 처음 모습만 정한다(detail/entry.ts).
 export function App() {
-  const path = window.location.pathname.replace(/\/$/, '');
-  if (path === '/vibe') return <VibeRoute />;
-  if (path === '/full') return <DetailRoute />;
-
-  return (
-    <main className="screen">
-      <a href="/vibe">Open VibeTalk</a>
-      <br />
-      <a href="/full">Open Spotlight</a>
-    </main>
-  );
+  return <DetailRoute />;
 }

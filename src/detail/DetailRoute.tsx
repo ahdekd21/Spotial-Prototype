@@ -3,6 +3,7 @@ import data from '../data/olivia.json';
 import { VibeTalk } from '../vibe/VibeTalk';
 import { composeChunks, faceOf, galleryChunk, galleryKind, getSaves } from './compose';
 import { DetailGallery } from './DetailGallery';
+import { entryOf } from './entry';
 import { Handles } from './SharedHandles';
 import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { InputRow } from './InputRow';
@@ -23,13 +24,12 @@ type Layer = { source: string; gallery?: undefined } | { gallery: GalleryKind; s
 const SESSION = Math.random().toString(36).slice(2);
 const entry = (view: View) => ({ sf: view, session: SESSION });
 
-// /full 확인용 화면. ?id=sp_bondi 처럼 다른 Spotlight를 볼 수 있다.
+// 앱의 하나뿐인 화면. Spotlight 위에 Source View, 이미지 상세, 바이브토크가 열린다.
 export function DetailRoute() {
-  const id = new URLSearchParams(window.location.search).get('id');
-  const first = data.spotlights.find((item) => item.id === id) ?? data.spotlights.find((item) => item.id === 'sp_harbour')!;
+  const [start] = useState(() => entryOf(window.location.pathname, window.location.search));
   const [asked, setAsked] = useState<{ cardId: string; run: number } | null>(null);
-  const [view, setView] = useState<View>({});
-  const base = (asked && rearrange(asked.cardId)) || first;
+  const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
+  const base = (asked && rearrange(asked.cardId)) || start.card;
   // Spotlight마다 마지막으로 본 이미지. 돌아오면 그 이미지가 상단에 남는다.
   const [covers, setCovers] = useState<Record<string, string>>({});
   const card = { ...base, coverSaveId: covers[base.id] };
@@ -57,6 +57,8 @@ export function DetailRoute() {
     setVibe({ open: vibeOpen, mounted: true, run: vibe.run + Number(vibeOpen) });
   }
   const vibeLeaving = vibe.mounted && !vibeOpen;
+  // 시작 화면의 바이브토크. 아래에서 열고 들어오는 전환 없이 처음부터 떠 있다.
+  const cold = start.startsWithVibe && vibe.run === 1;
 
   useEffect(() => {
     if (!vibeLeaving) return;
@@ -69,7 +71,10 @@ export function DetailRoute() {
   const receded = useRef<Animation[]>([]);
   useLayoutEffect(() => {
     if (vibeOpen) {
+      receded.current.forEach((animation) => animation.cancel());
       receded.current = recede(stage.current!);
+      // 시작 화면에서는 뒤의 Spotlight를 움직임 없이 물러난 상태로 둔다. 닫으면 앞으로 돌아온다.
+      if (cold) receded.current.forEach((animation) => animation.finish());
     } else if (receded.current.length) {
       emerge(stage.current!, receded.current);
       receded.current = [];
@@ -79,8 +84,9 @@ export function DetailRoute() {
   const leaving = useRef(false); // 뒤로 가는 중
 
   useEffect(() => {
-    // 지금 자리는 아무것도 열지 않은 Full이다.
+    // 바닥은 아무것도 열지 않은 Full이다. 바이브토크로 시작하면 그 위에 한 칸을 쌓아, 닫기와 뒤로 가기가 같게 한다.
     window.history.replaceState(entry({}), '');
+    if (start.startsWithVibe) window.history.pushState(entry({ vibe: true }), '');
     const back = (event: PopStateEvent) => {
       leaving.current = false;
       setView(event.state?.session === SESSION ? event.state.sf : {});
@@ -174,13 +180,15 @@ export function DetailRoute() {
         theme={card.theme}
         onBack={goBack}
       />
-      {/* /vibe와 같은 바이브토크를 Full과 Source View 위에 놓는다. */}
+      {/* 바이브토크를 Full과 Source View 위에 놓는다. */}
       {vibe.mounted && (
         <div
           key={vibe.run}
           className="sf-vibe"
           data-leaving={vibeLeaving || undefined}
-          style={{ '--vibe-enter': `${VIBE_GLOW_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties}
+          style={
+            { '--vibe-enter': `${cold ? 1 : VIBE_GLOW_MS}ms`, '--vibe-exit': `${VIBE_EXIT_MS}ms` } as CSSProperties
+          }
           // 닫기를 누르면 바이브토크가 처음 화면으로 되돌아가기 전에, 보이는 모습 그대로 걷어 낸다.
           onClickCapture={(event) => {
             if (!(event.target as Element).closest('.vt-close')) return;

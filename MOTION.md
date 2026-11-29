@@ -1,6 +1,6 @@
 # Spotial 모션 사양
 
-바이브토크(`/vibe`)와 Spotlight Full(`/full`)에 구현된 모션의 기준 문서다. 수치를 바꾸면 코드와 이 문서를 함께 고친다.
+바이브토크와 Spotlight Full에 구현된 모션의 기준 문서다. 수치를 바꾸면 코드와 이 문서를 함께 고친다.
 시간은 ms, 곡선은 `cubic-bezier`, `u`는 440폭 Figma 단위(402pt 화면에서 0.9136px)다.
 
 ## 1. 타이포 모션 (모든 화면 공통)
@@ -55,7 +55,7 @@
 
 ## 3. Full → 바이브토크 깊이 전환
 
-`src/detail/vibeTransition.ts`, `SpotlightFull.css`의 `.sf-vibe`, 연결은 `DetailRoute.tsx`. Source View와 이미지 상세에서 열 때도 같다. 바이브토크 화면 자체의 모양은 바꾸지 않고 위에 올린다.
+`src/detail/vibeTransition.ts`, `SpotlightFull.css`의 `.sf-vibe`, 연결은 `DetailRoute.tsx`. Source View와 이미지 상세에서 열 때도 같다. 바이브토크 화면 자체의 모양은 바꾸지 않고 위에 올린다. 시작 화면(`/vibe`)의 바이브토크는 열기 전환 없이 처음부터 떠 있고, 닫기와 매칭 뒤에는 같은 전환으로 Spotlight가 나타난다.
 
 ### 지켜야 할 느낌
 

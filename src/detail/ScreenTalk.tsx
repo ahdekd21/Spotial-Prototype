@@ -12,12 +12,11 @@ type Props = {
   exchange?: Exchange; // 없으면 걷힌다.
   lines: number; // 입력창의 줄 수. 입력창이 자라면 대화가 위로 비킨다.
   source?: boolean; // Source View. 아래 핸들 위로 비킨다.
-  onDismiss: () => void;
 };
 
 // 화면을 보며 나누는 대화(피그마 134:812). 타일은 아래부터 그늘과 흐림 뒤로 물러나고,
 // 내 말은 오른쪽에 작고 옅게, Spot의 말은 로고와 함께 왼쪽에 놓인다. 마지막 한 번의 주고받음만 보인다.
-export function ScreenTalk({ exchange, lines, source = false, onDismiss }: Props) {
+export function ScreenTalk({ exchange, lines, source = false }: Props) {
   // 걷히는 동안과 새 말로 바뀌는 동안에는 직전의 글을 남겨 둔다.
   const open = Boolean(exchange);
   const [shown, setShown] = useState<{ now?: Exchange; before?: Exchange; open?: boolean }>({});
@@ -47,8 +46,8 @@ export function ScreenTalk({ exchange, lines, source = false, onDismiss }: Props
       data-source={source || undefined}
       style={{ '--field': lines > 1 ? 105 : 46 } as CSSProperties}
     >
-      {/* 그늘과 흐림. 누르면 대화를 걷는다. */}
-      <div className="sf-talk-shade" aria-hidden="true" onClick={onDismiss}>
+      {/* 그늘과 흐림. 손길은 통과시켜 아래를 스크롤할 수 있다. 누르면 걷힌다(DetailRoute). */}
+      <div className="sf-talk-shade" aria-hidden="true">
         <i />
         <i />
         <i />

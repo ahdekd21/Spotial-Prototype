@@ -224,7 +224,17 @@ export function DetailRoute() {
   };
 
   return (
-    <main ref={stage}>
+    <main
+      ref={stage}
+      // 대화의 그늘 안에서 화면을 누르면 대화만 걷는다. 그늘은 손길을 통과시키므로 스크롤은 그대로 된다.
+      onClickCapture={(event) => {
+        if (!talk || !(event.target as Element).closest('.sf-scroll, .sf-source')) return;
+        const shade = stage.current!.querySelector('.sf-talk-shade');
+        if (!shade || event.clientY < shade.getBoundingClientRect().top) return;
+        event.stopPropagation();
+        setTalk(undefined);
+      }}
+    >
       {/* Full은 아래에 그대로 두어 읽던 위치가 남는다. 재구성하면 key가 바뀌어 처음부터 다시 나타난다. */}
       <SpotlightFull
         key={`${card.id}:${asked?.run ?? 0}`}
@@ -277,12 +287,7 @@ export function DetailRoute() {
         onTyping={setTyping}
         onLines={setLines}
       />
-      <ScreenTalk
-        exchange={talk}
-        lines={lines}
-        source={Boolean(view.source)}
-        onDismiss={() => setTalk(undefined)}
-      />
+      <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
         mode={

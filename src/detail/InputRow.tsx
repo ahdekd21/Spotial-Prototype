@@ -32,6 +32,15 @@ export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, on
     setTyping(next);
     onTyping(next);
   };
+  // 쓴 글이 있으면 로고 버튼이 보내기 버튼이 된다. 지우면 바이브토크로 돌아온다.
+  const ready = Boolean(draft.trim());
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    onSubmit(text);
+    setDraft('');
+    area.current?.blur(); // 보낸 뒤에는 키보드를 내려, 답과 타일을 넓게 보인다.
+  };
   useEffect(() => setDraft(''), [placeholder]);
   useEffect(() => {
     if (hidden) area.current?.blur();
@@ -99,11 +108,7 @@ export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, on
         }
         onSubmit={(event) => {
           event.preventDefault();
-          const text = draft.trim();
-          if (!text) return;
-          onSubmit(text);
-          setDraft('');
-          area.current?.blur(); // 보낸 뒤에는 키보드를 내려, 답과 타일을 넓게 보인다.
+          send();
         }}
       >
         <label ref={field} className="sf-field">
@@ -137,8 +142,22 @@ export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, on
             </span>
           )}
         </label>
-        <button type="button" aria-label="Rearrange by voice" onClick={onOpenVibe}>
+        <button
+          type="button"
+          aria-label={ready ? 'Send' : 'Rearrange by voice'}
+          data-send={ready || undefined}
+          // 보낼 때에는 누르는 순간 입력창이 초점을 잃지 않게 한다. 잃으면 키보드가 내려가며 버튼이 손끝에서 벗어난다.
+          onPointerDown={(event) => ready && event.preventDefault()}
+          onMouseDown={(event) => ready && event.preventDefault()}
+          onClick={ready ? send : onOpenVibe}
+        >
           <img src={markIcon} alt="" />
+          {/* 라임 원이 로고의 고리에서 차오르고, 화살표가 아래에서 올라온다. */}
+          <span className="sf-send" aria-hidden="true">
+            <svg viewBox="0 0 46 46">
+              <path d="M23 31.5V15M15.8 21.8 23 14.6l7.2 7.2" />
+            </svg>
+          </span>
         </button>
       </form>
     </div>

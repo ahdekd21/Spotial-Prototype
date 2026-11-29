@@ -57,6 +57,11 @@ html.standalone .sf-handles {
   box-sizing: border-box;
 }
 
+/* 두 손가락은 화면 전환(src/detail/pinch.ts)에 쓴다. 브라우저의 확대는 막고 스크롤만 둔다. */
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   margin: 0;
   background: #000;

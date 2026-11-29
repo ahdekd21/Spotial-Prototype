@@ -18,8 +18,8 @@ import {
 import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { themeVars } from './theme';
 
-// full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
-export type HandlesMode = 'full' | 'source' | 'images' | 'hidden';
+// full: 기기 모서리, source: 카드 모서리, original: 다시 기기 모서리(원본 화면), images: 위 핸들이 손잡이로, hidden: 없음
+export type HandlesMode = 'full' | 'source' | 'original' | 'images' | 'hidden';
 
 // typing: 하단 입력창에 입력하는 동안. 화면의 핸들은 사라지고 입력창의 핸들이 나타난다.
 // lines: 입력창의 줄 수. 바뀌면 입력창의 높이가 따라 바뀐다.
@@ -220,11 +220,11 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
         <path ref={inputTop} />
         <path ref={inputBottom} />
       </svg>
-      {/* Source View에서는 핸들이 뒤로 가기 버튼이다. */}
-      {mode === 'source' && (
+      {/* Source View와 원본 화면에서는 핸들이 뒤로 가기 버튼이다. */}
+      {(mode === 'source' || mode === 'original') && (
         <>
-          <button type="button" className="sf-back sf-back-top" aria-label="Back" onClick={onBack} />
-          <button type="button" className="sf-back sf-back-bottom" aria-label="Back" onClick={onBack} />
+          <button type="button" className="sf-back sf-back-top" data-at={mode} aria-label="Back" onClick={onBack} />
+          <button type="button" className="sf-back sf-back-bottom" data-at={mode} aria-label="Back" onClick={onBack} />
         </>
       )}
     </div>

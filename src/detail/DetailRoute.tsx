@@ -7,6 +7,10 @@ import { entryOf } from './entry';
 import { Handles } from './SharedHandles';
 import { HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { InputRow } from './InputRow';
+import { OriginalView } from './OriginalView';
+import { boxAt, watchPinch, type Pinch, type Point } from './pinch';
+import { HANDLE_MS } from './handles';
+import { morphCardToTile } from './sourceMorph';
 import { rearrange } from './rearrange';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
@@ -15,10 +19,18 @@ import { emerge, recede, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
+const ORIGINAL_CLOSE_MS = 420; // 원본 화면이 카드로 접히는 시간(CSS의 sf-original-close)
+// 벌려서 열 수 있는 것(Full의 타일, 상단 이미지, Screenshots)
+const OPENABLE = ['.sf-hit', '.sf-hero-hit', '.sf-cell-summary button']
+  .map((it) => `.sf:not(.sf-source):not(.sf-original) ${it}`)
+  .join(', ');
 
 // Full 위에 열린 것. 방문 기록에 올려, Safari의 뒤로 가기 제스처로도 하나씩 닫히게 한다.
-type View = { source?: string; gallery?: GalleryKind; vibe?: boolean };
-type Layer = { source: string; gallery?: undefined } | { gallery: GalleryKind; source?: undefined };
+// original: Source View에서 한 단계 더 들어간 원본 소스(저장했던 앱 화면). from: Source View를 연 타일
+type View = { source?: string; from?: string; original?: boolean; gallery?: GalleryKind; vibe?: boolean };
+type Layer =
+  | { source: string; from?: string; gallery?: undefined }
+  | { gallery: GalleryKind; source?: undefined; from?: undefined };
 
 // 새로고침 전에 남은 방문 기록은 지금 화면과 맞지 않으므로, 이번에 연 기록만 따른다.
 const SESSION = Math.random().toString(36).slice(2);
@@ -39,13 +51,13 @@ export function DetailRoute() {
   // 닫히는 모션 동안에는 직전의 화면을 남겨 둔다.
   const [shown, setShown] = useState<Layer>();
   if (openKey && (shown?.source ?? shown?.gallery) !== openKey) {
-    setShown(view.source ? { source: view.source } : { gallery: view.gallery! });
+    setShown(view.source ? { source: view.source, from: view.from } : { gallery: view.gallery! });
   }
 
   useEffect(() => {
     if (openKey || !shown) return;
     // 움직임이 끝난 직후에 치운다.
-    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : CLOSE_MS;
+    const closeMs = shown.gallery === 'hero' ? HERO_CLOSE_MS + 40 : shown.from ? HANDLE_MS : CLOSE_MS;
     const timer = window.setTimeout(() => setShown(undefined), closeMs);
     return () => window.clearTimeout(timer);
   }, [openKey, shown]);
@@ -110,6 +122,44 @@ export function DetailRoute() {
   };
   const openVibe = () => open({ ...view, vibe: true });
 
+  // 원본 화면도 닫히는 모션 동안에는 남겨 둔다.
+  const originalOpen = Boolean(view.source && view.original);
+  const [original, setOriginal] = useState<string>();
+  if (originalOpen && original !== view.source) setOriginal(view.source);
+  useEffect(() => {
+    if (originalOpen || !original) return;
+    const timer = window.setTimeout(() => setOriginal(undefined), ORIGINAL_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [originalOpen, original]);
+
+  // Source View가 닫히는 동안, 가운데의 카드가 눌렀던 타일로 모핑한다.
+  const returning = !openKey && shown?.source ? shown.from : undefined;
+  useLayoutEffect(() => {
+    if (!returning) return;
+    const card = stage.current!.querySelector<HTMLElement>('.sf-source:not(.sf-gallery) .sf-capture');
+    const tile = stage.current!.querySelector<HTMLElement>(`.sf-cell[data-chunk="${CSS.escape(returning)}"]`);
+    if (card && tile) return morphCardToTile(card, tile);
+  }, [returning]);
+
+  // 벌리면 한 단계 들어가고(Full → Source View → 원본), 오므리면 한 단계 돌아온다.
+  // Full에서 오므리는 것(써머리 카드)은 아직 갈 화면이 없다.
+  const pinch = (kind: Pinch, at: Point) => {
+    if (view.vibe) return;
+    if (openKey) {
+      if (kind === 'squeeze') goBack();
+      else if (view.source && !view.original) open({ ...view, original: true });
+      return;
+    }
+    if (kind !== 'spread') return;
+    const targets = Array.from(stage.current!.querySelectorAll<HTMLButtonElement>(OPENABLE));
+    const target = targets[boxAt(targets.map((it) => it.getBoundingClientRect()), at)];
+    if (!target) return;
+    target.click(); // 누른 것과 같은 길로, 같은 모션으로 연다.
+  };
+  const latestPinch = useRef(pinch);
+  latestPinch.current = pinch;
+  useEffect(() => watchPinch((kind, at) => latestPinch.current(kind, at)), []);
+
   const closeVibe = () => {
     if (!vibeOpen) return; // 걷히는 중
     setView({ ...view, vibe: false });
@@ -134,7 +184,7 @@ export function DetailRoute() {
         chunks={chunks}
         onSelectChunk={(chunk) => {
           const gallery = galleryKind(chunk);
-          open(gallery ? { gallery } : { source: faceOf(getSaves(chunk.saveIds), card.heroSaveId).id });
+          open(gallery ? { gallery } : { source: faceOf(getSaves(chunk.saveIds), card.heroSaveId).id, from: chunk.id });
         }}
         onOpenVibe={openVibe}
       />
@@ -144,8 +194,12 @@ export function DetailRoute() {
           save={getSaves([shown.source])[0]}
           theme={card.theme}
           closing={!openKey}
+          morphing={Boolean(returning)}
           onBack={goBack}
         />
+      )}
+      {original && (
+        <OriginalView key={`original:${original}`} save={getSaves([original])[0]} theme={card.theme} closing={!originalOpen} />
       )}
       {shown?.gallery && (
         <DetailGallery
@@ -164,6 +218,7 @@ export function DetailRoute() {
         />
       )}
       <InputRow
+        hidden={originalOpen}
         placeholder={openKey ? 'Ask about this source' : 'Ask or rearrange this grid'}
         wide={Boolean(openKey)}
         morphMs={view.gallery === 'hero' ? HERO_OPEN_MS : shown?.gallery === 'hero' ? HERO_CLOSE_MS : MORPH_MS}
@@ -180,7 +235,17 @@ export function DetailRoute() {
       />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
-        mode={view.source ? 'source' : view.gallery === 'hero' ? 'images' : view.gallery ? 'hidden' : 'full'}
+        mode={
+          originalOpen
+            ? 'original'
+            : view.source
+              ? 'source'
+              : view.gallery === 'hero'
+                ? 'images'
+                : view.gallery
+                  ? 'hidden'
+                  : 'full'
+        }
         theme={card.theme}
         typing={typing}
         lines={lines}

@@ -9,6 +9,7 @@ type Props = {
   wide: boolean; // Full은 왼쪽 핸들 때문에 8 짧고(317), 상세 화면은 325
   morphMs: number; // 폭이 바뀌는 시간(화면 전환과 같게)
   theme: string;
+  hidden?: boolean; // 원본 화면에서는 입력 행이 비킨다.
   onSubmit: (text: string) => void;
   onOpenVibe: () => void;
   onTyping: (typing: boolean) => void; // 입력창에 들어오고 나갈 때
@@ -17,7 +18,7 @@ type Props = {
 
 // 모든 화면이 함께 쓰는 하단 입력 행(Figma 72:1068). 화면이 바뀌면 폭이 이어지고 안내 문구가 갈아 올라온다.
 // 글이 길어지면 위로 자라고(135:1286), 다섯 줄을 넘으면 안에서 스크롤한다.
-export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVibe, onTyping, onLines }: Props) {
+export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, onSubmit, onOpenVibe, onTyping, onLines }: Props) {
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
   const [lines, setLines] = useState(1);
@@ -32,6 +33,9 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
     onTyping(next);
   };
   useEffect(() => setDraft(''), [placeholder]);
+  useEffect(() => {
+    if (hidden) area.current?.blur();
+  }, [hidden]);
 
   // 입력창과 같은 폭의 보이지 않는 글로 줄 수를 센다. 글이나 폭이 바뀌면 다시 센다.
   useLayoutEffect(() => {
@@ -81,6 +85,8 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
     <div
       ref={bar}
       className="sf-bar"
+      data-hidden={hidden || undefined}
+      inert={hidden}
       style={{ ...themeVars(theme), '--morph': `${morphMs}ms` } as CSSProperties}
     >
       <form

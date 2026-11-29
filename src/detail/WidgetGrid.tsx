@@ -77,6 +77,8 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
         className="sf-cell"
         style={position}
         data-type={chunk.type}
+        data-chunk={chunk.id}
+        data-radii={item.radii.join(',')}
         data-top={item.y === GRID_TOP || undefined}
       >
         <Squircle size={item.size} radii={item.radii} className="sf-clip">

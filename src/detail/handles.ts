@@ -110,93 +110,111 @@ export function dropPose(progress: number) {
   return { points, path: d, width: 8 + (BAR.width - 8) * p };
 }
 
-// --- 입력창 모션(피그마 "바이브톡" 페이지 135:1301 → 1016 → 1102 → 1210) ---
-// 두 핸들이 화면 가장자리를 타고 선처럼 늘어져 입력창으로 가서, 입력창 둘레를 돌아 반대쪽 모서리를 감싼다.
-// 위: 오른쪽 위 모서리 → 오른쪽 변 → 로고 버튼의 오른쪽 위 → 위를 지나 입력창의 왼쪽 위.
-// 아래: 왼쪽 아래 모서리 → 왼쪽 변 → 입력창의 왼쪽 아래 → 아래를 지나 로고 버튼의 오른쪽 아래.
+// --- 입력창 모션(피그마 "바이브톡" 페이지 135:1301 → 1016, 135:1102 → 1210) ---
+// 화면의 핸들과 입력창의 핸들은 서로 이어지지 않는 별개의 것이다.
+// 화면의 핸들은 가장자리를 타고 선처럼 늘어지며 사라지고(1301 → 1016),
+// 이어서 입력창의 핸들이 따로 나타나 입력창 둘레를 돌아 자리를 잡는다(1102 → 1210).
+//   위: 로고 버튼의 오른쪽 위 → 입력창의 왼쪽 위. 아래: 입력창의 왼쪽 아래 → 로고 버튼의 오른쪽 아래.
 
 // 입력창 줄의 자리(440폭 단위). 왼쪽 끝, 버튼의 가운데, 세로 가운데.
 export type Row = { fieldLeft: number; buttonX: number; centerY: number };
 
-export const INPUT_MOTION = { ms: 950, radius: 30.5, width: 4 };
+export const INPUT_MOTION = { ms: 2000, radius: 30.5, width: 4 };
 const CAP = 23; // 입력창 끝 둥근 부분의 중심까지
 const EDGE_X = 14; // 가장자리를 타는 선의 x(오른쪽은 440에서 뺀 값)
 const FRAME_H = 956;
 const POINTS = 32;
-const TIMES = [0, 0.34, 0.67, 1]; // 네 장면의 때
-const WIDTHS = [6, INPUT_MOTION.width, INPUT_MOTION.width]; // 둘째 장면부터의 선 굵기
-const HEADS = [1, 0, 0.35, 1]; // 앞서가는 끝의 진하기. 가는 동안 앞쪽이 옅은 꼬리가 된다.
+const LINE_WIDTH = 6;
 
-// 점들을 길이에 따라 같은 간격의 count개로 다시 놓는다.
-function spaced(points: Point[], count = POINTS): Point[] {
+// 전체 시간(0~1) 가운데 각 움직임의 구간
+const SCREEN = { move: [0, 0.4], tail: [0, 0.3], gone: [0.3, 0.45] };
+const INPUT = { appear: [0.42, 0.58], travel: [0.52, 1] };
+const APPEAR_HEAD = 0.35; // 나타날 때 앞서가는 끝의 진하기
+
+const within = ([from, to]: number[], t: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
+const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10); // 천천히 출발해 천천히 멈춘다.
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+// 점들을 길이에 따라 같은 간격의 count개로 다시 놓는다. from~to는 쓰는 길이의 범위.
+function spaced(points: Point[], from = 0, to = Infinity, count = POINTS): Point[] {
   const lengths = points.reduce<number[]>((sum, point, i) => {
     if (i) sum.push(sum[i - 1] + Math.hypot(point[0] - points[i - 1][0], point[1] - points[i - 1][1]));
     return sum;
   }, [0]);
-  const total = lengths[lengths.length - 1];
+  const end = Math.min(to, lengths[lengths.length - 1]);
   return Array.from({ length: count }, (_, i) => {
-    const at = (total * i) / (count - 1);
-    const next = Math.max(1, lengths.findIndex((length) => length >= at - 1e-9));
+    const at = from + ((end - from) * i) / (count - 1);
+    const found = lengths.findIndex((length) => length >= at - 1e-9);
+    const next = Math.max(1, found < 0 ? lengths.length - 1 : found);
     const span = lengths[next] - lengths[next - 1];
     return lerp(points[next - 1], points[next], span ? (at - lengths[next - 1]) / span : 0);
   });
 }
 
-const line = (from: Point, to: Point) => spaced([from, to]);
-
 // 각도는 화면 좌표(아래가 +y)의 도. -90이 위다.
-const arc = (x: number, y: number, from: number, to: number) =>
-  Array.from({ length: POINTS }, (_, i): Point => {
-    const angle = ((from + ((to - from) * i) / (POINTS - 1)) * Math.PI) / 180;
+const arc = (x: number, y: number, from: number, to: number, count = POINTS) =>
+  Array.from({ length: count }, (_, i): Point => {
+    const angle = ((from + ((to - from) * i) / (count - 1)) * Math.PI) / 180;
     return [x + INPUT_MOTION.radius * Math.cos(angle), y + INPUT_MOTION.radius * Math.sin(angle)];
   });
 
-// 장면 사이를 속도가 끊기지 않고, 장면 너머로 튀지도 않는 곡선으로 잇는다(단조 3차 보간).
-function through(values: number[], t: number) {
-  const next = Math.max(1, TIMES.findIndex((time) => time >= t));
-  const slopes = values.slice(1).map((value, i) => (value - values[i]) / (TIMES[i + 1] - TIMES[i]));
-  const tangent = (i: number) => {
-    if (i === 0 || i === values.length - 1) return 0;
-    const [a, b] = [slopes[i - 1], slopes[i]];
-    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+// 입력창의 핸들이 도는 길(입력창 둘레의 위 또는 아래)과, 처음과 끝에 놓이는 구간의 길이.
+function orbit(side: 'top' | 'bottom', row: Row) {
+  const field = row.fieldLeft + CAP;
+  const length = (degrees: number) => (Math.abs(degrees) * Math.PI * INPUT_MOTION.radius) / 180;
+  const straight = Math.abs(row.buttonX - field);
+  // 처음의 각, 곧은 구간이 시작되는 각, 곧은 구간이 끝나는 각, 마지막 각
+  const [start, turn, last, startCenter, endCenter] =
+    side === 'top' ? [-23, -90, -162, row.buttonX, field] : [157, 90, 19, field, row.buttonX];
+  const path = [...arc(startCenter, row.centerY, start, turn), ...arc(endCenter, row.centerY, turn, last)];
+  const first = length(start - turn);
+  const total = first + straight + length(turn - last);
+  // 135:1102와 135:1210에서 잰 구간의 [뒤끝, 앞끝] 각도
+  const [from, to] = side === 'top' ? [[-23, -99], [-107, -162]] : [[157, 86], [72, 19]];
+  return {
+    path,
+    from: [length(start - from[0]), first + length(turn - from[1])],
+    to: [first + straight + length(turn - to[0]), total],
   };
-  const span = TIMES[next] - TIMES[next - 1];
-  const s = Math.min(1, Math.max(0, (t - TIMES[next - 1]) / span));
-  const [s2, s3] = [s * s, s * s * s];
-  return (
-    (2 * s3 - 3 * s2 + 1) * values[next - 1] +
-    (s3 - 2 * s2 + s) * span * tangent(next - 1) +
-    (-2 * s3 + 3 * s2) * values[next] +
-    (s3 - s2) * span * tangent(next)
-  );
 }
 
-// rest는 지금 핸들의 3차 곡선 점들(handlePose), progress는 0(제자리)에서 1(입력창).
-// 점은 뒤쪽 끝에서 앞서가는 끝의 순서다.
-export function inputPose(rest: Point[], side: 'top' | 'bottom', row: Row, height: number, progress: number, width: number) {
-  const start = spaced([0, 3, 6].flatMap((i) => sample(rest.slice(i, i + 4)).slice(i ? 1 : 0)));
+export type Stroke = { points: Point[]; width: number; head: number; opacity: number };
+
+// rest는 지금 핸들의 3차 곡선 점들(handlePose), progress는 0(평소)에서 1(입력 중)까지의 시간.
+// 점은 뒤쪽 끝에서 앞서가는 끝의 순서다. head는 앞서가는 끝의 진하기.
+export function inputPose(
+  rest: Point[],
+  side: 'top' | 'bottom',
+  row: Row,
+  height: number,
+  progress: number,
+  width: number,
+): { screen: Stroke; input: Stroke } {
   const y = (frameY: number) => (frameY / FRAME_H) * height;
-  const field = row.fieldLeft + CAP;
-  const scenes =
+  const start = spaced([0, 3, 6].flatMap((i) => sample(rest.slice(i, i + 4)).slice(i ? 1 : 0)));
+  const line = spaced(
     side === 'top'
-      ? [
-          start,
-          line([440 - EDGE_X, y(116)], [440 - EDGE_X, y(235)]),
-          arc(row.buttonX, row.centerY, -23, -99),
-          arc(field, row.centerY, -107, -162),
-        ]
-      : [
-          start,
-          line([EDGE_X, y(780)], [EDGE_X, y(707)]),
-          arc(field, row.centerY, 157, 86),
-          arc(row.buttonX, row.centerY, 72, 19),
-        ];
-  const points = start.map(
-    (_, i) => [0, 1].map((k) => through(scenes.map((scene) => scene[i][k]), progress)) as Point,
+      ? [[440 - EDGE_X, y(116)], [440 - EDGE_X, y(235)]]
+      : [[EDGE_X, y(780)], [EDGE_X, y(707)]],
   );
-  return { points, width: through([width, ...WIDTHS], progress), head: through(HEADS, progress) };
+  const slide = smooth(within(SCREEN.move, progress));
+  const screen = {
+    points: start.map((point, i) => lerp(point, line[i], slide)),
+    width: mix(width, LINE_WIDTH, slide),
+    head: 1 - within(SCREEN.tail, progress),
+    opacity: 1 - within(SCREEN.gone, progress),
+  };
+
+  const { path, from, to } = orbit(side, row);
+  const turn = smooth(within(INPUT.travel, progress));
+  const input = {
+    points: spaced(path, mix(from[0], to[0], turn), mix(from[1], to[1], turn)),
+    width: INPUT_MOTION.width,
+    head: mix(APPEAR_HEAD, 1, turn),
+    opacity: within(INPUT.appear, progress),
+  };
+  return { screen, input };
 }
 
 export const linePath = (points: Point[]) =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');
-

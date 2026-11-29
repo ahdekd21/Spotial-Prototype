@@ -69,36 +69,51 @@ describe('입력창 모션(피그마 135:1301~1210)', () => {
   const near = (points: number[][], expected: number[], within: number) =>
     box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(within));
 
-  it('처음에는 화면 모서리의 핸들 그대로다', () => {
-    near(at('top', 0).points, [364, 15, 425.8, 76.8], 0.5);
-    near(at('bottom', 0).points, [14, 881, 75.8, 943], 0.5);
-    expect(at('top', 0)).toMatchObject({ width: 8, head: 1 });
+  it('2초 동안 움직인다', () => {
+    expect(INPUT_MOTION.ms).toBe(2000);
   });
 
-  it('둘째 장면에는 가장자리를 타는 선이 되고 앞쪽이 옅다', () => {
-    near(at('top', 0.34).points, [426, 116, 426, 235], 0.5);
-    near(at('bottom', 0.34).points, [14, 707, 14, 780], 0.5);
-    expect(at('top', 0.34).head).toBeCloseTo(0);
+  it('처음에는 화면의 핸들만 모서리에 있다', () => {
+    near(at('top', 0).screen.points, [364, 15, 425.8, 76.8], 0.5);
+    near(at('bottom', 0).screen.points, [14, 881, 75.8, 943], 0.5);
+    expect(at('top', 0).screen).toMatchObject({ width: 8, head: 1, opacity: 1 });
+    expect(at('top', 0).input.opacity).toBe(0);
   });
 
-  it('셋째 장면에는 위가 버튼의 오른쪽 위, 아래가 입력창의 왼쪽 아래에 닿는다', () => {
-    near(at('top', 0.67).points, [378, 871.5, 411.5, 890.5], 2);
-    near(at('bottom', 0.67).points, [30, 914.5, 60, 933], 2);
+  it('화면의 핸들은 가장자리를 타는 선이 되며 사라진다', () => {
+    near(at('top', 0.4).screen.points, [426, 116, 426, 235], 0.5);
+    near(at('bottom', 0.4).screen.points, [14, 707, 14, 780], 0.5);
+    expect(at('top', 0.3).screen.head).toBe(0);
+    expect(at('top', 0.45).screen.opacity).toBe(0);
+  });
+
+  it('화면의 핸들은 입력창으로 가지 않는다', () => {
+    for (let t = 0; t <= 1; t += 0.05) {
+      expect(box(at('top', t).screen.points)[3]).toBeLessThan(240);
+    }
+  });
+
+  it('입력창의 핸들은 따로 나타나, 위는 버튼의 오른쪽 위·아래는 입력창의 왼쪽 아래에서 시작한다', () => {
+    near(at('top', 0.5).input.points, [378, 871.5, 411.5, 890.5], 2);
+    near(at('bottom', 0.5).input.points, [30, 914.5, 60, 933.5], 2);
+    expect(at('top', 0.5).input.opacity).toBeGreaterThan(0);
   });
 
   it('끝에는 위가 입력창의 왼쪽 위, 아래가 버튼의 오른쪽 아래를 감싼다', () => {
-    near(at('top', 1).points, [29, 873.5, 49, 893], 2);
-    near(at('bottom', 1).points, [392.5, 912.5, 412, 931.5], 2);
-    expect(at('top', 1)).toMatchObject({ width: INPUT_MOTION.width, head: 1 });
+    near(at('top', 1).input.points, [29, 873.5, 49, 893], 2);
+    near(at('bottom', 1).input.points, [392.5, 912.5, 412, 931.5], 2);
+    expect(at('top', 1).input).toMatchObject({ width: INPUT_MOTION.width, head: 1, opacity: 1 });
+    expect(at('top', 1).screen.opacity).toBe(0);
   });
 
-  it('가는 동안 화면 밖으로 튀지 않는다', () => {
-    for (let t = 0; t <= 1; t += 0.02) {
+  it('도는 동안 입력창 둘레를 벗어나지 않는다', () => {
+    for (let t = 0.5; t <= 1; t += 0.02) {
       (['top', 'bottom'] as const).forEach((side) => {
-        const [left, upper, right, lower] = box(at(side, t).points);
-        expect(Math.min(left, upper)).toBeGreaterThan(5);
-        expect(right).toBeLessThan(435);
-        expect(lower).toBeLessThan(956);
+        const [left, upper, right, lower] = box(at(side, t).input.points);
+        expect(left).toBeGreaterThan(25);
+        expect(right).toBeLessThan(415);
+        expect(upper).toBeGreaterThan(870);
+        expect(lower).toBeLessThan(935);
       });
     }
   });

@@ -41,7 +41,8 @@ html.standalone {
 /* 화면 바탕은 문서의 내용이라(fixed가 아니다), 홈 화면 앱에서는 위의 문서 높이만큼 늘인다. */
 html.standalone .sf,
 html.standalone .sf-vibe,
-html.standalone .sf-handles {
+html.standalone .sf-handles,
+html.standalone .sf-talk {
   bottom: auto;
   height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
 }

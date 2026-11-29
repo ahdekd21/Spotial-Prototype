@@ -103,6 +103,7 @@ export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, on
           if (!text) return;
           onSubmit(text);
           setDraft('');
+          area.current?.blur(); // 보낸 뒤에는 키보드를 내려, 답과 타일을 넓게 보인다.
         }}
       >
         <label ref={field} className="sf-field">

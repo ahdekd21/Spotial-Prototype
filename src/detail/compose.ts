@@ -20,7 +20,7 @@ const PRIMARY: Record<string, WidgetType> = {
   ticket: 'image',
 };
 
-const widgetFor = (save: Save): WidgetType =>
+export const widgetFor = (save: Save): WidgetType =>
   save.kind === 'screenshot' ? (save.quote ? 'note' : 'image') : (PRIMARY[save.kind] ?? 'note');
 
 export type TimeRow = { label: string; value: string; stacked: boolean };
@@ -84,6 +84,19 @@ export function galleryChunk(card: Spotlight, kind: GalleryKind): Chunk {
       ? saves.filter((save) => save.image).sort((a, b) => Number(b.id === card.heroSaveId) - Number(a.id === card.heroSaveId))
       : saves.filter((save) => save.kind === 'screenshot');
   return { id: `${card.id}:${kind}`, type: 'image', saveIds: members.map((save) => save.id) };
+}
+
+export type Arrangement = {
+  lead?: WidgetType[]; // 맨 위로 올릴 위젯 종류
+  focus?: string[]; // 또렷하게 둘 저장
+};
+
+// 화면 대화에 따라 타일의 자리와 모습을 정한다(ask.ts). 또렷한 타일은 그 저장을 보이고 나머지는 물러난다.
+export function arrangeChunks(chunks: Chunk[], { lead = [], focus = [] }: Arrangement): Chunk[] {
+  return chunks.map((chunk) => {
+    const face = focus.find((id) => chunk.saveIds.includes(id));
+    return { ...chunk, lead: lead.includes(chunk.type), faceId: face, dim: focus.length > 0 && !face };
+  });
 }
 
 export const galleryKind = (chunk: Chunk): GalleryKind | null =>

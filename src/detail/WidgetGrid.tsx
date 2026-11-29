@@ -28,10 +28,13 @@ export function gridItems(card: Spotlight, chunks: Chunk[]) {
   const counts = summaryCounts(card);
   const tile = (chunk: Chunk) => ({ size: TILE_SIZE[chunk.type], chunk, summary: false });
   // 구성 설명은 이미지보다 먼저 놓아, 첫 화면이 Figma(1:2502)의 배치가 되게 한다.
+  // 대화로 맨 위에 올린 타일(lead)은 그보다 앞선다.
+  const rest = chunks.filter((chunk) => !chunk.lead);
   const items: { size: Size; chunk: Chunk | null; summary: boolean }[] = [
-    ...chunks.filter((chunk) => chunk.type !== 'image').map(tile),
+    ...chunks.filter((chunk) => chunk.lead).map(tile),
+    ...rest.filter((chunk) => chunk.type !== 'image').map(tile),
     ...(counts.length ? [{ size: summarySize(counts.length), chunk: null, summary: true }] : []),
-    ...chunks.filter((chunk) => chunk.type === 'image').map(tile),
+    ...rest.filter((chunk) => chunk.type === 'image').map(tile),
   ];
   return { counts, ...placeTiles(items) };
 }
@@ -63,13 +66,18 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
     const { chunk } = item;
     if (!chunk) {
       return (
-        <div key="summary" className="sf-cell sf-cell-summary" style={position}>
+        <div
+          key="summary"
+          className="sf-cell sf-cell-summary"
+          style={position}
+          data-dim={chunks.some((it) => it.dim) || undefined}
+        >
           <SummaryPills rows={counts} onScreenshots={onScreenshots} />
         </div>
       );
     }
     const saves = getSaves(chunk.saveIds);
-    const face = faceOf(saves, card.heroSaveId);
+    const face = saves.find((save) => save.id === chunk.faceId) ?? faceOf(saves, card.heroSaveId);
     const Widget = WIDGETS[chunk.type];
     return (
       <div
@@ -79,6 +87,8 @@ export function WidgetGrid({ card, chunks, onSelect, onScreenshots }: Props) {
         data-type={chunk.type}
         data-chunk={chunk.id}
         data-radii={item.radii.join(',')}
+        data-dim={chunk.dim || undefined}
+        data-focus={chunk.faceId ? true : undefined}
         data-top={item.y === GRID_TOP || undefined}
       >
         <Squircle size={item.size} radii={item.radii} className="sf-clip">

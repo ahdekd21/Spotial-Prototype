@@ -4,7 +4,15 @@ export type Save = (typeof data.saves)[number];
 export type Spotlight = (typeof data.spotlights)[number];
 
 export type WidgetType = 'note' | 'map' | 'article' | 'video' | 'shadowing' | 'image';
-export type Chunk = { id: string; type: WidgetType; saveIds: string[] };
+export type Chunk = {
+  id: string;
+  type: WidgetType;
+  saveIds: string[];
+  // 화면 대화에 따른 자리와 모습(compose.ts의 arrangeChunks)
+  lead?: boolean; // 맨 위에 놓는다.
+  faceId?: string; // 타일에 보일 저장
+  dim?: boolean; // 뒤로 물러난다.
+};
 
 // 상세 갤러리로 가는 묶음. 상단 이미지(hero)와 구성 설명의 Screenshots는 id의 끝으로 구분한다.
 export type GalleryKind = 'hero' | 'screenshots';

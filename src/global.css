@@ -1,6 +1,14 @@
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-max: 402px; /* 화면의 가장 넓은 폭. PC에서는 기준 기기(아이폰 17 Pro) */
+}
+
+/* 손가락으로 쓰는 기기는 폭이 달라도(16 Plus 430, Pro Max 440) 화면을 가득 채운다. */
+@media (pointer: coarse) {
+  :root {
+    --app-max: 440px;
+  }
 }
 
 /* PC 브라우저(마우스)나 화면 전체를 쓰는 높이에서는 노치(Dynamic Island) 자리를 항상 비운다.

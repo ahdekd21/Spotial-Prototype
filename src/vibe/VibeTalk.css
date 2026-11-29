@@ -1,9 +1,11 @@
 /* 피그마 "Vibe Talk"(26:48, 26:75). 440pt 폭 기준 수치를 --u로 환산한다(402pt에서 0.9136). */
 .vt {
-  --u: calc(min(100vw, 402px) / 440);
+  --u: calc(min(100vw, var(--app-max)) / 440);
   position: fixed;
   inset: 0;
-  max-width: 402px;
+  bottom: auto;
+  height: var(--app-height, 100%); /* viewport.ts */
+  max-width: var(--app-max);
   margin: 0 auto;
   overflow: hidden;
   isolation: isolate;

@@ -87,9 +87,10 @@ export function scatter(
 
 function play(root: HTMLElement, away: boolean, seen = new Map<Element, Keyframe>()) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+  const sheet = root.querySelector('.sf');
   const width = document.documentElement.clientWidth;
-  const height = document.documentElement.clientHeight;
-  const u = Math.min(width, 402) / 440;
+  const height = sheet?.clientHeight ?? document.documentElement.clientHeight;
+  const u = (sheet?.clientWidth ?? width) / 440;
 
   // 화면 밖에 있는 것은 움직일 필요가 없다.
   const parts = Array.from(root.querySelectorAll<HTMLElement | SVGElement>(VIBE_PARTS))

@@ -1,9 +1,9 @@
 /* 좌표와 크기는 440폭 피그마 단위(--u). 색은 theme.ts의 변수만 쓴다. */
 .sf {
-  --u: calc(min(100vw, 402px) / 440);
+  --u: calc(min(100vw, var(--app-max)) / 440);
   position: fixed;
   top: 0;
-  bottom: 0;
+  height: var(--app-height, 100%); /* viewport.ts */
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;
@@ -680,11 +680,11 @@
 /* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */
 /* 화면들이 함께 쓰는 층 */
 .sf-bar {
-  --u: calc(min(100vw, 402px) / 440);
+  --u: calc(min(100vw, var(--app-max)) / 440);
   position: fixed;
   z-index: 6;
   top: 0;
-  bottom: 0;
+  height: var(--app-height, 100%); /* viewport.ts */
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;
@@ -783,11 +783,11 @@
 /* --- 핸들: Full과 Source View 위에 한 쌍(SharedHandles.tsx) --- */
 
 .sf-handles {
-  --u: calc(min(100vw, 402px) / 440);
+  --u: calc(min(100vw, var(--app-max)) / 440);
   position: fixed;
   z-index: 5;
   top: 0;
-  bottom: 0;
+  height: var(--app-height, 100%); /* viewport.ts */
   left: 50%;
   width: calc(440 * var(--u));
   translate: -50% 0;

@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cubicBezier } from './ease';
-import { dropPose, easeOut, HANDLE_MS, handlePose } from './handles';
+import { curvePath, dropPose, easeOut, HANDLE_MS, handlePose, HUG, hugPose } from './handles';
 import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { themeVars } from './theme';
 
 // full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
 export type HandlesMode = 'full' | 'source' | 'images' | 'hidden';
 
-type Props = { mode: HandlesMode; theme: string; onBack: () => void };
+// typing: 하단 입력창에 입력하는 동안. 핸들이 입력창을 감싼다.
+type Props = { mode: HandlesMode; theme: string; typing?: boolean; onBack: () => void };
+
+const FOLLOW_MS = 700; // 입력창이 키보드를 따라 움직이는 동안 핸들도 따라 그린다.
 
 const heroEase = cubicBezier(...HERO_BEZIER);
 
@@ -36,7 +39,7 @@ function useProgress(to: number, draw: () => void, timing: (to: number) => { ms:
 }
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
-export function Handles({ mode, theme, onBack }: Props) {
+export function Handles({ mode, theme, typing = false, onBack }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const top = useRef<SVGPathElement>(null);
@@ -49,10 +52,25 @@ export function Handles({ mode, theme, onBack }: Props) {
     const pose = handlePose(toSource.current, height);
     const drop = toImages.current;
     svg.current?.setAttribute('viewBox', `0 0 440 ${height}`);
-    top.current?.setAttribute('d', drop > 0 ? dropPose(drop).path : pose.topPath);
-    top.current?.setAttribute('stroke-width', String(drop > 0 ? dropPose(drop).width : pose.width));
-    bottom.current?.setAttribute('d', pose.bottomPath);
-    bottom.current?.setAttribute('stroke-width', String(pose.width));
+    let { topPath, bottomPath, width } = pose;
+    // 입력창의 지금 자리를 재서 그 모서리로 옮긴다.
+    const hug = drop > 0 ? 0 : toInput.current;
+    const field = document.querySelector('.sf-bar .sf-field')?.getBoundingClientRect();
+    const button = document.querySelector('.sf-bar .sf-input button')?.getBoundingClientRect();
+    if (hug > 0 && field && button) {
+      const frame = element.getBoundingClientRect();
+      const unit = element.clientWidth / 440;
+      const at = (x: number, y: number): [number, number] => [(x - frame.left) / unit, (y - frame.top) / unit];
+      const [fieldLeft, fieldTop] = at(field.left, field.top);
+      const [buttonRight, buttonBottom] = at(button.right, button.bottom);
+      topPath = curvePath(hugPose(pose.top, [fieldLeft + 5, fieldTop + 4], hug));
+      bottomPath = curvePath(hugPose(pose.bottom, [buttonRight - 4, buttonBottom - 4], hug));
+      width += (HUG.width - width) * hug;
+    }
+    top.current?.setAttribute('d', drop > 0 ? dropPose(drop).path : topPath);
+    top.current?.setAttribute('stroke-width', String(drop > 0 ? dropPose(drop).width : width));
+    bottom.current?.setAttribute('d', bottomPath);
+    bottom.current?.setAttribute('stroke-width', String(width));
     // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
     bottom.current?.setAttribute('opacity', String(Math.max(0, 1 - drop * 3)));
   };
@@ -63,6 +81,31 @@ export function Handles({ mode, theme, onBack }: Props) {
     ms: to ? HERO_OPEN_MS : HERO_CLOSE_MS,
     ease: heroEase,
   }));
+
+  const toInput = useProgress(typing && (mode === 'full' || mode === 'source') ? 1 : 0, draw, () => ({
+    ms: HANDLE_MS,
+    ease: easeOut,
+  }));
+
+  // 입력창은 CSS로 움직이므로, 입력을 시작하고 끝낼 때와 키보드가 바뀔 때 잠시 따라 그린다.
+  useEffect(() => {
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      const until = performance.now() + FOLLOW_MS;
+      const step = (now: number) => {
+        draw();
+        if (now < until) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    follow();
+    window.visualViewport?.addEventListener('resize', follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.visualViewport?.removeEventListener('resize', follow);
+    };
+  }, [typing, mode]);
 
   useLayoutEffect(() => {
     draw();

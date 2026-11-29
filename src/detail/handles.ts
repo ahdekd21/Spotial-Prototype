@@ -38,7 +38,7 @@ const fullBottom = (height: number): Place => ([x, y]) => [10 + FULL_SIZE - x, h
 const sourceTop: Place = ([x, y]) => [366.5 + x, 196.5 + SOURCE_SIZE - y];
 const sourceBottom: Place = ([x, y]) => [13.5 + SOURCE_SIZE - x, 775.5 + y];
 
-const path = (points: Point[]) => {
+export const curvePath = (points: Point[]) => {
   const xy = ([x, y]: Point) => `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`;
   const [start, ...curves] = points;
   return `M${xy(start)}C${curves.map(xy).join(' ')}`;
@@ -49,10 +49,31 @@ export function handlePose(progress: number, height: number) {
   const between = (from: Place, to: Place) => FULL.map((point, i) => lerp(from(point), to(SOURCE[i]), progress));
   const top = between(fullTop, sourceTop);
   const bottom = between(fullBottom(height), sourceBottom);
-  return { top, bottom, topPath: path(top), bottomPath: path(bottom), width: 8 - progress };
+  return { top, bottom, topPath: curvePath(top), bottomPath: curvePath(bottom), width: 8 - progress };
 }
 
 export const HANDLE_MS = 620;
+
+// 입력하는 동안 입력창의 왼쪽 위와 로고 버튼의 오른쪽 아래를 감싸는 작은 모서리.
+export const HUG = { size: 21, width: 3.5 };
+
+// 핸들의 점들을 target을 중심으로 옮기며 크기를 HUG.size로 줄이고 시계 반대 방향으로 90° 돌린다.
+// 오른쪽 위의 모서리는 왼쪽 위를, 왼쪽 아래의 모서리는 오른쪽 아래를 감싸게 된다. t 0은 그대로.
+export function hugPose(points: Point[], target: Point, t: number): Point[] {
+  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+  const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const [cx, cy] = [middle(xs), middle(ys)];
+  const scale = 1 + (HUG.size / Math.max(spread(xs), spread(ys)) - 1) * t;
+  const angle = (-Math.PI / 2) * t;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return points.map(([x, y]) => {
+    const dx = (x - cx) * scale;
+    const dy = (y - cy) * scale;
+    return [cx + (target[0] - cx) * t + dx * cos - dy * sin, cy + (target[1] - cy) * t + dx * sin + dy * cos];
+  });
+}
 
 // 빠르게 출발해 부드럽게 멈춘다.
 export const easeOut = (t: number) => 1 - (1 - t) ** 4;

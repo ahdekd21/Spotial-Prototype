@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPose, easeOut, handlePose } from './handles';
+import { dropPose, easeOut, handlePose, HUG, hugPose } from './handles';
 
 const ends = (points: number[][]) => [points[0], points.at(-1)!].map((p) => p.map((v) => Math.round(v)));
 
@@ -53,5 +53,34 @@ describe('dropPose (위 핸들 → 상세 화면의 손잡이)', () => {
     expect(Math.max(...middle.map(([x]) => x))).toBeLessThan(427);
     const lowest = [0, 0.2, 0.4, 0.6, 0.8, 1].map((p) => Math.max(...dropPose(p).points.map(([, y]) => y)));
     expect(lowest).toEqual([...lowest].sort((a, b) => a - b));
+  });
+});
+
+describe('입력창을 감싸는 핸들', () => {
+  const { top, bottom } = handlePose(0, 956);
+  const box = (points: number[][]) => {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 };
+  };
+
+  it('t 0에서는 그대로다', () => {
+    hugPose(top, [30, 480], 0).forEach(([x, y], i) => {
+      expect(x).toBeCloseTo(top[i][0]);
+      expect(y).toBeCloseTo(top[i][1]);
+    });
+  });
+
+  it('작아져 목표 자리로 가고, 위는 왼쪽 위로 아래는 오른쪽 아래로 볼록해진다', () => {
+    const upper = hugPose(top, [30, 480], 1);
+    const lower = hugPose(bottom, [410, 520], 1);
+    expect(box(upper)).toMatchObject({ w: expect.closeTo(HUG.size, 1), cx: expect.closeTo(30, 1), cy: expect.closeTo(480, 1) });
+    // 곡선의 가운데 점은 두 끝의 가운데에서 모서리 쪽으로 치우친다.
+    const bulge = (points: number[][]) => {
+      const [first, last, mid] = [points[0], points.at(-1)!, points[Math.floor(points.length / 2)]];
+      return [mid[0] - (first[0] + last[0]) / 2, mid[1] - (first[1] + last[1]) / 2].map(Math.sign);
+    };
+    expect(bulge(upper)).toEqual([-1, -1]);
+    expect(bulge(lower)).toEqual([1, 1]);
   });
 });

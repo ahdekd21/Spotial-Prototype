@@ -4,6 +4,7 @@
   position: fixed;
   inset: 0;
   max-width: var(--app-max);
+  translate: 0 var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */
   margin: 0 auto;
   overflow: hidden;
   isolation: isolate;
@@ -149,7 +150,28 @@
 
 /* 하단 버튼 줄의 위치. 라벨과 본문도 이 값을 기준으로 놓는다(피그마 952 - 861 - 46 = 45). */
 .vt {
-  --controls-bottom: max(calc(45 * var(--u)), calc(var(--safe-bottom) + 7px));
+  --controls-bottom: max(
+    calc(45 * var(--u)),
+    calc(var(--safe-bottom) + 7px),
+    calc(var(--keyboard, 0px) + 16 * var(--u))
+  );
+}
+
+/* 키보드가 올라오면 바탕은 그대로 두고 하단 버튼만 올라온다. 인사말은 비키고, 안내와 예시 질문은 위로 간다. */
+.vt-greeting,
+.vt-notice {
+  transition:
+    opacity 300ms ease-out,
+    translate 350ms cubic-bezier(0.25, 0.75, 0.15, 1);
+}
+
+html[data-keyboard] .vt-greeting {
+  opacity: 0;
+  translate: 0 calc(-24 * var(--u));
+}
+
+html[data-keyboard] .vt-notice {
+  translate: 0 min(0px, calc(100 * var(--u) - var(--keyboard)));
 }
 
 /* 머리글과 버튼 사이. 874pt에서 본문이 피그마의 y(239×u)에 온다. */
@@ -560,6 +582,7 @@
   height: calc(46 * var(--u));
   translate: -50% 0;
   transition:
+    bottom 350ms cubic-bezier(0.25, 0.75, 0.15, 1),
     opacity 400ms ease-out,
     filter 400ms ease-out,
     transform 400ms ease-out;

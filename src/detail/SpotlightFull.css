@@ -6,7 +6,7 @@
   bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
-  translate: -50% 0;
+  translate: -50% var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */
   overflow: hidden;
   background: var(--sf-background);
   color: var(--sf-text);
@@ -648,29 +648,30 @@
   mask-image: linear-gradient(transparent var(--from), #000 var(--to));
 }
 
-/* y840 안팎까지는 글이 읽히고, 입력 행 둘레(y875~)에서 강하게 흐려진다. */
+/* y840 안팎까지는 글이 읽히고, 입력 행 둘레(y875~)에서 강하게 흐려진다.
+   시작과 끝은 위 끝에서 잰 길이라, 키보드 뒤까지 늘여도(아래) 흐려지는 자리는 입력창 둘레다. */
 .sf-blur i:nth-child(1) {
   --blur: 1.5;
-  --from: 5%;
-  --to: 22%;
+  --from: calc(6.5 * var(--u));
+  --to: calc(28.6 * var(--u));
 }
 
 .sf-blur i:nth-child(2) {
   --blur: 3;
-  --from: 18%;
-  --to: 36%;
+  --from: calc(23.4 * var(--u));
+  --to: calc(46.8 * var(--u));
 }
 
 .sf-blur i:nth-child(3) {
   --blur: 6;
-  --from: 32%;
-  --to: 52%;
+  --from: calc(41.6 * var(--u));
+  --to: calc(67.6 * var(--u));
 }
 
 .sf-blur i:nth-child(4) {
   --blur: 10;
-  --from: 48%;
-  --to: 76%;
+  --from: calc(62.4 * var(--u));
+  --to: calc(98.8 * var(--u));
 }
 
 /* 72:1068: 행 x30·y875, 379×46, 간격 8. Full은 입력창이 317이라 오른쪽 맞춤. */
@@ -683,7 +684,7 @@
   bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
-  translate: -50% 0;
+  translate: -50% var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */
   color: var(--sf-text);
   font-family: 'Familjen Grotesk', 'Pretendard Variable', sans-serif;
   pointer-events: none;
@@ -693,7 +694,12 @@
 .sf-input {
   position: absolute;
   left: calc(30 * var(--u));
-  bottom: max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px));
+  /* 키보드가 올라오면 그 위 16으로 */
+  bottom: max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px), calc(var(--keyboard, 0px) + 16 * var(--u)));
+  transition:
+    bottom 350ms cubic-bezier(0.25, 0.75, 0.15, 1),
+    left 350ms cubic-bezier(0.25, 0.75, 0.15, 1),
+    width 350ms cubic-bezier(0.25, 0.75, 0.15, 1);
   width: calc(379 * var(--u));
   height: calc(46 * var(--u));
   display: flex;
@@ -743,6 +749,25 @@
   width: calc(325 * var(--u));
 }
 
+/* 입력하는 동안에는 x24~415로 넓어지고, 그 모서리를 핸들이 감싼다. */
+.sf-input[data-typing] {
+  left: calc(24 * var(--u));
+  width: calc(391 * var(--u));
+}
+
+.sf-input[data-typing] .sf-field {
+  width: calc(337 * var(--u));
+}
+
+/* 바닥의 흐림과 빛은 입력창과 함께 올라오고, 아래는 키보드 뒤까지 이어진다. */
+html[data-keyboard] .sf-blur {
+  height: calc(var(--keyboard) + 130 * var(--u));
+}
+
+html[data-keyboard] .sf-glow {
+  bottom: calc(var(--keyboard) - 65 * var(--u));
+}
+
 .sf-input button {
   position: relative;
   padding: 0;
@@ -786,7 +811,7 @@
   bottom: 0;
   left: 50%;
   width: calc(440 * var(--u));
-  translate: -50% 0;
+  translate: -50% var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */
   pointer-events: none;
 }
 

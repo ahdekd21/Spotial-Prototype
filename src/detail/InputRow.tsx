@@ -10,11 +10,17 @@ type Props = {
   theme: string;
   onSubmit: (text: string) => void;
   onOpenVibe: () => void;
+  onTyping: (typing: boolean) => void; // 입력창에 들어오고 나갈 때
 };
 
 // 모든 화면이 함께 쓰는 하단 입력 행(Figma 72:1068). 화면이 바뀌면 폭이 이어지고 안내 문구가 갈아 올라온다.
-export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVibe }: Props) {
+export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVibe, onTyping }: Props) {
   const [draft, setDraft] = useState('');
+  const [typing, setTyping] = useState(false);
+  const type = (next: boolean) => {
+    setTyping(next);
+    onTyping(next);
+  };
   useEffect(() => setDraft(''), [placeholder]);
 
   return (
@@ -22,6 +28,7 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
       <form
         className="sf-input"
         data-wide={wide || undefined}
+        data-typing={typing || undefined}
         onSubmit={(event) => {
           event.preventDefault();
           const text = draft.trim();
@@ -35,6 +42,8 @@ export function InputRow({ placeholder, wide, morphMs, theme, onSubmit, onOpenVi
             value={draft}
             aria-label={placeholder}
             enterKeyHint="send"
+            onFocus={() => type(true)}
+            onBlur={() => type(false)}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               // 한글 조합 중의 Enter는 글자 확정이므로 보내지 않는다.

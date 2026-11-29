@@ -749,13 +749,28 @@
   width: calc(325 * var(--u));
 }
 
-/* 입력하는 동안에는 x24~415로 넓어지고, 그 모서리를 핸들이 감싼다. */
+/* 입력하는 동안(135:1210)에는 x35~406, 4.5 아래로 옮겨 앉고 그 모서리를 핸들이 감싼다. */
 .sf-input[data-typing] {
+  left: calc(35 * var(--u));
+  width: calc(371 * var(--u));
+  bottom: calc(max(calc(35 * var(--u)), calc(env(safe-area-inset-bottom, 0px) + 4px)) - 4.5 * var(--u));
+}
+
+.sf-input[data-typing] .sf-field {
+  width: calc(317 * var(--u));
+}
+
+/* 키보드 위(135:917)에서는 x24~415로 넓어진다. */
+html[data-keyboard] .sf-input {
+  bottom: calc(var(--keyboard) + 16 * var(--u));
+}
+
+html[data-keyboard] .sf-input[data-typing] {
   left: calc(24 * var(--u));
   width: calc(391 * var(--u));
 }
 
-.sf-input[data-typing] .sf-field {
+html[data-keyboard] .sf-input[data-typing] .sf-field {
   width: calc(337 * var(--u));
 }
 
@@ -813,6 +828,10 @@ html[data-keyboard] .sf-glow {
   width: calc(440 * var(--u));
   translate: -50% var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */
   pointer-events: none;
+}
+
+.sf-handles stop {
+  stop-color: var(--sf-text);
 }
 
 .sf-handles svg {

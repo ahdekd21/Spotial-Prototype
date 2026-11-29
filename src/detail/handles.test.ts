@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPose, easeOut, handlePose, HUG, hugPose } from './handles';
+import { dropPose, easeOut, handlePose, INPUT_MOTION, inputPose } from './handles';
 
 const ends = (points: number[][]) => [points[0], points.at(-1)!].map((p) => p.map((v) => Math.round(v)));
 
@@ -56,31 +56,50 @@ describe('dropPose (위 핸들 → 상세 화면의 손잡이)', () => {
   });
 });
 
-describe('입력창을 감싸는 핸들', () => {
-  const { top, bottom } = handlePose(0, 956);
+describe('입력창 모션(피그마 135:1301~1210)', () => {
+  // 135:1210의 입력창: x35, 버튼 360~406, 가운데 y902.5
+  const row = { fieldLeft: 35, buttonX: 383, centerY: 902.5 };
+  const rest = handlePose(0, 956);
+  const at = (side: 'top' | 'bottom', t: number) => inputPose(rest[side], side, row, 956, t, 8);
   const box = (points: number[][]) => {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
-    return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 };
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   };
+  const near = (points: number[][], expected: number[], within: number) =>
+    box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(within));
 
-  it('t 0에서는 그대로다', () => {
-    hugPose(top, [30, 480], 0).forEach(([x, y], i) => {
-      expect(x).toBeCloseTo(top[i][0]);
-      expect(y).toBeCloseTo(top[i][1]);
-    });
+  it('처음에는 화면 모서리의 핸들 그대로다', () => {
+    near(at('top', 0).points, [364, 15, 425.8, 76.8], 0.5);
+    near(at('bottom', 0).points, [14, 881, 75.8, 943], 0.5);
+    expect(at('top', 0)).toMatchObject({ width: 8, head: 1 });
   });
 
-  it('작아져 목표 자리로 가고, 위는 왼쪽 위로 아래는 오른쪽 아래로 볼록해진다', () => {
-    const upper = hugPose(top, [30, 480], 1);
-    const lower = hugPose(bottom, [410, 520], 1);
-    expect(box(upper)).toMatchObject({ w: expect.closeTo(HUG.size, 1), cx: expect.closeTo(30, 1), cy: expect.closeTo(480, 1) });
-    // 곡선의 가운데 점은 두 끝의 가운데에서 모서리 쪽으로 치우친다.
-    const bulge = (points: number[][]) => {
-      const [first, last, mid] = [points[0], points.at(-1)!, points[Math.floor(points.length / 2)]];
-      return [mid[0] - (first[0] + last[0]) / 2, mid[1] - (first[1] + last[1]) / 2].map(Math.sign);
-    };
-    expect(bulge(upper)).toEqual([-1, -1]);
-    expect(bulge(lower)).toEqual([1, 1]);
+  it('둘째 장면에는 가장자리를 타는 선이 되고 앞쪽이 옅다', () => {
+    near(at('top', 0.34).points, [426, 116, 426, 235], 0.5);
+    near(at('bottom', 0.34).points, [14, 707, 14, 780], 0.5);
+    expect(at('top', 0.34).head).toBeCloseTo(0);
+  });
+
+  it('셋째 장면에는 위가 버튼의 오른쪽 위, 아래가 입력창의 왼쪽 아래에 닿는다', () => {
+    near(at('top', 0.67).points, [378, 871.5, 411.5, 890.5], 2);
+    near(at('bottom', 0.67).points, [30, 914.5, 60, 933], 2);
+  });
+
+  it('끝에는 위가 입력창의 왼쪽 위, 아래가 버튼의 오른쪽 아래를 감싼다', () => {
+    near(at('top', 1).points, [29, 873.5, 49, 893], 2);
+    near(at('bottom', 1).points, [392.5, 912.5, 412, 931.5], 2);
+    expect(at('top', 1)).toMatchObject({ width: INPUT_MOTION.width, head: 1 });
+  });
+
+  it('가는 동안 화면 밖으로 튀지 않는다', () => {
+    for (let t = 0; t <= 1; t += 0.02) {
+      (['top', 'bottom'] as const).forEach((side) => {
+        const [left, upper, right, lower] = box(at(side, t).points);
+        expect(Math.min(left, upper)).toBeGreaterThan(5);
+        expect(right).toBeLessThan(435);
+        expect(lower).toBeLessThan(956);
+      });
+    }
   });
 });

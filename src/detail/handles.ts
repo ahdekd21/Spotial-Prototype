@@ -54,27 +54,6 @@ export function handlePose(progress: number, height: number) {
 
 export const HANDLE_MS = 620;
 
-// 입력하는 동안 입력창의 왼쪽 위와 로고 버튼의 오른쪽 아래를 감싸는 작은 모서리.
-export const HUG = { size: 21, width: 3.5 };
-
-// 핸들의 점들을 target을 중심으로 옮기며 크기를 HUG.size로 줄이고 시계 반대 방향으로 90° 돌린다.
-// 오른쪽 위의 모서리는 왼쪽 위를, 왼쪽 아래의 모서리는 오른쪽 아래를 감싸게 된다. t 0은 그대로.
-export function hugPose(points: Point[], target: Point, t: number): Point[] {
-  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
-  const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  const [cx, cy] = [middle(xs), middle(ys)];
-  const scale = 1 + (HUG.size / Math.max(spread(xs), spread(ys)) - 1) * t;
-  const angle = (-Math.PI / 2) * t;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  return points.map(([x, y]) => {
-    const dx = (x - cx) * scale;
-    const dy = (y - cy) * scale;
-    return [cx + (target[0] - cx) * t + dx * cos - dy * sin, cy + (target[1] - cy) * t + dx * sin + dy * cos];
-  });
-}
-
 // 빠르게 출발해 부드럽게 멈춘다.
 export const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
@@ -130,3 +109,94 @@ export function dropPose(progress: number) {
   const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');
   return { points, path: d, width: 8 + (BAR.width - 8) * p };
 }
+
+// --- 입력창 모션(피그마 "바이브톡" 페이지 135:1301 → 1016 → 1102 → 1210) ---
+// 두 핸들이 화면 가장자리를 타고 선처럼 늘어져 입력창으로 가서, 입력창 둘레를 돌아 반대쪽 모서리를 감싼다.
+// 위: 오른쪽 위 모서리 → 오른쪽 변 → 로고 버튼의 오른쪽 위 → 위를 지나 입력창의 왼쪽 위.
+// 아래: 왼쪽 아래 모서리 → 왼쪽 변 → 입력창의 왼쪽 아래 → 아래를 지나 로고 버튼의 오른쪽 아래.
+
+// 입력창 줄의 자리(440폭 단위). 왼쪽 끝, 버튼의 가운데, 세로 가운데.
+export type Row = { fieldLeft: number; buttonX: number; centerY: number };
+
+export const INPUT_MOTION = { ms: 950, radius: 30.5, width: 4 };
+const CAP = 23; // 입력창 끝 둥근 부분의 중심까지
+const EDGE_X = 14; // 가장자리를 타는 선의 x(오른쪽은 440에서 뺀 값)
+const FRAME_H = 956;
+const POINTS = 32;
+const TIMES = [0, 0.34, 0.67, 1]; // 네 장면의 때
+const WIDTHS = [6, INPUT_MOTION.width, INPUT_MOTION.width]; // 둘째 장면부터의 선 굵기
+const HEADS = [1, 0, 0.35, 1]; // 앞서가는 끝의 진하기. 가는 동안 앞쪽이 옅은 꼬리가 된다.
+
+// 점들을 길이에 따라 같은 간격의 count개로 다시 놓는다.
+function spaced(points: Point[], count = POINTS): Point[] {
+  const lengths = points.reduce<number[]>((sum, point, i) => {
+    if (i) sum.push(sum[i - 1] + Math.hypot(point[0] - points[i - 1][0], point[1] - points[i - 1][1]));
+    return sum;
+  }, [0]);
+  const total = lengths[lengths.length - 1];
+  return Array.from({ length: count }, (_, i) => {
+    const at = (total * i) / (count - 1);
+    const next = Math.max(1, lengths.findIndex((length) => length >= at - 1e-9));
+    const span = lengths[next] - lengths[next - 1];
+    return lerp(points[next - 1], points[next], span ? (at - lengths[next - 1]) / span : 0);
+  });
+}
+
+const line = (from: Point, to: Point) => spaced([from, to]);
+
+// 각도는 화면 좌표(아래가 +y)의 도. -90이 위다.
+const arc = (x: number, y: number, from: number, to: number) =>
+  Array.from({ length: POINTS }, (_, i): Point => {
+    const angle = ((from + ((to - from) * i) / (POINTS - 1)) * Math.PI) / 180;
+    return [x + INPUT_MOTION.radius * Math.cos(angle), y + INPUT_MOTION.radius * Math.sin(angle)];
+  });
+
+// 장면 사이를 속도가 끊기지 않고, 장면 너머로 튀지도 않는 곡선으로 잇는다(단조 3차 보간).
+function through(values: number[], t: number) {
+  const next = Math.max(1, TIMES.findIndex((time) => time >= t));
+  const slopes = values.slice(1).map((value, i) => (value - values[i]) / (TIMES[i + 1] - TIMES[i]));
+  const tangent = (i: number) => {
+    if (i === 0 || i === values.length - 1) return 0;
+    const [a, b] = [slopes[i - 1], slopes[i]];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const span = TIMES[next] - TIMES[next - 1];
+  const s = Math.min(1, Math.max(0, (t - TIMES[next - 1]) / span));
+  const [s2, s3] = [s * s, s * s * s];
+  return (
+    (2 * s3 - 3 * s2 + 1) * values[next - 1] +
+    (s3 - 2 * s2 + s) * span * tangent(next - 1) +
+    (-2 * s3 + 3 * s2) * values[next] +
+    (s3 - s2) * span * tangent(next)
+  );
+}
+
+// rest는 지금 핸들의 3차 곡선 점들(handlePose), progress는 0(제자리)에서 1(입력창).
+// 점은 뒤쪽 끝에서 앞서가는 끝의 순서다.
+export function inputPose(rest: Point[], side: 'top' | 'bottom', row: Row, height: number, progress: number, width: number) {
+  const start = spaced([0, 3, 6].flatMap((i) => sample(rest.slice(i, i + 4)).slice(i ? 1 : 0)));
+  const y = (frameY: number) => (frameY / FRAME_H) * height;
+  const field = row.fieldLeft + CAP;
+  const scenes =
+    side === 'top'
+      ? [
+          start,
+          line([440 - EDGE_X, y(116)], [440 - EDGE_X, y(235)]),
+          arc(row.buttonX, row.centerY, -23, -99),
+          arc(field, row.centerY, -107, -162),
+        ]
+      : [
+          start,
+          line([EDGE_X, y(780)], [EDGE_X, y(707)]),
+          arc(field, row.centerY, 157, 86),
+          arc(row.buttonX, row.centerY, 72, 19),
+        ];
+  const points = start.map(
+    (_, i) => [0, 1].map((k) => through(scenes.map((scene) => scene[i][k]), progress)) as Point,
+  );
+  return { points, width: through([width, ...WIDTHS], progress), head: through(HEADS, progress) };
+}
+
+export const linePath = (points: Point[]) =>
+  points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');
+

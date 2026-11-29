@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { cubicBezier } from '../detail/ease';
+import { KEYBOARD_EVENT, KEYBOARD_SIDE } from '../keyboard';
 import markIcon from './assets/spot-mark.svg';
 import { choreograph, REST, type Frame } from './choreography';
-import { controlsPath, type Shape } from './goo';
+import { controlsPath, extraWidth, widened, type Shape } from './goo';
+
+const WIDEN_MS = 350; // 줄이 키보드를 따라 올라가는 시간(VibeTalk.css의 bottom)과 같게
+const widenEase = cubicBezier(0.25, 0.75, 0.15, 1);
 
 export type ControlsLayout = 'solo' | 'split' | 'triple';
 
@@ -36,12 +41,22 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
   const field = useRef<HTMLInputElement | null>(null);
   const pause = useRef<HTMLButtonElement>(null);
   const mic = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const wide = useRef(0); // 키보드를 따라 넓어진 정도(0~1)
+  const solo = useRef(layout === 'solo');
+  solo.current = layout === 'solo';
 
   const draw = () => {
-    const { L, R, P, M, height, snap, link, blur } = shape.current;
+    const { height, snap, link, blur } = shape.current;
+    const host = row.current?.parentElement;
+    const extra = host ? extraWidth(host.clientWidth / 440, KEYBOARD_SIDE) * wide.current : 0;
+    const now = widened(shape.current, solo.current, extra);
+    const { L, R, P, M } = now;
     const filter = blur > 0.05 ? `blur(${blur}px)` : '';
     const unit = (value: number) => `calc(${value} * var(--u))`;
-    fill.current?.setAttribute('d', controlsPath(shape.current, snap, link));
+    if (row.current) row.current.style.width = unit(359 + extra);
+    fill.current?.ownerSVGElement?.setAttribute('viewBox', `0 0 ${359 + extra} 46`);
+    fill.current?.setAttribute('d', controlsPath(now, snap, link));
     // 배경만 세로로 가늘어지거나 부푼다(중심 y=23).
     fill.current?.setAttribute('transform', `translate(0 ${23 * (1 - height)}) scale(1 ${height})`);
     // 입력창은 흰색 70%, 버튼은 30%. 갈라지는 자리에서 자연스럽게 이어지게 한다.
@@ -69,7 +84,37 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
     }
   };
 
+  const latest = useRef(draw);
+  latest.current = draw;
   useLayoutEffect(draw);
+
+  // 키보드가 올라오면 좌우로 넓어지고, 내려가면 돌아온다.
+  useEffect(() => {
+    let frame = 0;
+    let target = 0;
+    const follow = () => {
+      const to = document.documentElement.hasAttribute('data-keyboard') ? 1 : 0;
+      if (to === target) return;
+      target = to;
+      cancelAnimationFrame(frame);
+      const from = wide.current;
+      const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = instant ? 1 : Math.min(1, (now - start) / WIDEN_MS);
+        wide.current = t === 1 ? to : from + (to - from) * widenEase(t);
+        latest.current();
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    follow();
+    window.addEventListener(KEYBOARD_EVENT, follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(KEYBOARD_EVENT, follow);
+    };
+  }, []);
 
   useEffect(() => {
     const from: Shape = { ...shape.current };
@@ -95,7 +140,7 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
   const expanded = layout !== 'solo';
 
   return (
-    <div className="vt-controls" data-layout={layout} data-hidden={hidden || undefined} data-listening={listening || undefined}>
+    <div ref={row} className="vt-controls" data-layout={layout} data-hidden={hidden || undefined} data-listening={listening || undefined}>
       <svg className="vt-controls-shape" viewBox="0 0 359 46" aria-hidden="true">
         <linearGradient ref={gradient} id="vt-controls-fill" gradientUnits="userSpaceOnUse">
           <stop ref={inputStop} offset="0" stopColor="#fff" />

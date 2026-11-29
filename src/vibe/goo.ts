@@ -6,6 +6,16 @@ const r = 23; // 버튼 반지름(피그마 46)
 
 const n = (value: number) => Math.round(value * 100) / 100;
 
+// 입력창이 있는 배치에서 줄을 extra만큼 넓힌다. 왼쪽 끝은 두고 입력창의 오른쪽 끝과 버튼들을 옮긴다.
+// 가운데 로고 하나뿐일 때(solo)에는 가운데를 따라간다.
+export function widened({ L, R, P, M }: Shape, solo: boolean, extra: number): Shape {
+  if (solo) return { L: L + extra / 2, R: R + extra / 2, P: P + extra / 2, M: M + extra / 2 };
+  return { L, R: R + extra, P: P + extra, M: M + extra };
+}
+
+// 피그마 폭(359)의 줄이 좌우 side(pt)까지 넓어지려면 더해야 하는 길이(440폭 단위). unit은 1단위의 pt.
+export const extraWidth = (unit: number, side: number) => Math.max(0, 440 - (2 * side) / unit - 359);
+
 // 모든 조각을 같은 방향(시계)으로 그려야 겹친 곳이 구멍 나지 않는다.
 function capsule(left: number, right: number) {
   const end = Math.max(right, left + 2 * r);

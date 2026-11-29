@@ -838,18 +838,19 @@
   width: calc(317 * var(--u));
 }
 
-/* 키보드 위(135:917)에서는 x24~415로 넓어진다. */
+/* 키보드 위에서는 아이폰의 입력 보조 막대와 같은 너비(좌우 20pt, keyboard.ts의 KEYBOARD_SIDE)로 넓어지고,
+   막대 바로 위에 앉는다. */
 html[data-keyboard] .sf-input {
-  bottom: calc(var(--keyboard) + 16 * var(--u));
+  bottom: calc(var(--keyboard) + 4px);
 }
 
 html[data-keyboard] .sf-input[data-typing] {
-  left: calc(24 * var(--u));
-  width: calc(391 * var(--u));
+  left: 20px;
+  width: calc(440 * var(--u) - 40px);
 }
 
 html[data-keyboard] .sf-input[data-typing] .sf-field {
-  width: calc(337 * var(--u));
+  width: calc(440 * var(--u) - 40px - 54 * var(--u));
 }
 
 /* 바닥의 흐림과 빛은 입력창과 함께 올라오고, 아래는 키보드 뒤까지 이어진다. */
@@ -915,7 +916,7 @@ html[data-keyboard] .sf-glow::after {
 
 .sf-handles {
   --u: calc(min(100vw, var(--app-max)) / 440);
-  position: fixed;
+  position: absolute; /* 키보드 윗선에 걸쳐도 잘리지 않게(.sf와 같은 이유) */
   z-index: 5;
   top: 0;
   bottom: 0;

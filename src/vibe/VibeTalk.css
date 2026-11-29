@@ -153,7 +153,7 @@
   --controls-bottom: max(
     calc(45 * var(--u)),
     calc(var(--safe-bottom) + 7px),
-    calc(var(--keyboard, 0px) + 16 * var(--u))
+    calc(var(--keyboard, 0px) + 4px) /* 입력 보조 막대 바로 위 */
   );
 }
 

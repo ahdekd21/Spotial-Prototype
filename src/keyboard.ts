@@ -8,6 +8,8 @@ const TAP_MS = 600; // 누른 뒤 이 안에 들어간 초점은 손으로 누�
 const MEMORY = 'spotial.keyboard';
 
 export const KEYBOARD_EVENT = 'spotial:keyboard'; // --keyboard가 바뀔 때마다 window에 알린다.
+// 키보드 위의 입력 행은 아이폰의 입력 보조 막대(∧ ∨ ✓)와 같은 너비다. 막대가 좌우에서 떨어진 거리(pt).
+export const KEYBOARD_SIDE = 20;
 
 type Viewport = { layoutHeight: number; visualHeight: number; offsetTop: number; scale: number };
 

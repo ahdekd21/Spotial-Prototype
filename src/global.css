@@ -37,6 +37,11 @@ html.standalone .sf-handles {
   height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
 }
 
+/* 키보드가 올라오는 동안 화면 위쪽에 잠시 옮겨 둔 입력칸(keyboard.ts의 park) */
+[data-parked] {
+  opacity: 0 !important;
+}
+
 *,
 *::before,
 *::after {

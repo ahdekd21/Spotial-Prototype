@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { expectedKeyboard, keyboardState } from './keyboard';
+import { expectedKeyboard, keyboardCover, park } from './keyboard';
 
-const phone = { layoutHeight: 932, visualHeight: 932, offsetTop: 0, scale: 1 };
+const phone = { layoutHeight: 932, visualHeight: 932, scale: 1 };
 
 describe('키보드', () => {
-  it('닫혀 있으면 아무것도 옮기지 않는다', () => {
-    expect(keyboardState(phone)).toEqual({ covered: 0, pan: 0 });
-    expect(keyboardState({ ...phone, visualHeight: 880 })).toEqual({ covered: 0, pan: 0 });
+  it('닫혀 있으면 가린 높이가 없다', () => {
+    expect(keyboardCover(phone)).toBe(0);
+    expect(keyboardCover({ ...phone, visualHeight: 880 })).toBe(0);
   });
 
-  it('열리면 가려진 높이와 화면이 밀린 거리를 알려 준다', () => {
-    expect(keyboardState({ ...phone, visualHeight: 520, offsetTop: 340 })).toEqual({ covered: 412, pan: 340 });
+  it('열리면 아래에서 가린 높이를 알려 준다', () => {
+    expect(keyboardCover({ ...phone, visualHeight: 520 })).toBe(412);
   });
 
   it('확대해서 보이는 영역이 줄어든 것은 키보드가 아니다', () => {
-    expect(keyboardState({ ...phone, visualHeight: 520, scale: 1.8 })).toEqual({ covered: 0, pan: 0 });
+    expect(keyboardCover({ ...phone, visualHeight: 520, scale: 1.8 })).toBe(0);
   });
 });
 
@@ -30,3 +30,26 @@ describe('키보드가 올라오기 전의 예상 높이', () => {
   });
 });
 
+
+describe('iOS가 화면을 밀지 않게 입력칸 숨기기', () => {
+  const field = () => {
+    const marks = new Set<string>();
+    return {
+      marks,
+      style: { transform: '' },
+      setAttribute: (name: string) => marks.add(name),
+      removeAttribute: (name: string) => marks.delete(name),
+      getBoundingClientRect: () => ({ top: 880 }),
+    };
+  };
+
+  it('투명하게 해 화면 위쪽에 두었다가 제자리로 돌린다', () => {
+    const element = field();
+    const back = park(element as unknown as HTMLElement);
+    expect(element.marks.has('data-parked')).toBe(true);
+    expect(element.style.transform).toBe('translateY(-800px)');
+    back();
+    expect(element.marks.size).toBe(0);
+    expect(element.style.transform).toBe('');
+  });
+});

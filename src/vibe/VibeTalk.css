@@ -39,8 +39,50 @@
    (보이는 화면 아래로 96pt). */
 /* 올라올 때에는 키보드보다 늦게 줄어, 키보드가 미처 덮지 못한 자리가 생기지 않게 한다. */
 html[data-keyboard] .vt-glow {
-  bottom: calc(var(--keyboard) - 96px);
+  bottom: calc(var(--keyboard) - 95 * var(--u));
   transition: bottom 520ms var(--kb-ease) 130ms;
+}
+
+/* 키보드 뒤의 빛(피그마 "Talk (키보드 뒤)" 144:1586의 144:1616). 애플 키보드는 유리라 뒤가 비치므로,
+   줄어든 바탕의 아래 끝을 라임 띠로 덮고 화면 아래까지 서서히 어둠에 녹인다.
+   위 끝은 흐리게 열고(40), 23만큼 가장 밝다가 사라진다. 오른쪽 가장자리에는 옅은 하늘빛이 남는다.
+   바탕(.vt-glow)의 아래 끝보다 46 위에서 시작해, 같은 시간과 곡선으로 함께 올라온다. */
+.vt-underlight {
+  --lit: calc(71 * var(--u)); /* 가장 밝은 구간의 끝 */
+  position: absolute;
+  top: calc(100% - 46 * var(--u));
+  bottom: 0;
+  left: calc(-51 * var(--u));
+  width: calc(544 * var(--u));
+  z-index: -2;
+  background:
+    /* 세로 반지름이 중심까지의 거리보다 작아야 위 끝에서 잘리지 않는다. */
+    radial-gradient(calc(70 * var(--u)) 46% at calc(491 * var(--u)) 52%, rgb(94 244 255 / 22%), transparent),
+    linear-gradient(
+      transparent,
+      rgb(149 186 67 / 55%) calc(20 * var(--u)),
+      /* 바탕의 아래 끝(46)보다 위에서 다 차올라 그 경계를 덮는다. */
+      rgb(149 186 67) calc(40 * var(--u)),
+      rgb(149 186 67) var(--lit),
+      /* 피그마처럼 색까지 함께 어두워지며 사라진다. */
+      rgb(112 140 50 / 75%) calc(var(--lit) + (100% - var(--lit)) * 0.25),
+      rgb(75 93 34 / 50%) calc(var(--lit) + (100% - var(--lit)) * 0.5),
+      rgb(37 47 17 / 25%) calc(var(--lit) + (100% - var(--lit)) * 0.75),
+      transparent
+    );
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    top 220ms ease-out,
+    opacity 220ms ease-out;
+}
+
+html[data-keyboard] .vt-underlight {
+  top: calc(100% - var(--keyboard) + 49 * var(--u));
+  opacity: 1;
+  transition:
+    top 520ms var(--kb-ease) 130ms,
+    opacity 520ms var(--kb-ease) 130ms;
 }
 
 .vt-bg {

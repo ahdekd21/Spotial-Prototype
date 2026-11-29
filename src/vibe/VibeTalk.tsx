@@ -308,6 +308,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         breatheKey={introRun}
         breathePace={INTRO.pace}
       />
+      {/* 키보드 뒤의 빛(VibeTalk.css). 평소에는 보이지 않는다. */}
+      <div className="vt-underlight" aria-hidden="true" />
       <div className="vt-blur" />
       {status === 'spotializing' && <Floor shown={settled} />}
 

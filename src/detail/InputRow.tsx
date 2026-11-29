@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { SwapText } from '../vibe/Rise';
+import { SendMark } from '../vibe/SendMark';
 import markIcon from '../vibe/assets/spot-mark.svg';
 import { fieldHeight, fieldPath, LINES, scrollThumb } from './inputShape';
 import { themeVars } from './theme';
@@ -152,12 +153,7 @@ export function InputRow({ placeholder, wide, morphMs, theme, hidden = false, on
           onClick={ready ? send : onOpenVibe}
         >
           <img src={markIcon} alt="" />
-          {/* 라임 원이 로고의 고리에서 차오르고, 화살표가 아래에서 올라온다. */}
-          <span className="sf-send" aria-hidden="true">
-            <svg viewBox="0 0 46 46">
-              <path d="M23 31.5V15M15.8 21.8 23 14.6l7.2 7.2" />
-            </svg>
-          </span>
+          <SendMark />
         </button>
       </form>
     </div>

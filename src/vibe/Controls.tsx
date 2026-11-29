@@ -4,6 +4,7 @@ import { KEYBOARD_EVENT, KEYBOARD_MOTION, KEYBOARD_SIDE } from '../keyboard';
 import markIcon from './assets/spot-mark.svg';
 import { choreograph, REST, type Frame } from './choreography';
 import { controlsPath, extraWidth, widened, type Shape } from './goo';
+import { SendMark } from './SendMark';
 
 const widenEase = cubicBezier(...KEYBOARD_MOTION.ease); // 줄이 키보드를 따라 올라가는 것과 같은 곡선
 
@@ -138,6 +139,8 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
   }, [layout]);
 
   const expanded = layout !== 'solo';
+  // 쓴 글이 있으면 마이크 버튼이 보내기 버튼이 된다. 지우거나 듣는 동안에는 마이크다.
+  const ready = expanded && !hidden && Boolean(draft.trim());
 
   return (
     <div ref={row} className="vt-controls" data-layout={layout} data-hidden={hidden || undefined} data-listening={listening || undefined}>
@@ -183,9 +186,13 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
         ref={mic}
         type="button"
         className="vt-mic"
-        aria-label={listening ? 'Stop listening' : 'Start voice input'}
+        aria-label={ready ? 'Send' : listening ? 'Stop listening' : 'Start voice input'}
+        data-send={ready || undefined}
         disabled={hidden}
-        onClick={onMic}
+        // 보낼 때에는 누르는 순간 입력창이 초점을 잃지 않게 한다. 잃으면 키보드가 내려가며 버튼이 손끝에서 벗어난다.
+        onPointerDown={(event) => ready && event.preventDefault()}
+        onMouseDown={(event) => ready && event.preventDefault()}
+        onClick={ready ? onSubmit : onMic}
       >
         {listening ? (
           // 로고 모양은 고정하고, 그 안의 각도 그라디언트만 돈다.
@@ -193,7 +200,10 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
             <span />
           </span>
         ) : (
-          <img className="vt-mic-idle" src={markIcon} alt="" />
+          <>
+            <img className="vt-mic-idle" src={markIcon} alt="" />
+            <SendMark />
+          </>
         )}
       </button>
     </div>

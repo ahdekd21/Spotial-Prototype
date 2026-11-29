@@ -803,10 +803,10 @@
   visibility: visible;
 }
 
-/* 입력창의 스크롤 표시(136:1540) */
+/* 입력창의 스크롤 표시(136:1540). 글이 꺾이는 끝(오른쪽 14)과 입력창의 테두리 사이 가운데에 둔다. */
 .sf-thumb {
   position: absolute;
-  left: calc(100% - 4 * var(--u));
+  left: calc(100% - 8 * var(--u));
   width: calc(2 * var(--u));
   border-radius: calc(1 * var(--u));
   background: rgb(255 255 255 / 40%);
@@ -930,54 +930,6 @@ html[data-keyboard] .sf-glow::after {
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 160ms ease-out;
-}
-
-.sf-input button[data-send] img {
-  opacity: 0;
-}
-
-/* 보내기: 로고의 고리 크기(지름 20)에서 버튼 가득 차오른다. */
-.sf-send {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--sf-lime);
-  opacity: 0;
-  scale: 0.44;
-  pointer-events: none;
-  transition:
-    scale 260ms cubic-bezier(0.22, 0.8, 0.24, 1),
-    opacity 160ms ease-out;
-}
-
-.sf-send svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--sf-chip);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  /* 타이포 모션처럼 아래에서 올라오며 선명해진다. */
-  translate: 0 calc(14 * var(--u));
-  filter: blur(4px);
-  transition:
-    translate 300ms cubic-bezier(0.16, 0.84, 0.3, 1),
-    filter 300ms cubic-bezier(0.16, 0.84, 0.3, 1);
-}
-
-.sf-input button[data-send] .sf-send {
-  opacity: 1;
-  scale: 1;
-}
-
-.sf-input button[data-send] .sf-send svg {
-  translate: 0 0;
-  filter: blur(0);
-  transition-delay: 60ms;
 }
 
 /* 아래의 .sf-source보다 우선해야 한다. */
@@ -1591,13 +1543,14 @@ html[data-keyboard] .sf-talk {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(var(--floor) + var(--lift, 0px) + 200 * var(--u));
+  /* --extra: 글이 길어 위로 더 필요한 만큼(ScreenTalk.tsx) */
+  height: calc(var(--floor) + var(--lift, 0px) + 200 * var(--u) + var(--extra, 0px));
   background: linear-gradient(
     rgb(0 0 0 / 0%),
     rgb(0 0 0 / 55%) calc(45 * var(--u)),
     rgb(0 0 0 / 90%) calc(90 * var(--u)),
-    rgb(0 0 0 / 82%) calc(175 * var(--u)),
-    rgb(0 0 0 / 0%) calc(285 * var(--u))
+    rgb(0 0 0 / 82%) calc(175 * var(--u) + var(--extra, 0px)),
+    rgb(0 0 0 / 0%) calc(285 * var(--u) + var(--extra, 0px))
   );
 }
 
@@ -1645,16 +1598,38 @@ html[data-keyboard] .sf-talk {
   margin: 0;
 }
 
-/* 내 말: 오른쪽, 작고 옅게, 로고 없이. 입력창 자리에서 올라와 앉는다. */
+/* 띄어쓰기 없이 긴 글도 폭 안에서 꺾는다. 짧은 단어는 그대로 한 덩어리다. */
+.sf-talk .vt-nowrap,
+.sf-talk .vt-rise,
+.sf-talk .vt-lift {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 내 말: 오른쪽, 작고 옅게, 로고 없이. 입력창 자리에서 올라와 앉는다.
+   길면 아래를 맞춰 위로 쌓이고, 다섯 줄을 넘는 윗부분은 옅어지며 사라진다. */
 .sf-talk-mine {
   align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   max-width: calc(300 * var(--u));
-  padding-right: calc(24 * var(--u));
+  /* 올라오는 글자가 잘리지 않게 위아래에 한 글자만큼 여유를 두고, 자리는 그대로 둔다. */
+  max-height: 6.75em; /* 다섯 줄 */
+  margin: -1em 0 !important;
+  padding: 1em calc(24 * var(--u)) 1em 0;
   color: rgb(255 255 255 / 62%);
   font-size: calc(15 * var(--u));
   line-height: 1.35;
   text-align: right;
+  -webkit-mask-image: linear-gradient(to top, #000 6em, transparent 7.75em);
+  mask-image: linear-gradient(to top, #000 6em, transparent 7.75em);
   animation: sf-talk-send 520ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+.sf-talk-mine > span {
+  flex: none;
 }
 
 @keyframes sf-talk-send {

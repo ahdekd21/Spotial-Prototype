@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { RiseWords } from '../vibe/Rise';
 import spotIcon from '../vibe/assets/spot-label.svg';
 import { riseSentence, swapOutMs, swapSentence } from '../vibe/typeMotion';
@@ -7,6 +7,9 @@ import { REPLY_AT_MS, replyStep } from './talkTiming';
 import './SpotlightFull.css';
 
 export type Exchange = { key: number; query: string; reply: string };
+
+// 그늘이 그대로 덮을 수 있는 두 줄의 높이(440폭 단위). 이보다 높아진 만큼 그늘도 올라간다.
+const COVERED = 87;
 
 type Props = {
   exchange?: Exchange; // 없으면 걷힌다.
@@ -37,10 +40,27 @@ export function ScreenTalk({ exchange, lines, source = false }: Props) {
   }, [shown.before]);
 
   const { now, before } = shown;
+
+  const root = useRef<HTMLDivElement>(null);
+  const said = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = said.current;
+    if (!element) return;
+    const measure = () => {
+      const unit = element.clientWidth / 440;
+      root.current?.style.setProperty('--extra', `${Math.max(0, element.offsetHeight - COVERED * unit)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [now?.key]);
+
   if (!now) return null;
 
   return (
     <div
+      ref={root}
       className="sf-talk"
       data-open={open || undefined}
       data-source={source || undefined}
@@ -55,16 +75,20 @@ export function ScreenTalk({ exchange, lines, source = false }: Props) {
       {before && (
         <div key={`out-${before.key}`} className="sf-talk-lines" aria-hidden="true">
           <p className="sf-talk-mine">
-            <RiseWords words={swapSentence(before.query)} motion="vt-lift" />
+            <span>
+              <RiseWords words={swapSentence(before.query)} motion="vt-lift" />
+            </span>
           </p>
           <p className="sf-talk-spot">
             <RiseWords words={swapSentence(before.reply)} motion="vt-lift" />
           </p>
         </div>
       )}
-      <div key={now.key} className="sf-talk-lines" role="status">
+      <div ref={said} key={now.key} className="sf-talk-lines" role="status">
         <p className="sf-talk-mine">
-          <RiseWords words={swapSentence(now.query)} />
+          <span>
+            <RiseWords words={swapSentence(now.query)} />
+          </span>
         </p>
         <p className="sf-talk-spot">
           <img src={spotIcon} alt="" style={{ animationDelay: `${REPLY_AT_MS}ms` }} />

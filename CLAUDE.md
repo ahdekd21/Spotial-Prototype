@@ -69,7 +69,7 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 ## 핀치 (`src/detail/pinch.ts`)
 - 벌리면 한 단계 들어가고(Full의 타일 → Source View → 원본 소스), 오므리면 한 단계 돌아온다. 한 번의 동작으로 두 단계를 가지 않는다.
 - 손가락을 따라 움직이지 않고, 정한 만큼 넘으면 정해진 전환을 재생한다. Full → Source View는 눌렀을 때와 같은 모션이다.
-- Source View → Full은 핸들이 모서리를 따라 돌아오고, 가운데 카드가 눌렀던 타일로 모핑한다(`sourceMorph.ts`). 그 타일의 칩과 글은 약하게 올라오며 선명해지고(`typeMotion.ts`의 `SOFT_RISE`), 나머지 타일은 중간 깊이에서 무작위로 떠오른다(`vibeTransition.ts`의 `SURFACE`). 완전한 어둠이나 투명에서 켜면 시선이 흩어지고, 거의 보이는 채면 밋밋하다.
+- Source View → Full은 핸들이 모서리를 따라 돌아오고, 가운데 카드가 눌렀던 타일로 모핑한다(`sourceMorph.ts`). 타일의 바탕·그림·그늘은 고정 크기로 두지 않는다. 비율이나 가장자리 기준으로 두어(그라디언트 조각은 `--grow-x`, `--grow-y`) 커진 카드도 끝까지 덮는다. 그 타일의 칩과 글은 약하게 올라오며 선명해지고(`typeMotion.ts`의 `SOFT_RISE`), 나머지 타일은 중간 깊이에서 무작위로 떠오른다(`vibeTransition.ts`의 `SURFACE`). 완전한 어둠이나 투명에서 켜면 시선이 흩어지고, 거의 보이는 채면 밋밋하다.
 - 원본 소스는 저장했던 앱 화면이다. 캡처가 데이터에 없으면 회색 자리표시("App screen not available")만 보인다.
 - Full에서 오므리면 써머리 카드로 가는 것은 아직 만들지 않았다(성원 담당).
 - 브라우저의 화면 확대는 막는다. PC에서는 트랙패드 핀치(ctrl+휠)로 확인한다.

@@ -79,6 +79,9 @@ export function morphCardToTile(card: HTMLElement, cell: HTMLElement) {
       });
       clipped.style.clipPath = path;
     });
+    // 타일의 바탕 그라디언트(잘라 낸 조각)가 커진 상자를 따라 늘어나게 한다.
+    cell.style.setProperty('--grow-x', String(now.width / to.width));
+    cell.style.setProperty('--grow-y', String(now.height / to.height));
   };
 
   let frame = 0;

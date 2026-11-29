@@ -192,8 +192,9 @@
   background-color: var(--sf-background);
   background-image: var(--sf-field-image);
   background-repeat: no-repeat;
-  background-size: calc(412 * var(--u)) calc(1100 * var(--u)); /* field.ts의 CANVAS */
-  background-position: var(--x) var(--y);
+  /* --grow-x, --grow-y: 타일이 모핑으로 커진 배율(sourceMorph.ts). 잘라 낸 조각이 상자를 따라 늘어난다. */
+  background-size: calc(412 * var(--u) * var(--grow-x, 1)) calc(1100 * var(--u) * var(--grow-y, 1)); /* field.ts의 CANVAS */
+  background-position: calc(var(--x) * var(--grow-x, 1)) calc(var(--y) * var(--grow-y, 1));
 }
 
 /* 지도 그림은 그라디언트 위에 옅게 얹는다. */
@@ -402,12 +403,13 @@
   background: linear-gradient(var(--sf-media-top), var(--sf-media-bottom));
 }
 
+/* 영상 카드의 그림과 그늘은 카드(200×252)에 대한 비율로 둔다. 모핑으로 카드가 커져도 함께 늘어나 경계가 생기지 않는다. */
 .sf-video-image {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  height: calc(219 * var(--u));
+  height: calc(100% * 219 / 252);
 }
 
 /* 63%까지 선명, 93%에서 흐림 48(표준편차 24). 흐린 사본은 자르지 않아 아래 가장자리가 바탕에 풀린다. */
@@ -427,14 +429,11 @@
 .sf-video-shade {
   position: absolute;
   left: calc(-0.2 * var(--u));
-  top: calc(111 * var(--u));
-  width: calc(200 * var(--u));
-  height: calc(141 * var(--u)); /* 카드 바닥까지 */
-  background: radial-gradient(
-    calc(270 * var(--u)) calc(108 * var(--u)) at calc(97 * var(--u)) calc(8.6 * var(--u)),
-    var(--sf-media-tint),
-    var(--sf-media-top)
-  );
+  right: calc(0.2 * var(--u));
+  top: calc(100% * 111 / 252);
+  bottom: 0;
+  /* 200×141에서 너비 270·높이 108의 타원, 중심 (97, 8.6) */
+  background: radial-gradient(135% 76.6% at 48.5% 6.1%, var(--sf-media-tint), var(--sf-media-top));
   /* 위는 크게 풀고, 아래도 바닥까지 길게 풀어 띠의 경계 없이 카드의 바탕색이 비치게 한다. */
   -webkit-mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
   mask-image: linear-gradient(transparent, #000 36%, #000 56%, rgb(0 0 0 / 55%) 78%, transparent);
@@ -537,12 +536,13 @@
     var(--sf-background);
 }
 
+/* 타일(200×282) 안의 188×269. 가장자리에서 잰 자리로 두어 모핑 중에도 타일을 채운다. */
 .sf-image-card {
   position: absolute;
   left: calc(6 * var(--u));
   top: calc(7 * var(--u));
-  width: calc(188 * var(--u));
-  height: calc(269 * var(--u));
+  right: calc(6 * var(--u));
+  bottom: calc(6 * var(--u));
 }
 
 /* 54% 지점부터 바닥까지 흐림 0 → 100 */

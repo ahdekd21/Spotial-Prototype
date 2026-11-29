@@ -113,6 +113,8 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }:
   return (
     <div className="vt-glow" aria-hidden="true">
       <img className="vt-bg" src={bg} alt="" />
+      {/* 홈 화면 앱에서 iOS가 위에 덮는 어두운 층을 상쇄한다(VibeTalk.css). */}
+      <img className="vt-bg vt-bg-lift" src={bg} alt="" />
       {EDGES.map((edge, i) => (
         <img
           key={edge.name}

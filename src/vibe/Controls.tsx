@@ -3,18 +3,18 @@ import { cubicBezier } from '../detail/ease';
 import { KEYBOARD_EVENT, KEYBOARD_MOTION, KEYBOARD_SIDE } from '../keyboard';
 import markIcon from './assets/spot-mark.svg';
 import { choreograph, REST, type Frame } from './choreography';
-import { controlsPath, extraWidth, widened, type Shape } from './goo';
+import { controlsPath, extraWidth, ROW, widened, type Shape } from './goo';
 import { SendMark } from './SendMark';
 
 const widenEase = cubicBezier(...KEYBOARD_MOTION.ease); // 줄이 키보드를 따라 올라가는 것과 같은 곡선
 
 export type ControlsLayout = 'solo' | 'split' | 'triple';
 
-// 피그마 "선택지" 행(폭 359, 높이 46) 안의 좌표. L·R은 입력창의 양 끝, P·M은 일시정지와 마이크의 중심.
+// 피그마 "선택지" 행(폭 370, 높이 46) 안의 좌표. L·R은 입력창의 양 끝, P·M은 일시정지와 마이크의 중심.
 const LAYOUTS: Record<ControlsLayout, Shape> = {
-  solo: { L: 156.5, R: 202.5, P: 179.5, M: 179.5 },
-  split: { L: 0, R: 305, P: 282, M: 336 },
-  triple: { L: 0, R: 251, P: 282, M: 336 },
+  solo: { L: 162, R: 208, P: 185, M: 185 },
+  split: { L: 0, R: 316, P: 293, M: 347 },
+  triple: { L: 0, R: 262, P: 293, M: 347 },
 };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -54,8 +54,8 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
     const { L, R, P, M } = now;
     const filter = blur > 0.05 ? `blur(${blur}px)` : '';
     const unit = (value: number) => `calc(${value} * var(--u))`;
-    if (row.current) row.current.style.width = unit(359 + extra);
-    fill.current?.ownerSVGElement?.setAttribute('viewBox', `0 0 ${359 + extra} 46`);
+    if (row.current) row.current.style.width = unit(ROW + extra);
+    fill.current?.ownerSVGElement?.setAttribute('viewBox', `0 0 ${ROW + extra} 46`);
     fill.current?.setAttribute('d', controlsPath(now, snap, link));
     // 배경만 세로로 가늘어지거나 부푼다(중심 y=23).
     fill.current?.setAttribute('transform', `translate(0 ${23 * (1 - height)}) scale(1 ${height})`);
@@ -144,7 +144,7 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
 
   return (
     <div ref={row} className="vt-controls" data-layout={layout} data-hidden={hidden || undefined} data-listening={listening || undefined}>
-      <svg className="vt-controls-shape" viewBox="0 0 359 46" aria-hidden="true">
+      <svg className="vt-controls-shape" viewBox={`0 0 ${ROW} 46`} aria-hidden="true">
         <linearGradient ref={gradient} id="vt-controls-fill" gradientUnits="userSpaceOnUse">
           <stop ref={inputStop} offset="0" stopColor="#fff" />
           <stop offset="1" stopColor="#fff" stopOpacity="0.3" />

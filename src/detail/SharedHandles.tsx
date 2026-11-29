@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cubicBezier } from './ease';
-import { dropPose, easeOut, HANDLE_MS, handlePose } from './handles';
+import { dropPose, easeOut, HANDLE_MS, handlePose, topHandleDrop } from './handles';
 import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
 import { themeVars } from './theme';
 
@@ -51,6 +51,10 @@ export function Handles({ mode, theme, onBack }: Props) {
     svg.current?.setAttribute('viewBox', `0 0 440 ${height}`);
     top.current?.setAttribute('d', drop > 0 ? dropPose(drop).path : pose.topPath);
     top.current?.setAttribute('stroke-width', String(drop > 0 ? dropPose(drop).width : pose.width));
+    // 화면을 시계 뒤까지 쓰는 홈 화면 앱에서는, 상태 막대의 흐림이 위 핸들을 덮지 않게 그 아래로 내린다.
+    const inset = parseFloat(getComputedStyle(element).paddingTop) / (element.clientWidth / 440);
+    const lower = topHandleDrop(inset) * (1 - toSource.current) * (1 - drop);
+    top.current?.setAttribute('transform', `translate(0 ${lower})`);
     bottom.current?.setAttribute('d', pose.bottomPath);
     bottom.current?.setAttribute('stroke-width', String(pose.width));
     // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.

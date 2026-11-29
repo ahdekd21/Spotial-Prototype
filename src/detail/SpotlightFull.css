@@ -171,10 +171,6 @@
   }
 }
 
-.sf-cell > svg {
-  position: absolute;
-}
-
 .sf-clip,
 .sf-widget {
   position: absolute;
@@ -792,9 +788,13 @@
   width: calc(440 * var(--u));
   translate: -50% 0;
   pointer-events: none;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); /* SharedHandles.tsx가 읽는 값 */
 }
 
 .sf-handles svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   fill: none;

@@ -8,6 +8,11 @@ import '@fontsource/familjen-grotesk/700.css';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './global.css';
 
+// iOS의 홈 화면 앱. display-mode 미디어 쿼리는 iOS에서 믿기 어려워 이 값을 본다.
+if ((navigator as Navigator & { standalone?: boolean }).standalone) {
+  document.documentElement.classList.add('standalone');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

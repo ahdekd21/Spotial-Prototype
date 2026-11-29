@@ -13,13 +13,20 @@
 
 /* PC에서 미리 볼 때는 환경 값이 0이라, 아이폰 17 Pro의 위쪽 노치 자리 62를 직접 비운다.
    아이폰(-webkit-touch-callout이 있는 브라우저)은 기기가 알려 주는 값만 쓴다.
-   Safari도, 검정 상태 막대를 쓰는 홈 화면 앱도 화면이 노치 아래에서 시작해 값이 0이다. */
+   Safari는 화면이 노치 아래에서 시작해 0이고, 홈 화면 앱은 시계 뒤까지 쓰므로 노치 높이가 온다. */
 @supports not (-webkit-touch-callout: none) {
   @media (pointer: fine), (min-height: 800px) {
     :root {
       --safe-top: max(env(safe-area-inset-top, 0px), 62px);
     }
   }
+}
+
+/* iOS 26의 홈 화면 앱(WebKit 301108): 문서가 화면보다 짧으면 화면 높이가 상태 막대만큼 짧게 잡혀 아래가 잘린다.
+   문서를 화면 높이까지 늘리면 아래 끝까지 그려진다. standalone 클래스는 main.tsx가 붙인다. */
+html.standalone {
+  min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  overscroll-behavior: none;
 }
 
 *,

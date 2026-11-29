@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPose, easeOut, handlePose } from './handles';
+import { dropPose, easeOut, handlePose, topHandleDrop } from './handles';
 
 const ends = (points: number[][]) => [points[0], points.at(-1)!].map((p) => p.map((v) => Math.round(v)));
 
@@ -53,5 +53,13 @@ describe('dropPose (위 핸들 → 상세 화면의 손잡이)', () => {
     expect(Math.max(...middle.map(([x]) => x))).toBeLessThan(427);
     const lowest = [0, 0.2, 0.4, 0.6, 0.8, 1].map((p) => Math.max(...dropPose(p).points.map(([, y]) => y)));
     expect(lowest).toEqual([...lowest].sort((a, b) => a - b));
+  });
+});
+
+describe('홈 화면 앱의 위 핸들', () => {
+  it('노치가 없으면 그대로이고, 있으면 그 아래로 내려온다', () => {
+    expect(topHandleDrop(0)).toBe(0);
+    const inset = 60;
+    expect(15 + topHandleDrop(inset)).toBeGreaterThan(inset);
   });
 });

@@ -26,7 +26,8 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 ## 디자인
 - 기준 화면 402×874pt, 세이프 에어리어 위 62 / 아래 34.
 - 폭이 다른 아이폰(430, 440)에서도 화면을 가득 채운다. 폭 상한은 `--app-max`를 쓰고, 402px을 직접 적지 않는다.
-- 홈 화면 앱의 상태 막대는 불투명 검정(`black`)이다. `black-translucent`는 iOS 26에서 아래가 잘리고 위가 흐려지므로 쓰지 않는다.
+- 홈 화면 앱은 시계 뒤까지 화면을 쓴다(`black-translucent`). iOS 26의 아래 잘림은 `global.css`의 `html.standalone` 규칙으로 막고, 상태 막대의 흐림이 덮는 위 영역에는 핸들과 버튼을 두지 않는다.
+- 타일의 둥근 모서리는 CSS `clip-path: path()`로 자른다(`SmoothBox.tsx`). SVG `url()` 자르기는 아이폰에서 타일이 사라진다.
 - 아이폰 Safari는 큰 SVG 필터·마스크를 제대로 그리지 못한다. 흐림이 있는 그림은 PNG나 캔버스로, 로고는 필터 없는 벡터로 쓴다.
 - 머리글과 누르는 버튼은 위 세이프 에어리어(노치 자리) 아래에 둔다. `global.css`의 `--safe-top`을 쓰며, PC 브라우저에서도 62를 비운다. 배경과 상단 이미지는 위 끝까지 채운다.
 - 인풋필드: 텍스트 필드 297×42, R21, 흰색 70% 글래스 + 오른쪽 Spotial 로고 버튼 42. 플레이스홀더 "Ask Spotial anything..." Familjen Grotesk Medium 13.5, #3A3C40.

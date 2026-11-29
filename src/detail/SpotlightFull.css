@@ -1,7 +1,8 @@
 /* 좌표와 크기는 440폭 피그마 단위(--u). 색은 theme.ts의 변수만 쓴다. */
 .sf {
   --u: calc(min(100vw, var(--app-max)) / 440);
-  position: fixed;
+  /* fixed로 두지 않는다. iOS 26은 불투명한 fixed 층을 키보드 윗선에서 잘라, 키보드 뒤가 검게 끊긴다. */
+  position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
@@ -960,7 +961,8 @@ html[data-keyboard] .sf-glow::after {
 
 /* 바이브토크는 모양을 바꾸지 않고 위에 올리기만 한다. */
 .sf-vibe {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 10;
 }
 

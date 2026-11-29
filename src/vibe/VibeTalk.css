@@ -1,7 +1,7 @@
 /* 피그마 "Vibe Talk"(26:48, 26:75). 440pt 폭 기준 수치를 --u로 환산한다(402pt에서 0.9136). */
 .vt {
   --u: calc(min(100vw, var(--app-max)) / 440);
-  position: fixed;
+  position: absolute; /* fixed면 iOS 26이 키보드 윗선에서 자른다(SpotlightFull.css의 .sf) */
   inset: 0;
   max-width: var(--app-max);
   translate: 0 var(--pan, 0px); /* 키보드가 밀어 올린 만큼 되돌린다(keyboard.ts) */

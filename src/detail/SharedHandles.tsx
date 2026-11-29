@@ -7,7 +7,7 @@ import { themeVars } from './theme';
 // full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
 export type HandlesMode = 'full' | 'source' | 'images' | 'hidden';
 
-// typing: 하단 입력창에 입력하는 동안. 화면의 핸들은 비키고 입력창의 핸들이 나타난다.
+// typing: 하단 입력창에 입력하는 동안. 화면의 핸들은 사라지고 입력창의 핸들이 나타난다.
 type Props = { mode: HandlesMode; theme: string; typing?: boolean; onBack: () => void };
 
 const FOLLOW_MS = 700; // 입력창이 키보드를 따라 움직이는 동안 핸들도 따라 그린다.
@@ -77,7 +77,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
       path?.setAttribute('opacity', String(opacity));
       path?.removeAttribute('stroke');
     };
-    // 앞쪽이 옅어지는 꼬리. 뒤끝에서 앞끝으로 진하기를 건다.
+    // 뒤쪽이 옅은 꼬리. 뒤끝에서 앞끝으로 진하기를 건다.
     const trail = (path: SVGPathElement | null, fade: SVGLinearGradientElement | null, stroke: Stroke) => {
       paint(path, linePath(stroke.points), stroke.width, stroke.opacity);
       const [tail, head] = [stroke.points[0], stroke.points.at(-1)!];
@@ -85,17 +85,17 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
       fade?.setAttribute('y1', String(tail[1]));
       fade?.setAttribute('x2', String(head[0]));
       fade?.setAttribute('y2', String(head[1]));
-      fade?.lastElementChild?.setAttribute('stop-opacity', String(stroke.head));
+      fade?.firstElementChild?.setAttribute('stop-opacity', String(stroke.tail));
       path?.setAttribute('stroke', `url(#${fade?.id})`);
     };
     if (row) {
-      // 화면의 핸들과 입력창의 핸들은 따로 움직인다.
-      const upper = inputPose(pose.top, 'top', row, height, typed, pose.width);
-      const lower = inputPose(pose.bottom, 'bottom', row, height, typed, pose.width);
-      trail(top.current, fades.current[0], upper.screen);
-      trail(bottom.current, fades.current[1], lower.screen);
-      trail(inputTop.current, fades.current[2], upper.input);
-      trail(inputBottom.current, fades.current[3], lower.input);
+      // 화면의 핸들은 제자리에서 옅어지고, 입력창의 핸들이 따로 나타난다.
+      const upper = inputPose('top', row, typed);
+      const lower = inputPose('bottom', row, typed);
+      paint(top.current, pose.topPath, pose.width, upper.screen);
+      paint(bottom.current, pose.bottomPath, pose.width, lower.screen);
+      trail(inputTop.current, fades.current[0], upper.input);
+      trail(inputBottom.current, fades.current[1], lower.input);
     } else {
       paint(top.current, drop > 0 ? dropPose(drop).path : pose.topPath, drop > 0 ? dropPose(drop).width : pose.width);
       // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
@@ -148,7 +148,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
   return (
     <div ref={box} className="sf-handles" data-hidden={mode === 'hidden' || undefined} style={themeVars(theme)}>
       <svg ref={svg} preserveAspectRatio="none" aria-hidden="true">
-        {['screen-top', 'screen-bottom', 'input-top', 'input-bottom'].map((name, i) => (
+        {['input-top', 'input-bottom'].map((name, i) => (
           <linearGradient
             key={name}
             ref={(element) => {
@@ -158,7 +158,7 @@ export function Handles({ mode, theme, typing = false, onBack }: Props) {
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0" />
-            <stop offset="0.4" />
+            <stop offset="0.6" />
             <stop offset="1" />
           </linearGradient>
         ))}

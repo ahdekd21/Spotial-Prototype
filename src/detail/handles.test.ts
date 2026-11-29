@@ -56,11 +56,10 @@ describe('dropPose (위 핸들 → 상세 화면의 손잡이)', () => {
   });
 });
 
-describe('입력창 모션(피그마 135:1301~1210)', () => {
-  // 135:1210의 입력창: x35, 버튼 360~406, 가운데 y902.5
+describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
+  // 135:1016의 입력창: x38, 버튼 363~409, 가운데 y898. 135:1102의 입력창: x35, 버튼 360~406, 가운데 y902.5
+  const line = { fieldLeft: 38, buttonX: 386, centerY: 898 };
   const row = { fieldLeft: 35, buttonX: 383, centerY: 902.5 };
-  const rest = handlePose(0, 956);
-  const at = (side: 'top' | 'bottom', t: number) => inputPose(rest[side], side, row, 956, t, 8);
   const box = (points: number[][]) => {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
@@ -68,53 +67,50 @@ describe('입력창 모션(피그마 135:1301~1210)', () => {
   };
   const near = (points: number[][], expected: number[], within: number) =>
     box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(within));
+  const head = (side: 'top' | 'bottom', t: number) => inputPose(side, row, t).input.points.at(-1)!;
+  const steps = Array.from({ length: 41 }, (_, i) => i / 40);
 
   it('2초 동안 움직인다', () => {
     expect(INPUT_MOTION.ms).toBe(2000);
   });
 
-  it('처음에는 화면의 핸들만 모서리에 있다', () => {
-    near(at('top', 0).screen.points, [364, 15, 425.8, 76.8], 0.5);
-    near(at('bottom', 0).screen.points, [14, 881, 75.8, 943], 0.5);
-    expect(at('top', 0).screen).toMatchObject({ width: 8, head: 1, opacity: 1 });
-    expect(at('top', 0).input.opacity).toBe(0);
+  it('화면의 핸들은 앞부분에서 옅어져 사라진다', () => {
+    expect(inputPose('top', row, 0).screen).toBe(1);
+    expect(inputPose('top', row, 0.2).screen).toBe(0);
+    expect(inputPose('bottom', row, 1).screen).toBe(0);
   });
 
-  it('화면의 핸들은 가장자리를 타는 선이 되며 사라진다', () => {
-    near(at('top', 0.4).screen.points, [426, 116, 426, 235], 0.5);
-    near(at('bottom', 0.4).screen.points, [14, 707, 14, 780], 0.5);
-    expect(at('top', 0.3).screen.head).toBe(0);
-    expect(at('top', 0.45).screen.opacity).toBe(0);
+  it('입력창의 핸들은 입력창 위와 아래의 선에서 보이지 않게 시작한다', () => {
+    near(inputPose('top', line, 0).input.points, [290, 867.5, 363, 867.5], 1);
+    near(inputPose('bottom', line, 0).input.points, [87, 928.5, 160, 928.5], 1);
+    expect(inputPose('top', line, 0).input.opacity).toBe(0);
   });
 
-  it('화면의 핸들은 입력창으로 가지 않는다', () => {
-    for (let t = 0; t <= 1; t += 0.05) {
-      expect(box(at('top', t).screen.points)[3]).toBeLessThan(240);
-    }
+  it('앞서가는 끝이 진하고 뒤가 옅다. 위의 선은 오른쪽이, 아래의 선은 왼쪽이 앞이다', () => {
+    const upper = inputPose('top', line, 0.1).input;
+    const lower = inputPose('bottom', line, 0.1).input;
+    expect(upper.points.at(-1)![0]).toBeGreaterThan(upper.points[0][0]);
+    expect(lower.points.at(-1)![0]).toBeLessThan(lower.points[0][0]);
+    expect(upper.tail).toBeLessThan(0.1);
   });
 
-  it('입력창의 핸들은 따로 나타나, 위는 버튼의 오른쪽 위·아래는 입력창의 왼쪽 아래에서 시작한다', () => {
-    near(at('top', 0.5).input.points, [378, 871.5, 411.5, 890.5], 2);
-    near(at('bottom', 0.5).input.points, [30, 914.5, 60, 933.5], 2);
-    expect(at('top', 0.5).input.opacity).toBeGreaterThan(0);
+  it('위는 버튼 쪽(오른쪽)으로, 아래는 입력창의 왼쪽 끝으로만 간다', () => {
+    steps.slice(1).forEach((t, i) => {
+      expect(head('top', t)[0]).toBeGreaterThanOrEqual(head('top', steps[i])[0] - 1e-6);
+      expect(head('bottom', t)[0]).toBeLessThanOrEqual(head('bottom', steps[i])[0] + 1e-6);
+    });
   });
 
-  it('끝에는 위가 입력창의 왼쪽 위, 아래가 버튼의 오른쪽 아래를 감싼다', () => {
-    near(at('top', 1).input.points, [29, 873.5, 49, 893], 2);
-    near(at('bottom', 1).input.points, [392.5, 912.5, 412, 931.5], 2);
-    expect(at('top', 1).input).toMatchObject({ width: INPUT_MOTION.width, head: 1, opacity: 1 });
-    expect(at('top', 1).screen.opacity).toBe(0);
+  it('끝에는 위가 버튼의 오른쪽 위, 아래가 입력창의 왼쪽 아래를 감싼다', () => {
+    near(inputPose('top', row, 1).input.points, [378, 871.5, 411.5, 890.5], 2);
+    near(inputPose('bottom', row, 1).input.points, [30, 914.5, 60, 933.5], 2);
+    expect(inputPose('top', row, 1).input).toMatchObject({ width: INPUT_MOTION.width, tail: 1, opacity: 1 });
   });
 
-  it('도는 동안 입력창 둘레를 벗어나지 않는다', () => {
-    for (let t = 0.5; t <= 1; t += 0.02) {
-      (['top', 'bottom'] as const).forEach((side) => {
-        const [left, upper, right, lower] = box(at(side, t).input.points);
-        expect(left).toBeGreaterThan(25);
-        expect(right).toBeLessThan(415);
-        expect(upper).toBeGreaterThan(870);
-        expect(lower).toBeLessThan(935);
-      });
-    }
+  it('반대편 모서리에서 출발하지 않는다', () => {
+    steps.forEach((t) => {
+      expect(box(inputPose('top', row, t).input.points)[0]).toBeGreaterThan(row.buttonX - 100);
+      expect(box(inputPose('bottom', row, t).input.points)[2]).toBeLessThan(row.fieldLeft + 125);
+    });
   });
 });

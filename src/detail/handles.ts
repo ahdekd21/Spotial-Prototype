@@ -115,8 +115,8 @@ export function dropPose(progress: number) {
 // --- 입력창 모션(피그마 "바이브톡" 페이지 135:1016 → 135:1102 → 135:1210) ---
 // 입력을 시작하면: 화면의 핸들은 제자리에서 옅어져 사라지고, 입력창의 핸들이 따로 나타난다.
 //   입력창의 핸들은 자리 가까이에서 선으로 나타나(1016) 휘어 감기며 자리 잡는다(1102).
-//   위: 입력창 위의 선 → 로고 버튼의 오른쪽 위. 아래: 입력창 아래의 선 → 입력창의 왼쪽 아래.
-//   글이 길어져 입력창이 버튼 위까지 감싸면, 위는 입력창의 왼쪽 위·아래는 버튼의 오른쪽 아래로 간다(1210).
+//   위: 입력창 위의 선 → 오른쪽 위. 아래: 입력창 아래의 선 → 왼쪽 아래.
+//   줄 수와 상관없이 같은 모서리다. 입력창이 위로 자라면 위의 핸들은 윗변을 따라 올라간다.
 // 입력을 끝내면: 입력창의 핸들은 그 자리에서 옅어지고, 화면의 핸들이 가장자리의 선에서 모서리로 감겨 돌아온다.
 // 선은 앞서가는 끝이 진하고 뒤가 옅다.
 
@@ -142,7 +142,8 @@ const SINGLE: Point[] = [
   [19.4695, 0], [14.6428, 1.5995], [10.5576, 4.516], [7.7508, 8.0422],
   [4.3827, 12.2738], [1.2625, 16.0244], [0, 30.9712],
 ];
-// place는 벡터를 자리의 기준점에서 잰 좌표로 옮긴다. 기준점은 위가 버튼의 가운데, 아래가 입력창 왼쪽 둥근 끝의 가운데.
+// place는 벡터를 자리의 기준점에서 잰 좌표로 옮긴다. 기준점은 모서리에서 두 변으로 23씩 들어온 곳이다.
+// 위는 입력창 줄의 오른쪽 위(한 줄에서는 버튼의 가운데), 아래는 왼쪽 아래(입력창 왼쪽 둥근 끝의 가운데).
 //   line: 처음의 선(135:1016). 곡선의 안쪽 끝에서 입력창을 따라 잰 앞 끝과 뒤 끝의 거리
 const SIDES = {
   top: { place: moved([0.084, -0.996, 26.861, 0.996, 0.084, -32.5]), line: [19, 92] },
@@ -181,8 +182,9 @@ export function inputPose(side: 'top' | 'bottom', row: Row, progress: number): {
   const { place, line } = SIDES[side];
   const field = row.fieldLeft + CAP;
   const [near, far] = side === 'top' ? [row.buttonX, field] : [field, row.buttonX];
+  const y = side === 'top' ? row.fieldTop + CAP : row.centerY;
   // 자리의 곡선에서 시작해, 입력창을 따라 반대쪽으로 곧게 뻗는다.
-  const curve = curveOf(SINGLE.map(place)).map(([x, y]): Point => [near + x, row.centerY + y]);
+  const curve = curveOf(SINGLE.map(place)).map(([dx, dy]): Point => [near + dx, y + dy]);
   const path: Point[] = [...curve, [far, curve[curve.length - 1][1]]];
   const bend = lengthOf(curve);
 
@@ -199,27 +201,6 @@ export function inputPose(side: 'top' | 'bottom', row: Row, progress: number): {
       opacity: within(TIME.appear, progress),
     },
   };
-}
-
-// 긴 입력창에서의 자리(136:1541의 벡터 136:1543). 위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다.
-// 두 핸들 모두 모양의 옆으로 5, 위아래로 5.5 밖에 놓인다.
-const GROWN: Point[] = [
-  [0, 18.0513], [1.1282, 13.5385], [3.7862, 9.1882], [6.7692, 6.2051],
-  [9.7523, 3.2221], [13.5385, 1.1282], [18.0513, 0],
-];
-const OUTSIDE = { x: 5, y: 5.5 };
-export const GROWN_MS = 300;
-
-// grown은 0(한 줄의 자리)에서 1(긴 입력창의 자리)까지. 옛 자리에서 옅어진 뒤 새 자리에서 나타난다.
-export function grownStroke(side: 'top' | 'bottom', row: Row, base: Stroke, grown: number): Stroke {
-  if (grown < 0.5) return { ...base, opacity: base.opacity * (1 - grown * 2) };
-  // 아래 핸들은 위 핸들을 뒤집어 버튼의 오른쪽 아래 끝에 놓는다.
-  const place =
-    side === 'top'
-      ? moved([1, 0, row.fieldLeft - OUTSIDE.x, 0, 1, row.fieldTop - OUTSIDE.y])
-      : moved([-1, 0, row.buttonX + CAP + OUTSIDE.x, 0, -1, row.centerY + CAP + OUTSIDE.y]);
-  const points = curveOf(GROWN.map(place));
-  return { points, width: base.width, tail: 1, opacity: base.opacity * (grown * 2 - 1) };
 }
 
 export const RETURN_MOTION = { ms: 600, width: 6 };

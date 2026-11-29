@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardState } from './keyboard';
+import { expectedKeyboard, keyboardState } from './keyboard';
 
 const phone = { layoutHeight: 932, visualHeight: 932, offsetTop: 0, scale: 1 };
 
@@ -17,3 +17,16 @@ describe('키보드', () => {
     expect(keyboardState({ ...phone, visualHeight: 520, scale: 1.8 })).toEqual({ covered: 0, pan: 0 });
   });
 });
+
+describe('키보드가 올라오기 전의 예상 높이', () => {
+  it('지난번에 본 높이를 쓴다', () => {
+    expect(expectedKeyboard(932, 390)).toBe(390);
+  });
+
+  it('본 적이 없거나 그럴듯하지 않으면 화면의 42%', () => {
+    expect(expectedKeyboard(932, 0)).toBe(391);
+    expect(expectedKeyboard(932, 90)).toBe(391);
+    expect(expectedKeyboard(932, 700)).toBe(391);
+  });
+});
+

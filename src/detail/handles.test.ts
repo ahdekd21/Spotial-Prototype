@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPose, easeOut, handlePose, INPUT_MOTION, inputPose, grownStroke, leavingOpacity, returnPose, RETURN_MOTION } from './handles';
+import { dropPose, easeOut, handlePose, INPUT_MOTION, inputPose, leavingOpacity, returnPose, RETURN_MOTION } from './handles';
 
 const ends = (points: number[][]) => [points[0], points.at(-1)!].map((p) => p.map((v) => Math.round(v)));
 
@@ -116,34 +116,26 @@ describe('입력창 모션(피그마 135:1016 → 135:1102)', () => {
   });
 });
 
-describe('긴 입력창의 핸들(피그마 136:1541)', () => {
-  // 입력창 x35 y800, 높이 105, 버튼 360~406 · 859~905
-  const row = { fieldLeft: 35, fieldTop: 800, buttonX: 383, centerY: 882 };
+describe('여러 줄 입력창의 핸들', () => {
+  // 다섯 줄: 입력창 y779.5, 높이 146, 버튼 가운데 y902.5
+  const row = { fieldLeft: 35, fieldTop: 779.5, buttonX: 383, centerY: 902.5 };
   const box = (points: number[][]) => {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   };
-  const base = (side: 'top' | 'bottom') => inputPose(side, row, 1).input;
   const near = (points: number[][], expected: number[]) =>
-    box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(0.5));
+    box(points).forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(0.2));
 
-  it('위는 입력창의 왼쪽 위, 아래는 버튼의 오른쪽 아래를 감싼다', () => {
-    near(grownStroke('top', row, base('top'), 1).points, [30, 794.5, 48.05, 812.55]);
-    near(grownStroke('bottom', row, base('bottom'), 1).points, [392.95, 892.45, 411, 910.5]);
+  it('한 줄과 같은 모서리다. 위는 오른쪽 위로 올라가고 아래는 왼쪽 아래에 그대로 있다', () => {
+    near(inputPose('top', row, 1).input.points, [379, 772.6, 411.5, 789.4]);
+    near(inputPose('bottom', row, 1).input.points, [31.5, 915.5, 64, 932.3]);
   });
 
-  it('두 핸들이 모양 밖으로 나온 거리가 서로 같다', () => {
-    const [left, upper] = box(grownStroke('top', row, base('top'), 1).points);
-    const [, , right, lower] = box(grownStroke('bottom', row, base('bottom'), 1).points);
-    expect(row.fieldLeft - left).toBeCloseTo(right - 406);
-    expect(row.fieldTop - upper).toBeCloseTo(lower - 905);
-  });
-
-  it('옛 자리에서 옅어진 뒤 새 자리에서 나타난다', () => {
-    expect(grownStroke('top', row, base('top'), 0)).toMatchObject({ opacity: 1 });
-    expect(grownStroke('top', row, base('top'), 0.5).opacity).toBe(0);
-    expect(grownStroke('top', row, base('top'), 1).opacity).toBe(1);
+  it('나타나는 선은 자란 입력창의 윗변 밖에서 시작한다', () => {
+    box(inputPose('top', row, 0).input.points).forEach((value, i) => {
+      if (i % 2) expect(value).toBeLessThan(row.fieldTop);
+    });
   });
 });
 

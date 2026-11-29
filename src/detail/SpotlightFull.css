@@ -856,8 +856,24 @@ html[data-keyboard] .sf-blur {
   height: calc(var(--keyboard) + 130 * var(--u));
 }
 
+/* 배경 흐림은 넓을수록 무겁다. 키보드 뒤까지는 마지막 한 겹만 잇고, 나머지는 입력창 둘레에만 둔다. */
+html[data-keyboard] .sf-blur i:not(:last-child) {
+  bottom: var(--keyboard);
+}
+
 html[data-keyboard] .sf-glow {
   bottom: calc(var(--keyboard) - 65 * var(--u));
+}
+
+/* 빛이 함께 올라가면 그 아래 끝이 키보드 뒤에서 선으로 보인다. 맨 아랫줄을 화면 아래까지 이어 붙인다. */
+html[data-keyboard] .sf-glow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 1px);
+  height: var(--keyboard);
+  background: var(--glow-tail) 0 0 / 100% 100%;
 }
 
 .sf-input button {

@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { KEYBOARD_EVENT } from '../keyboard';
 import { cubicBezier } from './ease';
 import {
   dropPose,
   easeOut,
-  GROWN_MS,
-  grownStroke,
   HANDLE_MS,
   handlePose,
   INPUT_MOTION,
@@ -17,7 +16,6 @@ import {
   type Stroke,
 } from './handles';
 import { HERO_BEZIER, HERO_CLOSE_MS, HERO_OPEN_MS } from './heroTransition';
-import { LINES } from './inputShape';
 import { themeVars } from './theme';
 
 // full: 기기 모서리, source: 카드 모서리, images: 위 핸들이 손잡이로, hidden: 없음
@@ -123,11 +121,11 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
           // 화면의 핸들은 제자리에서 옅어지고, 입력창의 핸들이 따로 나타난다.
           const next = inputPose(side, row, typed);
           paint(screen.current, restPath, pose.width, next.screen);
-          trail(input.current, fades.current[i], grownStroke(side, row, next.input, toGrown.current));
+          trail(input.current, fades.current[i], next.input);
         } else {
           // 입력창의 핸들은 그 자리에서 옅어지고, 화면의 핸들이 선에서 모서리로 돌아온다.
           const left = held.current ? 1 - typed / held.current : 1;
-          const last = grownStroke(side, row, inputPose(side, row, held.current).input, toGrown.current);
+          const last = inputPose(side, row, held.current).input;
           trail(input.current, fades.current[i], { ...last, opacity: last.opacity * leavingOpacity(left) });
           trail(screen.current, fades.current[i + 2], returnPose(pose[side], side, left, pose.width));
         }
@@ -153,7 +151,6 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
     ms: to ? INPUT_MOTION.ms : RETURN_MOTION.ms,
     ease: (t) => t,
   }));
-  const toGrown = useProgress(lines >= LINES.extendAt ? 1 : 0, draw, () => ({ ms: GROWN_MS, ease: (t) => t }));
 
   // 입력창은 CSS로 움직이므로, 입력을 시작하고 끝낼 때와 키보드가 바뀔 때 잠시 따라 그린다.
   useEffect(() => {
@@ -168,10 +165,10 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
       frame = requestAnimationFrame(step);
     };
     follow();
-    window.visualViewport?.addEventListener('resize', follow);
+    window.addEventListener(KEYBOARD_EVENT, follow);
     return () => {
       cancelAnimationFrame(frame);
-      window.visualViewport?.removeEventListener('resize', follow);
+      window.removeEventListener(KEYBOARD_EVENT, follow);
     };
   }, [typing, mode, lines]);
 

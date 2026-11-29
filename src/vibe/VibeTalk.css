@@ -31,13 +31,16 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  transition: bottom 350ms cubic-bezier(0.25, 0.75, 0.15, 1); /* 입력 행과 함께 */
+  /* 키보드가 내려갈 때에는 앞서 펼쳐져, 그 사이가 비지 않게 한다. */
+  transition: bottom 220ms ease-out;
 }
 
 /* 키보드가 올라오면 위쪽은 두고, 바탕과 테두리 빛만 줄어든다. 아래 끝은 키보드 판의 둥근 윗모서리 뒤에 둔다
    (보이는 화면 아래로 96pt). */
+/* 올라올 때에는 키보드보다 늦게 줄어, 키보드가 미처 덮지 못한 자리가 생기지 않게 한다. */
 html[data-keyboard] .vt-glow {
   bottom: calc(var(--keyboard) - 96px);
+  transition: bottom 520ms var(--kb-ease) 130ms;
 }
 
 .vt-bg {
@@ -163,17 +166,22 @@ html[data-keyboard] .vt-glow {
   );
 }
 
-/* 키보드가 올라오면 바탕은 그대로 두고 하단 버튼만 올라온다. 인사말은 비키고, 안내와 예시 질문은 위로 간다. */
+/* 키보드가 올라오면 위쪽은 두고 하단 버튼이 올라온다. 인사말은 머리글과 입력 행 사이의 가운데로,
+   안내와 예시 질문은 위로 간다. */
 .vt-greeting,
 .vt-notice {
   transition:
     opacity 300ms ease-out,
-    translate 350ms cubic-bezier(0.25, 0.75, 0.15, 1);
+    top var(--kb-ms) var(--kb-ease) var(--kb-delay),
+    translate var(--kb-ms) var(--kb-ease) var(--kb-delay);
 }
 
 html[data-keyboard] .vt-greeting {
-  opacity: 0;
-  translate: 0 calc(-24 * var(--u));
+  /* (머리글의 아래 끝 + 입력 행의 위 끝) / 2 에서 두 줄 높이의 절반(36.4)을 뺀다. */
+  top: calc(
+    (max(16px, var(--safe-top) + 13.6 * var(--u)) + 40.78 * var(--u) + 100% - var(--keyboard) - 4px - 46 * var(--u)) /
+      2 - 36.4 * var(--u)
+  );
 }
 
 html[data-keyboard] .vt-notice {
@@ -588,7 +596,7 @@ html[data-keyboard] .vt-notice {
   height: calc(46 * var(--u));
   translate: -50% 0;
   transition:
-    bottom 350ms cubic-bezier(0.25, 0.75, 0.15, 1),
+    bottom var(--kb-ms) var(--kb-ease) var(--kb-delay),
     opacity 400ms ease-out,
     filter 400ms ease-out,
     transform 400ms ease-out;

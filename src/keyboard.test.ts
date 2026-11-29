@@ -34,21 +34,39 @@ describe('키보드가 올라오기 전의 예상 높이', () => {
 describe('iOS가 화면을 밀지 않게 입력칸 숨기기', () => {
   const field = () => {
     const marks = new Set<string>();
-    return {
+    const standIns: { value: string; readOnly: boolean }[] = [];
+    const element = {
       marks,
+      standIns,
+      value: '쓰던 글',
       style: { transform: '' },
       setAttribute: (name: string) => marks.add(name),
       removeAttribute: (name: string) => marks.delete(name),
       getBoundingClientRect: () => ({ top: 880 }),
+      cloneNode: () => ({
+        value: '',
+        readOnly: false,
+        tabIndex: 0,
+        style: { pointerEvents: '' },
+        setAttribute: () => {},
+        remove() {
+          standIns.splice(standIns.indexOf(this), 1);
+        },
+      }),
+      after: (node: { value: string; readOnly: boolean }) => standIns.push(node),
     };
+    return element;
   };
 
   it('투명하게 해 화면 위쪽에 두었다가 제자리로 돌린다', () => {
     const element = field();
-    const back = park(element as unknown as HTMLElement);
+    const back = park(element as unknown as HTMLTextAreaElement);
     expect(element.marks.has('data-parked')).toBe(true);
     expect(element.style.transform).toBe('translateY(-800px)');
+    // 같은 글을 보여 주는 대역이 제자리에 선다.
+    expect(element.standIns).toMatchObject([{ value: '쓰던 글', readOnly: true }]);
     back();
+    expect(element.standIns).toHaveLength(0);
     expect(element.marks.size).toBe(0);
     expect(element.style.transform).toBe('');
   });

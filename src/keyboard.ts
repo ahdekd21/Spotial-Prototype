@@ -12,6 +12,9 @@ const MEMORY = 'spotial.keyboard';
 export const KEYBOARD_EVENT = 'spotial:keyboard'; // --keyboard가 바뀔 때마다 window에 알린다.
 // 키보드 위의 입력 행은 아이폰의 입력 보조 막대(∧ ∨ ✓)와 같은 너비다. 막대가 좌우에서 떨어진 거리(pt).
 export const KEYBOARD_SIDE = 20;
+// 아이폰의 키보드는 누른 지 0.1초쯤 뒤에 올라오기 시작해 0.25초쯤에 자리 잡는다. 화면의 요소는 그보다 조금
+// 느리게 따라간다. CSS는 global.css의 --kb-ms, --kb-delay, --kb-ease가 같은 값이다.
+export const KEYBOARD_MOTION = { ms: 400, delay: 90, ease: [0.22, 0.8, 0.24, 1] as const };
 
 type Viewport = { layoutHeight: number; visualHeight: number; scale: number };
 
@@ -23,12 +26,21 @@ export function keyboardCover({ layoutHeight, visualHeight, scale }: Viewport) {
 
 // iOS의 화면 밀기를 막으려고 입력칸을 잠시 투명하게 해 화면 위쪽에 둔다. 돌려주는 함수를 부르면 제자리로 온다.
 // 투명도는 data-parked(global.css)로 건다. 매 프레임 style.opacity를 쓰는 입력칸(Controls.tsx)이 있다.
-export function park(field: HTMLElement) {
+// 그동안 안내 문구와 쓴 글이 사라지지 않게, 같은 모습의 대역을 제자리에 세워 둔다.
+export function park(field: HTMLInputElement | HTMLTextAreaElement) {
   const { transform } = field.style;
+  const standIn = field.cloneNode() as HTMLInputElement | HTMLTextAreaElement;
+  standIn.value = field.value;
+  standIn.readOnly = true;
+  standIn.tabIndex = -1;
+  standIn.setAttribute('aria-hidden', 'true');
+  standIn.style.pointerEvents = 'none';
+  field.after(standIn);
   const lift = Math.round(field.getBoundingClientRect().top - PARKED_TOP);
   field.setAttribute('data-parked', '');
   field.style.transform = `translateY(${-lift}px)`;
   return () => {
+    standIn.remove();
     field.removeAttribute('data-parked');
     field.style.transform = transform;
   };
@@ -40,7 +52,7 @@ export function expectedKeyboard(layoutHeight: number, remembered: number) {
   return plausible ? remembered : Math.round(layoutHeight * USUAL);
 }
 
-const isTextField = (target: EventTarget | null): target is HTMLElement =>
+const isTextField = (target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement =>
   target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === 'text');
 
 const recall = () => {

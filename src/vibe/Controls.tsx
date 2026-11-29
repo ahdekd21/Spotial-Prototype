@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { cubicBezier } from '../detail/ease';
-import { KEYBOARD_EVENT, KEYBOARD_SIDE } from '../keyboard';
+import { KEYBOARD_EVENT, KEYBOARD_MOTION, KEYBOARD_SIDE } from '../keyboard';
 import markIcon from './assets/spot-mark.svg';
 import { choreograph, REST, type Frame } from './choreography';
 import { controlsPath, extraWidth, widened, type Shape } from './goo';
 
-const WIDEN_MS = 350; // 줄이 키보드를 따라 올라가는 시간(VibeTalk.css의 bottom)과 같게
-const widenEase = cubicBezier(0.25, 0.75, 0.15, 1);
+const widenEase = cubicBezier(...KEYBOARD_MOTION.ease); // 줄이 키보드를 따라 올라가는 것과 같은 곡선
 
 export type ControlsLayout = 'solo' | 'split' | 'triple';
 
@@ -99,9 +98,10 @@ export function Controls({ layout, hidden, listening, pace = 1, inputRef, draft,
       cancelAnimationFrame(frame);
       const from = wide.current;
       const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const start = performance.now();
+      // 올라올 때에는 키보드처럼 한 박 늦게 출발한다.
+      const start = performance.now() + (to ? KEYBOARD_MOTION.delay : 0);
       const step = (now: number) => {
-        const t = instant ? 1 : Math.min(1, (now - start) / WIDEN_MS);
+        const t = instant ? 1 : Math.min(1, Math.max(0, (now - start) / KEYBOARD_MOTION.ms));
         wide.current = t === 1 ? to : from + (to - from) * widenEase(t);
         latest.current();
         if (t < 1) frame = requestAnimationFrame(step);

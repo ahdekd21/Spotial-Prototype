@@ -76,6 +76,9 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
   const activeRef = useRef(active);
   activeRef.current = active;
   const held = useRef(0); // 입력을 끝낸 순간까지 진행한 만큼
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const typedOn = useRef(mode); // 입력하던 화면
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const top = useRef<SVGPathElement>(null);
@@ -91,8 +94,14 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
     const pose = handlePose(toSource.current, height);
     const drop = toImages.current;
     svg.current?.setAttribute('viewBox', `0 0 440 ${height}`);
-    const typed = drop > 0 ? 0 : toInput.current;
-    if (activeRef.current) held.current = typed;
+    const typed = toInput.current;
+    if (activeRef.current) {
+      held.current = typed;
+      typedOn.current = modeRef.current;
+    }
+    const left = held.current ? 1 - typed / held.current : 1; // 입력을 끝낸 뒤 지난 만큼
+    // 입력을 끝내면서 다른 화면으로 가면, 화면의 핸들은 그 화면의 모서리를 따라 감기는 모션만 한다.
+    const moved = !activeRef.current && modeRef.current !== typedOn.current;
     const row = typed > 0 ? inputRow(element) : null;
     const paint = (path: SVGPathElement | null, d: string, width: number, opacity = 1) => {
       path?.setAttribute('d', d);
@@ -111,7 +120,7 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
       fade?.firstElementChild?.setAttribute('stop-opacity', String(stroke.tail));
       path?.setAttribute('stroke', `url(#${fade?.id})`);
     };
-    if (row) {
+    if (row && !moved) {
       const sides = [
         ['top', top, inputTop, pose.topPath],
         ['bottom', bottom, inputBottom, pose.bottomPath],
@@ -124,18 +133,28 @@ export function Handles({ mode, theme, typing = false, lines = 1, onBack }: Prop
           trail(input.current, fades.current[i], next.input);
         } else {
           // 입력창의 핸들은 그 자리에서 옅어지고, 화면의 핸들이 선에서 모서리로 돌아온다.
-          const left = held.current ? 1 - typed / held.current : 1;
           const last = inputPose(side, row, held.current).input;
           trail(input.current, fades.current[i], { ...last, opacity: last.opacity * leavingOpacity(left) });
           trail(screen.current, fades.current[i + 2], returnPose(pose[side], side, left, pose.width));
         }
       });
     } else {
-      paint(top.current, drop > 0 ? dropPose(drop).path : pose.topPath, drop > 0 ? dropPose(drop).width : pose.width);
+      // 입력창에서 곧바로 온 경우에는 옅은 데서 차오르고, 입력창의 핸들은 따라 옅어진다.
+      const shown = row ? 1 - leavingOpacity(left) : 1;
+      paint(
+        top.current,
+        drop > 0 ? dropPose(drop).path : pose.topPath,
+        drop > 0 ? dropPose(drop).width : pose.width,
+        shown,
+      );
       // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
-      paint(bottom.current, pose.bottomPath, pose.width, Math.max(0, 1 - drop * 3));
-      paint(inputTop.current, '', 0, 0);
-      paint(inputBottom.current, '', 0, 0);
+      paint(bottom.current, pose.bottomPath, pose.width, shown * Math.max(0, 1 - drop * 3));
+      [inputTop, inputBottom].forEach((input, i) => {
+        if (!row) return paint(input.current, '', 0, 0);
+        const side = i ? 'bottom' : 'top';
+        const last = inputPose(side, row, held.current).input;
+        trail(input.current, fades.current[i], { ...last, opacity: last.opacity * leavingOpacity(left) });
+      });
     }
   };
 

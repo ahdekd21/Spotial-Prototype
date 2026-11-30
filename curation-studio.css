@@ -1,0 +1,599 @@
+.cur-top-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:18px;
+}
+.cur-top-bar h1{margin:0}
+.cur-view-tabs{
+  display:inline-flex;
+  padding:4px;
+  border-radius:11px;
+  background:#e8eae2;
+  gap:4px;
+}
+.cur-view-tabs button{
+  border:0;
+  background:transparent;
+  padding:8px 16px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:700;
+  color:#4f5448;
+  transition:background .15s,color .15s;
+}
+.cur-view-tabs button[aria-selected="true"]{
+  background:#242620;
+  color:#fff;
+}
+
+/* 출발 스크린 + 가상 발화 컨트롤 바 */
+.cur-control-panel{
+  background:#fff;
+  border:1px solid #dedfd6;
+  border-radius:16px;
+  padding:16px 20px;
+  margin-bottom:16px;
+  display:grid;
+  gap:12px;
+}
+.cur-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+}
+.cur-row-label{
+  font-size:12px;
+  font-weight:700;
+  color:#5c6155;
+  min-width:96px;
+}
+.cur-entry-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  flex:1;
+}
+.cur-entry-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 12px;
+  border:1px solid #d7dad0;
+  border-radius:999px;
+  background:#fafbf7;
+  font-size:12.5px;
+  font-weight:600;
+  color:#383c32;
+}
+.cur-entry-btn:hover{background:#eff1e9}
+.cur-entry-btn[aria-pressed="true"]{
+  background:#242620;
+  border-color:#242620;
+  color:#fff;
+}
+.cur-entry-btn em{
+  font-style:normal;
+  font-size:11px;
+  opacity:.72;
+}
+
+.cur-mode-switch{
+  display:inline-flex;
+  background:#eeefe9;
+  padding:3px;
+  border-radius:9px;
+  gap:3px;
+}
+.cur-mode-switch button{
+  border:0;
+  background:transparent;
+  padding:6px 11px;
+  border-radius:6px;
+  font-size:12px;
+  font-weight:700;
+  color:#52574b;
+}
+.cur-mode-switch button[aria-pressed="true"]{
+  background:#fff;
+  color:#242620;
+  box-shadow:0 1px 3px #0000001c;
+}
+
+.cur-utterance-form{
+  display:flex;
+  gap:8px;
+  flex:1;
+  min-width:260px;
+}
+.cur-utterance-form input{
+  flex:1;
+  border:1px solid #cfd3c7;
+  background:#fafbf7;
+  border-radius:10px;
+  padding:9px 13px;
+  font-size:14px;
+  color:#242620;
+}
+.cur-submit-btn{
+  border:0;
+  border-radius:10px;
+  background:#242620;
+  color:#fff;
+  padding:0 16px;
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.cur-submit-btn:hover{background:#373a31}
+.cur-submit-btn:disabled{opacity:.5;cursor:wait}
+.cur-ghost-btn{
+  border:1px solid #d5d8cd;
+  border-radius:9px;
+  background:#fafbf7;
+  color:#3b3f35;
+  padding:7px 11px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.cur-ghost-btn:hover{background:#eeefe9}
+
+.cur-quick-prompts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.cur-quick-chip{
+  border:1px dashed #c8ccc0;
+  border-radius:999px;
+  background:#f8f9f4;
+  color:#484d41;
+  padding:4px 10px;
+  font-size:12px;
+}
+.cur-quick-chip:hover{border-style:solid;background:#edf2e1;color:#242620}
+
+.cur-history-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  padding-top:6px;
+  border-top:1px solid #eceee7;
+}
+.cur-history-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:#e6f5c2;
+  color:#273b07;
+  font-size:12px;
+  font-weight:600;
+}
+.cur-history-tag button{
+  border:0;
+  background:transparent;
+  padding:0;
+  font-size:14px;
+  line-height:1;
+  color:#273b07;
+}
+
+/* 메인 3컬럼: Feed+Context | Full 라이브 | 트레이스 인스펙터 */
+.cur-sim-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(320px,390px) minmax(260px,310px);
+  gap:16px;
+  align-items:start;
+}
+@media (max-width:1200px){
+  .cur-sim-grid{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}
+  .cur-trace-panel{grid-column:1 / -1}
+}
+@media (max-width:860px){
+  .cur-sim-grid{grid-template-columns:1fr}
+}
+
+.cur-stage-dark{
+  background-color:#1c1e1b;
+  background-image:radial-gradient(#5b60534d .8px,transparent 1px);
+  background-size:16px 16px;
+  padding:18px 16px 20px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+}
+
+/* 번들 순위 선택 탭 (최대 3장) */
+.cur-bundle-tabs{
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+.cur-bundle-tab{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  padding:9px 11px;
+  border-radius:12px;
+  border:1px solid #ffffff1c;
+  background:#111310;
+  color:#c9cfc0;
+  text-align:left;
+  transition:border-color .15s,background .15s,transform .15s;
+}
+.cur-bundle-tab:hover{border-color:#ffffff44}
+.cur-bundle-tab[aria-selected="true"]{
+  background:#1f2419;
+  border-color:#ceff5b;
+  color:#fff;
+  box-shadow:0 0 0 1px #ceff5b55;
+}
+.cur-bundle-rank{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  font-size:11px;
+  font-weight:700;
+  color:#ceff5b;
+}
+.cur-bundle-tab strong{
+  font-size:13px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  width:100%;
+}
+.cur-bundle-tab span{
+  font-size:11px;
+  color:#9aa290;
+}
+
+.cur-context-box{
+  width:min(410px,100%);
+  padding:14px 16px 16px;
+  border-radius:20px;
+  background:#000;
+  border:1px solid #ffffff1a;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.cur-mini-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:11px;
+  font-weight:700;
+  color:#99a18e;
+  letter-spacing:.02em;
+}
+.cur-mini-actions{
+  display:flex;
+  gap:6px;
+}
+.cur-dark-btn{
+  border:1px solid #ffffff26;
+  background:#ffffff12;
+  color:#e4eadc;
+  border-radius:7px;
+  padding:4px 9px;
+  font-size:11px;
+  font-weight:600;
+}
+.cur-dark-btn:hover{background:#ffffff22}
+.cur-dark-btn[aria-pressed="true"]{background:#ceff5b;color:#000;border-color:#ceff5b}
+
+.cur-card-frame{
+  width:min(410px,100%);
+  padding:14px 13px 16px;
+  border-radius:28px;
+  background:#000;
+  border:1px solid #ffffff1a;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+.cur-card-mount{
+  width:100%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.cur-card-mount spotial-card{
+  width:min(384px,100%);
+}
+
+/* 묶음 속 핵심 Pill 검수 리스트 */
+.cur-pills-strip{
+  width:min(410px,100%);
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.cur-pill-card{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:8px 10px;
+  border-radius:14px;
+  background:#101210;
+  border:1px solid #ffffff1a;
+  color:#fff;
+  min-width:0;
+}
+.cur-pill-card.is-highlight{
+  border-color:#ceff5b77;
+  background:#182012;
+}
+.cur-pill-thumb{
+  width:42px;
+  height:42px;
+  border-radius:10px;
+  background:#232721;
+  overflow:hidden;
+  flex:none;
+  display:grid;
+  place-items:center;
+  font-size:10px;
+  color:#8f9686;
+}
+.cur-pill-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cur-pill-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.cur-pill-meta b{
+  font-size:12px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.cur-pill-meta small{
+  font-size:11px;
+  color:#a5ad9c;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.cur-pill-badge{
+  font-size:10px;
+  font-weight:700;
+  color:#ceff5b;
+  text-transform:uppercase;
+}
+
+/* Full 라이브 프리뷰 폰 프레임 */
+.cur-full-phone{
+  width:348px;
+  max-width:100%;
+  aspect-ratio:402 / 874;
+  border-radius:46px;
+  overflow:hidden;
+  background:#000;
+  border:1px solid #ffffff26;
+  box-shadow:0 22px 54px #00000080;
+  position:relative;
+}
+.cur-full-phone iframe{
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+  background:#000;
+}
+
+/* 트레이스 패널 */
+.cur-trace-kv{
+  display:grid;
+  gap:10px;
+  font-size:12.5px;
+}
+.cur-trace-box{
+  padding:10px 12px;
+  border-radius:10px;
+  background:#f7f8f3;
+  border:1px solid #e4e6dc;
+  display:grid;
+  gap:4px;
+}
+.cur-trace-box strong{font-size:11.5px;color:#5d6256}
+.cur-id-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-top:3px;
+}
+.cur-id-chip{
+  padding:2px 7px;
+  border-radius:6px;
+  background:#e8ebe0;
+  color:#2d3127;
+  font-size:11px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.cur-id-chip.is-hi{
+  background:#dff79d;
+  color:#253a05;
+}
+.cur-chunk-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:5px 8px;
+  border-radius:7px;
+  background:#fff;
+  border:1px solid #e4e6dc;
+  font-size:12px;
+}
+.cur-chunk-row b{text-transform:uppercase;font-size:11px;color:#394c11}
+
+/* ===== VIEW 2: DB 관리 · 무결성 검수 ===== */
+.cur-db-summary{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background:#fff;
+  border:1px solid #dedfd6;
+  border-radius:16px;
+  padding:14px 18px;
+  margin-bottom:16px;
+}
+.cur-stats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.cur-stat-pill{
+  padding:6px 12px;
+  border-radius:999px;
+  background:#f1f2ec;
+  font-size:12.5px;
+  font-weight:700;
+  color:#35392f;
+  font-variant-numeric:tabular-nums;
+}
+.cur-stat-pill.is-ok{background:#e3f6b8;color:#274006}
+.cur-stat-pill.is-err{background:#fde4e1;color:#9b1c12}
+.cur-stat-pill.is-warn{background:#fef2d1;color:#7a4f04}
+
+.cur-db-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(300px,380px);
+  gap:16px;
+  align-items:start;
+}
+@media (max-width:960px){
+  .cur-db-grid{grid-template-columns:1fr}
+}
+
+.cur-db-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:12px 16px;
+  border-bottom:1px solid #e4e5dd;
+  background:#fafaf7;
+}
+.cur-db-toolbar input{
+  flex:1;
+  min-width:160px;
+  border:1px solid #d5d8cd;
+  border-radius:8px;
+  padding:6px 10px;
+  font-size:13px;
+  background:#fff;
+}
+.cur-db-list{
+  max-height:72vh;
+  overflow:auto;
+  divide-y:1px solid #eceee7;
+}
+.cur-db-item{
+  width:100%;
+  border:0;
+  border-bottom:1px solid #eef0e9;
+  background:#fff;
+  padding:10px 14px;
+  display:grid;
+  grid-template-columns:46px minmax(0,1fr) auto;
+  gap:12px;
+  align-items:center;
+  text-align:left;
+}
+.cur-db-item:hover{background:#f7f8f3}
+.cur-db-item[aria-selected="true"]{background:#eff6dd}
+.cur-db-thumb{
+  width:46px;
+  height:46px;
+  border-radius:10px;
+  background:#222520;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  font-size:10px;
+  color:#99a091;
+}
+.cur-db-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cur-db-info{min-width:0;display:grid;gap:3px}
+.cur-db-info-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cur-db-info strong{font-size:13px;color:#242620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.cur-db-info small{font-size:11.5px;color:#62675b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cur-tag{
+  padding:2px 6px;
+  border-radius:5px;
+  font-size:10.5px;
+  font-weight:700;
+  background:#eceee7;
+  color:#42473c;
+}
+.cur-tag.is-chunk{background:#e2f4b8;color:#2c4706}
+.cur-tag.is-err{background:#fde4e1;color:#9b1c12}
+.cur-tag.is-warn{background:#fef2d1;color:#7a4f04}
+.cur-tag.is-ok{background:#e6f6e8;color:#145a28}
+
+.cur-db-detail{
+  padding:16px 18px;
+  display:grid;
+  gap:12px;
+}
+.cur-detail-preview{
+  border-radius:14px;
+  background:#111310;
+  padding:12px;
+  color:#fff;
+  display:grid;
+  gap:8px;
+}
+.cur-detail-img{
+  width:100%;
+  height:148px;
+  border-radius:10px;
+  overflow:hidden;
+  background:#21241f;
+  display:grid;
+  place-items:center;
+  font-size:12px;
+  color:#8f9686;
+}
+.cur-detail-img img{width:100%;height:100%;object-fit:cover;display:block}
+.cur-issues-box{
+  display:grid;
+  gap:4px;
+  font-size:12px;
+}
+.cur-issue-line{
+  padding:5px 8px;
+  border-radius:7px;
+  background:#fde4e1;
+  color:#9b1c12;
+  font-weight:600;
+}
+.cur-warn-line{
+  padding:5px 8px;
+  border-radius:7px;
+  background:#fef2d1;
+  color:#7a4f04;
+}
+.cur-status-badge{
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:700;
+  background:#eeefe9;
+  color:#4a5042;
+}
+.cur-status-badge[data-mode="gemini"]{background:#ddf7a1;color:#263f05}
+.cur-status-badge[data-mode="fallback"]{background:#fef2d1;color:#7a4f04}
+.cur-status-badge[data-mode="preset"]{background:#e4eef8;color:#18456b}

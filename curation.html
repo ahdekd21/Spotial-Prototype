@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DB · 큐레이션 · Spotial Asset Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="context-asset/context.css">
+  <link rel="stylesheet" href="card-unit-asset/spotial-card.css">
+  <link rel="stylesheet" href="curation-studio.css">
+  <script defer src="context-asset/context.js"></script>
+  <script defer src="card-unit-asset/spotial-card.js"></script>
+  <script defer src="curation-asset/curation-engine.js"></script>
+  <script defer src="curation-studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand">spotial</div>
+      <span class="divider"></span>
+      <span>Asset Studio</span>
+      <nav class="studio-nav" aria-label="에셋 전환">
+        <a href="feed.html">Spotial Feed</a>
+        <a href="entry.html">진입 · 스플래시</a>
+        <a href="curation.html" aria-current="page">DB · 큐레이션</a>
+        <a href="studio.html">카드 피드 (3D)</a>
+        <a href="card.html">개별 카드</a>
+        <a href="context.html">맥락전달</a>
+      </nav>
+      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
+    <div class="cur-top-bar">
+      <h1>DB · 큐레이션 스튜디오</h1>
+      <div class="cur-view-tabs" role="tablist" aria-label="작업 뷰 전환">
+        <button type="button" id="tab-sim" role="tab" aria-selected="true">전 화면 큐레이션 프리뷰</button>
+        <button type="button" id="tab-db" role="tab" aria-selected="false">DB 관리 · 무결성 검수</button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 1: 전 화면 큐레이션 프리뷰 ==================== -->
+    <section id="view-sim" aria-label="전 화면 큐레이션 프리뷰">
+      <div class="cur-control-panel">
+        <div class="cur-row">
+          <span class="cur-row-label">4개 출발 스크린</span>
+          <div class="cur-entry-pills" role="group" aria-label="출발 스크린 선택">
+            <button type="button" class="cur-entry-btn" data-entry="maps" aria-pressed="true">Maps <em>Bondi</em></button>
+            <button type="button" class="cur-entry-btn" data-entry="instagram" aria-pressed="false">Instagram <em>Circular Quay</em></button>
+            <button type="button" class="cur-entry-btn" data-entry="shopping" aria-pressed="false">Shopping <em>Beach Kit</em></button>
+            <button type="button" class="cur-entry-btn" data-entry="messages" aria-pressed="false">Messages <em>Jordan</em></button>
+          </div>
+          <div class="cur-mode-switch" role="group" aria-label="큐레이션 엔진 모드">
+            <button type="button" id="mode-gemini" aria-pressed="true">Gemini API</button>
+            <button type="button" id="mode-fallback" aria-pressed="false">로컬 폴백</button>
+          </div>
+          <span id="run-status" class="cur-status-badge" data-mode="preset">0ms 프리셋</span>
+        </div>
+
+        <div class="cur-row">
+          <span class="cur-row-label">가상 발화 추가</span>
+          <form id="utterance-form" class="cur-utterance-form">
+            <input id="utterance-input" type="text" placeholder="음성 또는 타이핑 추가 맥락 입력 (예: 친구가 추천한 피자집 뭐 시키랬지?)" autocomplete="off">
+            <button type="submit" id="utterance-submit" class="cur-submit-btn">맥락 반영 재구성</button>
+            <button type="button" id="utterance-clear" class="cur-ghost-btn">초기화</button>
+          </form>
+        </div>
+
+        <div class="cur-row">
+          <span class="cur-row-label">대표 시나리오</span>
+          <div class="cur-quick-prompts">
+            <button type="button" class="cur-quick-chip" data-prompt="친구가 추천한 피자집이랑 뭐 시키랬는지 보여줘">친구가 추천한 피자집</button>
+            <button type="button" class="cur-quick-chip" data-prompt="내일 본다이 일정이랑 챙겨야 할 준비물 같이 묶어줘">내일 본다이 + 준비물</button>
+            <button type="button" class="cur-quick-chip" data-prompt="지난주에 저장한 바닷가 공원 사진 구도랑 선셋 스팟 찾아줘">바닷가 사진 구도·선셋</button>
+            <button type="button" class="cur-quick-chip" data-prompt="아침 일출 페리랑 서큘러키 일정 정리해줘">서큘러키 일출·페리</button>
+            <button type="button" class="cur-quick-chip" data-prompt="선크림 SPF 팁이랑 아직 안 산 물건만 보여줘">선크림·쇼핑 체크</button>
+          </div>
+        </div>
+
+        <div id="history-bar" class="cur-history-bar" hidden>
+          <span class="cur-row-label">누적 발화 맥락</span>
+          <div id="history-tags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+      </div>
+
+      <div class="cur-sim-grid">
+        <!-- COL 1: 상단 맥락전달 + 1~3위 피드 카드 + 핵심 Pill -->
+        <section class="panel">
+          <header class="panel-head">
+            <div class="head-left">
+              <h2>맥락전달 · 피드 카드 (최대 3장)</h2>
+              <span id="bundle-count-badge" class="state-badge">3개 묶음</span>
+            </div>
+            <span class="scale">연관성 순 정렬</span>
+          </header>
+
+          <div class="cur-stage-dark">
+            <div id="bundle-tabs" class="cur-bundle-tabs" role="tablist" aria-label="생성된 정보묶음 선택"></div>
+
+            <div class="cur-context-box">
+              <div class="cur-mini-head">
+                <span>상단 맥락전달 (활성 카드 동기화)</span>
+                <div class="cur-mini-actions">
+                  <button type="button" id="ctx-mode-chips" class="cur-dark-btn" aria-pressed="true">칩</button>
+                  <button type="button" id="ctx-mode-text" class="cur-dark-btn" aria-pressed="false">텍스트</button>
+                </div>
+              </div>
+              <spotial-context id="cur-context" no-toggle></spotial-context>
+            </div>
+
+            <div class="cur-card-frame">
+              <div class="cur-mini-head" style="width:100%">
+                <span id="card-stage-label">피드 카드 · 생성 데이터 반영</span>
+                <div class="cur-mini-actions">
+                  <button type="button" id="card-state-feed" class="cur-dark-btn" aria-pressed="true">Feed</button>
+                  <button type="button" id="card-state-summary" class="cur-dark-btn" aria-pressed="false">Summary</button>
+                  <button type="button" id="card-replay-gen" class="cur-dark-btn">↻ 생성 재생</button>
+                </div>
+              </div>
+              <div id="cur-card-mount" class="cur-card-mount"></div>
+            </div>
+
+            <div style="width:min(410px,100%)">
+              <div class="cur-mini-head" style="margin-bottom:8px">
+                <span>카드 핵심 Pill 에셋 (DB 사전 세팅 · 강조 순)</span>
+                <span id="pill-count-label">0개</span>
+              </div>
+              <div id="cur-pills-strip" class="cur-pills-strip"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- COL 2: 연동된 실제 Full 스크린 (iframe) -->
+        <section class="panel">
+          <header class="panel-head">
+            <div class="head-left">
+              <h2>연동 Full 스크린</h2>
+              <span id="full-chunk-badge" class="state-badge">동기화 대기</span>
+            </div>
+            <button type="button" id="reload-full" class="cur-ghost-btn">↻ 새로고침</button>
+          </header>
+
+          <div class="cur-stage-dark">
+            <div class="cur-full-phone">
+              <iframe id="curation-full-frame" src="full-app/dist/index.html#/full?id=sp_bondi" title="연동 Full 스크린 미리보기" allow="microphone"></iframe>
+            </div>
+            <p class="gesture-hint">
+              <span><strong>타일 클릭</strong> Source View · Original까지 실제 DB ID 연동 확인</span>
+            </p>
+          </div>
+        </section>
+
+        <!-- COL 3: 트레이스 · 프롬프트 · JSON Export -->
+        <aside class="panel cur-trace-panel">
+          <header class="panel-head">
+            <h2>큐레이션 트레이스</h2>
+            <button type="button" id="copy-bundle-json" class="cur-ghost-btn">JSON 복사</button>
+          </header>
+
+          <div class="settings">
+            <div class="cur-trace-kv">
+              <div class="cur-trace-box">
+                <strong>실행 결과 / 응답 시간</strong>
+                <div id="trace-summary">초기 출발 프리셋 로드 중…</div>
+              </div>
+
+              <div class="cur-trace-box">
+                <strong>선택 사유 (Reason)</strong>
+                <div id="trace-reason">—</div>
+              </div>
+
+              <div class="cur-trace-box">
+                <strong>묶인 DB saveIds (강조 Pill = 초록)</strong>
+                <div id="trace-save-ids" class="cur-id-chips"></div>
+              </div>
+
+              <div class="cur-trace-box">
+                <strong>Full 청크 매핑 (DB 규칙 파생)</strong>
+                <div id="trace-chunks" style="display:grid;gap:5px;margin-top:3px"></div>
+              </div>
+            </div>
+
+            <details class="inspector-group">
+              <summary>Gemini 시스템 프롬프트 튜닝</summary>
+              <label>시스템 지시문 (API 호출 시 반영)
+                <textarea id="system-prompt" rows="7"></textarea>
+              </label>
+              <div class="settings-footer" style="margin-top:10px">
+                <button type="button" id="reset-prompt" class="reset">기본 프롬프트 복원</button>
+                <button type="button" id="rerun-curate" class="cur-ghost-btn">프롬프트로 재실행</button>
+              </div>
+            </details>
+
+            <div class="settings-footer">
+              <span id="copy-status" role="status"></span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DB 관리 · 무결성 검수 ==================== -->
+    <section id="view-db" hidden aria-label="DB 관리 및 무결성 검수">
+      <div class="cur-db-summary">
+        <div class="cur-stats">
+          <span id="stat-total" class="cur-stat-pill">전체 0건</span>
+          <span id="stat-ok" class="cur-stat-pill is-ok">정상 0건</span>
+          <span id="stat-err" class="cur-stat-pill is-err">오류 · 이미지 깨짐 0건</span>
+          <span id="stat-warn" class="cur-stat-pill is-warn">경고 0건</span>
+        </div>
+        <div class="cur-row">
+          <button type="button" id="db-recheck-imgs" class="cur-ghost-btn">↻ 이미지 무결성 재검사</button>
+          <button type="button" id="db-export-json" class="cur-submit-btn" style="padding:8px 14px">수정된 DB JSON 내보내기</button>
+        </div>
+      </div>
+
+      <div class="cur-db-grid">
+        <section class="panel">
+          <div class="cur-db-toolbar">
+            <input id="db-search" type="search" placeholder="saveId, 제목, 앱, 태그, 장소 검색…">
+            <div class="cur-mode-switch" role="group" aria-label="DB 필터">
+              <button type="button" data-db-filter="all" aria-pressed="true">전체</button>
+              <button type="button" data-db-filter="error" aria-pressed="false">오류·깨짐</button>
+              <button type="button" data-db-filter="warning" aria-pressed="false">경고</button>
+              <button type="button" data-db-filter="image" aria-pressed="false">이미지 있음</button>
+            </div>
+          </div>
+          <div id="db-list" class="cur-db-list" role="listbox" aria-label="DB 저장 항목 목록"></div>
+        </section>
+
+        <aside class="panel">
+          <header class="panel-head">
+            <h2 id="db-detail-title">항목 선택</h2>
+            <span id="db-detail-chunk" class="state-badge">—</span>
+          </header>
+          <div id="db-detail-body" class="cur-db-detail">
+            <p style="margin:0;color:#62675b;font-size:13px">좌측 리스트에서 DB 항목을 선택하면 사전 세팅된 Pill · Full 청크 · 이미지 상태 및 임시 편집기가 열립니다.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

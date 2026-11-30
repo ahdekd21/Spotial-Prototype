@@ -17,7 +17,7 @@ import { GRID_TOP } from './layout';
 import { ScreenTalk, type Exchange } from './ScreenTalk';
 import { SourceView } from './SourceView';
 import { SpotlightFull } from './SpotlightFull';
-import type { GalleryKind, WidgetType } from './types';
+import type { GalleryKind, Spotlight, WidgetType } from './types';
 import { emerge, recede, surface, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTransition';
 
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
@@ -58,7 +58,7 @@ export function DetailRoute() {
     return entryOf(window.location.pathname, window.location.search);
   });
   const [asked, setAsked] = useState<{ cardId: string; run: number } | null>(null);
-  const [externalCard, setExternalCard] = useState<{ id: string; run: number } | null>(null);
+  const [externalCard, setExternalCard] = useState<{ id: string; custom?: Spotlight; run: number } | null>(null);
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
@@ -72,6 +72,7 @@ export function DetailRoute() {
   const [hostGlow] = useState(() => feedPair && Boolean(window.parent.document.querySelector('.feed-glow')));
   const base =
     (asked && rearrange(asked.cardId)) ||
+    externalCard?.custom ||
     (externalCard && data.spotlights.find((item) => item.id === externalCard.id)) ||
     start.card;
   // Spotlight마다 마지막으로 본 이미지. 돌아오면 그 이미지가 상단에 남는다.
@@ -240,12 +241,35 @@ export function DetailRoute() {
         setTalk(undefined);
         setLead(undefined);
         setExitingToSummary(false);
-        setHandlesHiddenForMorph(true);
+        setHandlesHiddenForMorph(feedPair);
         splitWanted.current = Boolean(msg.split);
         // Feed의 안내 문구("Ask Spotial anything...")에서 Full 문구로 SwapText 모션이 자연스럽게 이어지도록 트리거
-        setFromFeedPrompt(true);
+        setFromFeedPrompt(feedPair);
+        let custom: Spotlight | undefined;
+        if (msg.bundle && typeof msg.bundle === 'object' && Array.isArray(msg.bundle.saveIds)) {
+          const validSaves = getSaves(msg.bundle.saveIds);
+          if (validSaves.length) {
+            const validIds = validSaves.map((s) => s.id);
+            const heroSaveId =
+              typeof msg.bundle.heroSaveId === 'string' && validIds.includes(msg.bundle.heroSaveId)
+                ? msg.bundle.heroSaveId
+                : (validSaves.find((s) => s.image)?.id ?? validIds[0]);
+            custom = {
+              id: typeof msg.bundle.id === 'string' && msg.bundle.id ? msg.bundle.id : 'sp_custom',
+              title: typeof msg.bundle.title === 'string' && msg.bundle.title ? msg.bundle.title : 'Curated Spotlight',
+              intents:
+                Array.isArray(msg.bundle.intents) && msg.bundle.intents.length
+                  ? msg.bundle.intents.map(String)
+                  : ['Plan'],
+              theme: typeof msg.bundle.theme === 'string' && msg.bundle.theme ? msg.bundle.theme : '#E3361C',
+              heroSaveId,
+              saveIds: validIds,
+            };
+          }
+        }
         setExternalCard((prev) => ({
-          id: typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour',
+          id: custom?.id || (typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour'),
+          custom,
           run: (prev?.run ?? 0) + 1,
         }));
         requestAnimationFrame(() => {

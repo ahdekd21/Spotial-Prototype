@@ -283,13 +283,58 @@
     const source2 = rawBundle.card?.source2 || uniqueSources[1] || "Map";
     const intent = rawBundle.card?.intent || rawBundle.intents?.[0] || entryCtx.context?.for?.[0] || "Plan";
 
-    // 핵심 Pill 후보 (highlightSaveIds 순서대로 최대 4개)
-    const included=new Set();
-    const pills=orderedAssets.filter(a=>{
-      if(included.has(a.saveId))return false;
-      if(a.pill.kind==="content") window.StudioCatalog.contentStack(db._savesById.get(a.saveId),db).forEach(s=>included.add(s.id));
-      return true;
-    }).slice(0,4).map(a=>a.pill);
+    // 핵심 Pill 후보: 2열×3행(총 6칸) 영역을 2×2(Content=2칸)와 2×1(Map/Note/Calendar/Action=1칸) 조합으로 빈칸 없이 채움
+    const included = new Set();
+    const dedupedPills = [];
+    for (const a of orderedAssets) {
+      if (included.has(a.saveId)) continue;
+      if (a.pill.kind === "content" && window.StudioCatalog?.contentStack) {
+        window.StudioCatalog.contentStack(db._savesById.get(a.saveId), db).forEach(s => included.add(s.id));
+      } else {
+        included.add(a.saveId);
+      }
+      dedupedPills.push(a.pill);
+    }
+    const contentCandidates = dedupedPills.filter(p => p.kind === "content");
+    const smallCandidates = dedupedPills.filter(p => p.kind !== "content");
+    const usedKey = new Set(smallCandidates.map(p => `${p.saveId}:${p.kind}`));
+    const pushDerived = (save, kind, label, sub) => {
+      if (!save || usedKey.has(`${save.id}:${kind}`)) return;
+      usedKey.add(`${save.id}:${kind}`);
+      smallCandidates.push({ saveId: save.id, kind, label: label || save.title, sub: sub || save.sourceApp || "" });
+    };
+
+    const targetContentCount = Math.min(2, contentCandidates.length);
+    const neededSmall = 6 - targetContentCount * 2;
+    if (smallCandidates.length < neededSmall) {
+      const placeSave = orderedSaves.find(s => s.targetPlaceIds?.length || s.savedAtPlaceId);
+      if (placeSave && !smallCandidates.some(p => p.kind === "map-open")) {
+        const pObj = db._placesById.get(placeSave.targetPlaceIds?.[0] || placeSave.savedAtPlaceId);
+        pushDerived(placeSave, "map-open", pObj?.name || placeSave.title, "Open in Maps");
+      }
+      if (placeSave && !smallCandidates.some(p => p.kind === "map" || p.kind === "map-destination")) {
+        const pObj = db._placesById.get(placeSave.targetPlaceIds?.[0] || placeSave.savedAtPlaceId);
+        pushDerived(placeSave, placeSave.entities?.walkTime ? "map" : "map-destination", placeSave.entities?.walkTime || pObj?.name || placeSave.title, pObj?.area || "");
+      }
+      for (const s of orderedSaves) {
+        if (smallCandidates.length >= neededSmall) break;
+        const extAct = (s.actions || []).find(a => a.type !== "source_view" && a.type !== "open_source");
+        if (extAct) pushDerived(s, extAct.label.length > 16 ? "action-long" : "action", extAct.label, s.sourceApp);
+      }
+      for (const s of orderedSaves) {
+        if (smallCandidates.length >= neededSmall) break;
+        const txt = s.quote || s.body || "";
+        if (txt) pushDerived(s, txt.length > 46 ? "note-long" : "note", "Your note", txt);
+      }
+      for (const s of orderedSaves) {
+        if (smallCandidates.length >= neededSmall) break;
+        pushDerived(s, "action", `Open in ${s.sourceApp || "App"}`, s.title);
+      }
+    }
+
+    const finalContent = contentCandidates.slice(0, targetContentCount);
+    const finalSmall = smallCandidates.slice(0, 6 - finalContent.length * 2);
+    const pills = [...finalSmall, ...finalContent];
     const placeObj = orderedSaves.map(s => db._placesById.get(s.targetPlaceIds?.[0] || s.placeId)).find(Boolean);
     const textFor = kind => orderedSaves.find(s => db._assetsById.get(s.id)?.pill.kind === kind)?.assets?.pill;
     const noteSave = orderedSaves.find((s) => s.quote || s.kind === "message" || s.kind === "memo") || orderedSaves[0];

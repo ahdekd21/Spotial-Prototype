@@ -613,27 +613,35 @@
       this.measureDynamicMetrics();
     }
 
-    setSummaryPills(slotNodes) {
-      if (!this.widgetEls) return;
-      if (!this._defaultWidgetHtml) {
-        this._defaultWidgetHtml = this.widgetEls.map(w => w.innerHTML);
+    setSummaryPills(packedItems) {
+      if (!this.summaryWidgetsEl) return;
+      if (!this._defaultWidgetsClone) {
+        this._defaultWidgetsClone = this.widgetEls.map(w => w.cloneNode(true));
       }
-      this.widgetEls.forEach((slotEl, idx) => {
-        const node = slotNodes?.[idx] || null;
-        if (node) {
-          slotEl.classList.add("is-custom-pill");
-          slotEl.classList.remove("is-hidden-slot");
-          slotEl.replaceChildren(node);
-        } else if (slotNodes) {
-          slotEl.classList.add("is-hidden-slot");
-          slotEl.classList.remove("is-custom-pill");
-          slotEl.replaceChildren();
-        } else {
-          slotEl.classList.remove("is-custom-pill", "is-hidden-slot");
-          slotEl.innerHTML = this._defaultWidgetHtml[idx];
-        }
+      if (!Array.isArray(packedItems) || !packedItems.length) {
+        this.widgetEls.forEach(w => w.remove());
+        this.widgetEls = this._defaultWidgetsClone.map(c => {
+          const clone = c.cloneNode(true);
+          this.summaryWidgetsEl.insertBefore(clone, this.footerBarEl);
+          return clone;
+        });
+        this.syncContentDom();
+        return;
+      }
+      this.widgetEls.forEach(w => w.remove());
+      this.widgetEls = packedItems.map((item, idx) => {
+        const slotEl = document.createElement("div");
+        slotEl.className = "sc-widget is-custom-pill";
+        slotEl.dataset.w = String(idx);
+        slotEl.style.left = (item.col * 174) + "px";
+        slotEl.style.top = (item.row * 91) + "px";
+        slotEl.style.width = "174px";
+        slotEl.style.height = (item.rowSpan === 2 ? 180 : 90) + "px";
+        slotEl.append(item.node);
+        this.summaryWidgetsEl.insertBefore(slotEl, this.footerBarEl);
+        return slotEl;
       });
-      if (!slotNodes) this.syncContentDom();
+      this.render();
     }
 
     bindEvents() {

@@ -278,26 +278,41 @@
       };
       if (typeof cardUnit.syncContentDom === "function") cardUnit.syncContentDom();
       if (typeof cardUnit.setSummaryPills === "function" && Array.isArray(b.card.pills) && b.card.pills.length) {
-        const slots = [null, null, null, null, null];
-        const glowBySlot = ["92% 82%", "8% 82%", "95% 50%", "10% 50%", "90% 15%"];
-        const pickSlot = (kind) => {
-          if (kind === "content") return slots[3] ? -1 : 3;
-          const pref = kind === "map" || kind === "map-destination" || kind === "map-destination-max" ? [0, 1, 2, 4]
-            : kind === "action" || kind === "action-long" || kind === "map-open" ? [1, 0, 4, 2]
-            : kind === "note" || kind === "note-long" ? [2, 4, 0, 1]
-            : kind === "calendar" ? [4, 2, 1, 0]
-            : [0, 1, 2, 4];
-          return pref.find(i => !slots[i]) ?? -1;
-        };
-        b.card.pills.forEach(pill => {
-          const rec = db._savesById.get(pill.saveId);
-          const slotIdx = rec ? pickSlot(pill.kind) : -1;
-          if (slotIdx < 0) return;
-          const node = StudioCatalog.preview(rec, pill.kind, true, db);
-          node.querySelector(".sp-pill")?.style.setProperty("--pill-glow-pos", glowBySlot[slotIdx]);
-          slots[slotIdx] = node;
-        });
-        cardUnit.setSummaryPills(slots);
+        const contents = b.card.pills.filter(p => p.kind === "content").slice(0, 2);
+        const smalls = b.card.pills.filter(p => p.kind !== "content").slice(0, 6 - contents.length * 2);
+        const layout = contents.length === 2
+          ? [
+              { pill: smalls[0], col: 0, row: 0, rowSpan: 1, glow: "92% 82%" },
+              { pill: contents[0], col: 1, row: 0, rowSpan: 2, glow: "8% 50%" },
+              { pill: contents[1], col: 0, row: 1, rowSpan: 2, glow: "92% 50%" },
+              { pill: smalls[1], col: 1, row: 2, rowSpan: 1, glow: "8% 18%" }
+            ]
+          : contents.length === 1
+          ? [
+              { pill: smalls[0], col: 0, row: 0, rowSpan: 1, glow: "92% 82%" },
+              { pill: smalls[1], col: 1, row: 0, rowSpan: 1, glow: "8% 82%" },
+              { pill: smalls[2], col: 0, row: 1, rowSpan: 1, glow: "94% 50%" },
+              { pill: contents[0], col: 1, row: 1, rowSpan: 2, glow: "8% 50%" },
+              { pill: smalls[3], col: 0, row: 2, rowSpan: 1, glow: "90% 15%" }
+            ]
+          : [
+              { pill: smalls[0], col: 0, row: 0, rowSpan: 1, glow: "92% 82%" },
+              { pill: smalls[1], col: 1, row: 0, rowSpan: 1, glow: "8% 82%" },
+              { pill: smalls[2], col: 0, row: 1, rowSpan: 1, glow: "94% 50%" },
+              { pill: smalls[3], col: 1, row: 1, rowSpan: 1, glow: "6% 50%" },
+              { pill: smalls[4], col: 0, row: 2, rowSpan: 1, glow: "90% 15%" },
+              { pill: smalls[5], col: 1, row: 2, rowSpan: 1, glow: "10% 15%" }
+            ];
+        const packed = [];
+        for (const slot of layout) {
+          if (!slot.pill) continue;
+          const rec = db._savesById.get(slot.pill.saveId);
+          if (!rec) continue;
+          const node = StudioCatalog.preview(rec, slot.pill.kind, true, db);
+          node.querySelector(".sp-pill")?.style.setProperty("--pill-glow-pos", slot.glow);
+          packed.push({ node, col: slot.col, row: slot.row, rowSpan: slot.rowSpan });
+        }
+        cardUnit.setSummaryPills(packed);
       }
       if (typeof cardUnit.applyPalette === "function") cardUnit.applyPalette();
       if (typeof cardUnit.setExpanded === "function") cardUnit.setExpanded(cardExpanded, true);

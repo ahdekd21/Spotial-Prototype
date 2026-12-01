@@ -29,7 +29,7 @@ export function StudioWidget({form,...props}: WidgetProps & {form:string}) {
       ? {kind:'quote',saveIds:[save.id],text:edit.body || save.quote || save.body || save.title,by:edit.title || save.sourceApp} : props.page} />;
     case 'circle': return <CircleWidget {...widget} save={collection[0] || save} saves={collection} label={edit.title} />;
     case 'image':
-    case 'inset-caption': return <><ImageWidget {...widget} inset /><div className="sf-studio-caption">{form==='inset-caption' && <><p className="sf-title">{save.title}</p><p className="sf-meta">{caption}</p></>}</div></>;
+    case 'inset-caption': return <div className="sf-widget sf-studio-inset"><ImageWidget {...widget} inset /><div className="sf-studio-caption">{form==='inset-caption' && <><p className="sf-title">{save.title}</p><p className="sf-meta">{caption}</p></>}</div></div>;
     case 'video':
     case 'hero':
     case 'square':

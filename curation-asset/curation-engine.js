@@ -90,10 +90,11 @@
     const imageUrl = resolveAssetUrl(save.image);
 
     let pillKind = "note";
-    if (save.kind === "place") pillKind = "map";
+    if (save.kind === "place") pillKind = save.entities?.walkTime ? "map" : save.title.length > 16 ? "map-destination-max" : "map-destination";
     else if (hasChecklistItems(save) || hasScheduleFact(save)) pillKind = "calendar";
     else if (["product","photo","video","post","link","screenshot"].includes(save.kind)) pillKind = "content";
-    else if (action && !save.quote) pillKind = "action";
+    else if (action && !["open_source","source_view"].includes(action.type) && !save.quote) pillKind = "action";
+    if(pillKind==="note" && (save.quote || save.body || "").length>45) pillKind="note-long";
     if (Object.hasOwn(window.StudioCatalog?.pill || {}, save.assets?.pill?.type)) pillKind = save.assets.pill.type;
 
     const shortLabel = trimText(
@@ -283,7 +284,12 @@
     const intent = rawBundle.card?.intent || rawBundle.intents?.[0] || entryCtx.context?.for?.[0] || "Plan";
 
     // 핵심 Pill 후보 (highlightSaveIds 순서대로 최대 4개)
-    const pills = orderedAssets.slice(0, 4).map((a) => a.pill);
+    const included=new Set();
+    const pills=orderedAssets.filter(a=>{
+      if(included.has(a.saveId))return false;
+      if(a.pill.kind==="content") window.StudioCatalog.contentStack(db._savesById.get(a.saveId),db).forEach(s=>included.add(s.id));
+      return true;
+    }).slice(0,4).map(a=>a.pill);
     const placeObj = orderedSaves.map(s => db._placesById.get(s.targetPlaceIds?.[0] || s.placeId)).find(Boolean);
     const textFor = kind => orderedSaves.find(s => db._assetsById.get(s.id)?.pill.kind === kind)?.assets?.pill;
     const noteSave = orderedSaves.find((s) => s.quote || s.kind === "message" || s.kind === "memo") || orderedSaves[0];

@@ -1,5 +1,5 @@
 (() => {
-  const pill = { map: "Map", note: "Note", calendar: "Calendar", action: "Action", content: "Content" };
+  const pill = { map: "Map · Time", note: "Note · Short", calendar: "Calendar", action: "Action", content: "Content · Stack", "note-long":"Note · Long", "map-destination":"Map · Destination", "map-destination-max":"Map · Destination Max", "map-open":"Map · Open" };
   const chunk = {
     note: "Note", map: "Map", article: "Article", memo: "Quick Notes", shadowing: "Shadowing",
     hero: "Hero", image: "Inset glow", "inset-caption": "Inset glow + caption", square: "Square hero",
@@ -119,10 +119,12 @@
       renderChunk(host,save,type,db);
       return host;
     }
-    const key = type + "-pill";
+    const base = type.split("-")[0];
+    const key = base + "-pill";
     const el = document.createElement("div");
     el.className = "asset-form";
     el.dataset.form = key;
+    el.dataset.variant = type;
     el.style.width = "174px";
     el.style.height = (heights[key] || 200) + "px";
     const template = templates.getElementById(key);
@@ -144,7 +146,67 @@
       if (image) img.src = window.SpotialCuration.resolveAssetUrl(image);
       else img.hidden = true;
     }
+    const title = el.querySelector('[data-field=title]');
+    const label = text => Object.assign(document.createElement("span"),{textContent:text});
+    if(base==="map" && type!=="map"){
+      const target = custom.title || place?.name || save.title;
+      title.replaceChildren(label(type==="map-open"?"Open in Maps ↗":"TO"),label(target));
+      el.style.height = type==="map-open"?"88px":"92px";
+    } else if(type==="map") title.textContent=custom.title || save.entities?.walkTime || save.title;
+    if(type==="action"){
+      const act=save.actions?.find(a=>!["source_view","open_source"].includes(a.type));
+      el.replaceChildren();
+      const glyph=label(custom.platform || save.sourceApp || "↗");glyph.className="pill-glyph";
+      const copy=document.createElement("div");copy.className="cta-copy";
+      for(const value of [custom.title || act?.label || save.title,custom.body || place?.name || save.sourceApp]){
+        const line=document.createElement("div"), track=document.createElement("span");
+        track.append(label(value));line.append(track);copy.append(line);
+        requestAnimationFrame(()=>{if(!el.isConnected)return;const observer=new ResizeObserver(()=>{
+          const first=track.firstElementChild;
+          if(!line.clientWidth)return;
+          const overflow=first.scrollWidth>line.clientWidth;
+          if(overflow && track.children.length===1){const clone=first.cloneNode(true);clone.setAttribute("aria-hidden","true");track.append(clone);}
+          track.classList.toggle("moving",overflow);
+          track.style.setProperty("--duration",((first.scrollWidth+24)/22)+"s");
+          if(!overflow && track.children.length>1)track.lastChild.remove();
+        });observer.observe(line);});
+      }
+      el.append(glyph,copy);
+    }
+    if(type==="content"){
+      const members=contentStack(save,db);
+      const image=el.querySelector(".content-photo");
+      const badge=label(save.sourceApp);badge.className="stack-source";
+      const counter=label("");counter.className="stack-counter";
+      el.querySelectorAll('[data-name="Group"],[data-name="IGM"]').forEach(n=>n.hidden=true);
+      el.append(badge,counter);
+      let at=0;
+      function show(){
+        const item=members[at], path=item.assets?.pill?.image || item.image;
+        image.hidden=!path;
+        if(path)image.src=window.SpotialCuration.resolveAssetUrl(path);
+        title.textContent=item.assets?.pill?.title || item.title;
+        counter.textContent=members.length>1?(at+1)+" / "+members.length:"";
+      }
+      show();
+      if(members.length>1){
+        el.tabIndex=0;el.setAttribute("aria-label",save.sourceApp+" 저장 묶음 · 다음 저장 보기");
+        const next=event=>{event.preventDefault();event.stopPropagation();at=(at+1)%members.length;show();};
+        el.onclick=next;el.onkeydown=event=>{if(["Enter"," ","ArrowRight"].includes(event.key))next(event);};
+      }
+    }
     return el;
   }
-  window.StudioCatalog = { pill, chunk, defaults, preview, load, renderChunk, recordForDevice };
+  function contentStack(save,db){
+    const rows=[...db.saves.filter(s=>s.id!==save.id),save].sort((a,b)=>Date.parse(a.savedAt)-Date.parse(b.savedAt));
+    const index=rows.indexOf(save);
+    const adjacent=(a,b)=>a && b && a.sourceApp===save.sourceApp && b.sourceApp===save.sourceApp &&
+      [a,b].every(s=>(s.assets?.pill?.type || (["photo","video","post","link","screenshot","product"].includes(s.kind)?"content":""))==="content") &&
+      Date.parse(b.savedAt)-Date.parse(a.savedAt)<=15*60000;
+    let first=index,last=index;
+    while(adjacent(rows[first-1],rows[first]))first--;
+    while(adjacent(rows[last],rows[last+1]))last++;
+    return rows.slice(first,last+1);
+  }
+  window.StudioCatalog = { pill, chunk, defaults, contentStack, preview, load, renderChunk, recordForDevice };
 })();

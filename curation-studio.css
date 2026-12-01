@@ -652,3 +652,14 @@
 .device-chunk{display:block;width:200px;border:0;background:transparent}
 .cur-full-phone{aspect-ratio:440 / 956}
 .type-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;margin-bottom:32px}.type-gallery article{background:white;border:1px solid #d5d8ce;border-radius:14px;padding:14px}.type-gallery h3{margin:0 0 12px}.type-stage{min-height:290px;background:#262826;border-radius:10px;display:grid;place-items:center}.type-gallery:first-of-type .type-stage{min-height:195px}.type-gallery small{color:#586050}.type-gallery p{font-size:14px}
+.asset-form[data-variant="note-long"] [data-field=body]{font-size:10px!important;line-height:1.3!important;width:135px!important;-webkit-line-clamp:3}
+.asset-form[data-variant^="map-"] img[src*="Subtract"]{display:none}
+.asset-form[data-variant^="map-"] [data-field=title]{inset:0!important;display:flex;align-items:center;justify-content:center;gap:9px;max-width:100%;font-size:12px!important}
+.asset-form[data-variant^="map-"] [data-field=title] span:first-child{opacity:.6}
+.asset-form[data-variant^="map-"] [data-field=title] span:last-child{max-width:100px;white-space:normal}
+.asset-form[data-variant="map-open"] [data-field=title]{flex-direction:column;gap:3px;font-family:Familjen,sans-serif!important}
+.asset-form[data-variant="map-open"] [data-field=title] span:first-child{opacity:1;font-size:17px}
+.asset-form[data-variant="action"]{border-radius:50px;background:linear-gradient(110deg,#485039,#30332e);display:flex;align-items:center;padding:0 16px;gap:10px;color:white}
+.pill-glyph,.stack-source{border-radius:20px;background:#20241c;color:white;padding:7px;font-size:10px;max-width:55px;overflow:hidden}
+.cta-copy{min-width:0;flex:1}.cta-copy>div{overflow:hidden;white-space:nowrap;font:500 12px Familjen,sans-serif}.cta-copy>div+div{font-weight:700;font-size:18px}.cta-copy>div>span{display:inline-flex;gap:24px}.cta-copy .moving{animation:cta-roll var(--duration) linear infinite}@keyframes cta-roll{to{transform:translateX(calc(-50% - 12px))}}
+.stack-source,.stack-counter{position:absolute;bottom:17px;left:15px}.stack-counter{left:auto;right:18px;color:white;background:#20241c;border-radius:12px;padding:3px 6px;font-size:11px}.stack-counter:empty{display:none}

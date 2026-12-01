@@ -102,7 +102,7 @@
     document.getElementById("tab-library").onclick = ()=>setTab("library");
     function renderLibrary() {
       const specs = {
-        pill:["거리·장소를 핀과 한 줄로 표시","짧은 라벨 아래 인용문 또는 메모","일정 제목과 세부 내용·날짜","한 가지 행동을 짧은 문구로 표시","사진을 중심으로 출처와 라벨 표시"],
+        pill:["거리·장소를 핀과 한 줄로 표시","짧은 라벨 아래 인용문 또는 메모","일정 제목과 세부 내용·날짜","다음 행동이 필요한 맥락의 CTA. 긴 대상명은 천천히 가로 순환","같은 서비스의 연속 저장을 넘겨 보는 콘텐츠 스택","긴 인용·메모를 작은 본문 세 줄로 표시","TO와 한 줄 목적지","긴 목적지를 두 줄로 표시","지도 열기와 목적지"],
         chunk:["출처 칩과 인용문, 저장 정보","지도 배경과 장소 이름","출처, 제목, 본문 발췌","제목 아래 여러 줄의 메모","저장한 시간·수치 목록 또는 인용문","사진 위 출처·제목·설명","안쪽 사진과 하단 블러","안쪽 사진에 제목·설명 추가","정사각형 사진과 제목","여러 사진을 겹쳐 표시","사진 아래 행동 버튼","미디어 사진과 재생 표시","원형 이미지를 가로로 겹침","사진을 폴더처럼 모아 표시","이미지와 추가 기호","사진 위 진행 값과 목표 값"]
       };
       for (const group of ["pill","chunk"]) {
@@ -120,16 +120,17 @@
             const photos=db.saves.filter(s=>s.kind==="photo" && s.image && s.image!==sample.image).slice(0,2).map(s=>s.image);
             if(group==="chunk") sample.assets.chunk={moreImages:photos,...(type==="ring"?{progress:"3",goal:"9"}:{})};
             if(group==="pill"){
-              const titles={map:"3 min",calendar:"Lease renewal",action:"Open in Maps ↗",note:"Your note",content:"Saved photo"};
-              sample.assets.pill={title:titles[type],body:type==="calendar"?"Due Jan 15":sample.quote || sample.body};
+              const titles={map:"3 min",calendar:"Lease renewal",action:"Send a DM to",note:"Your note",content:"Saved photo"};
+              sample.assets.pill={type,title:titles[type] || (type==="note-long"?"Your note":type==="map-destination"?"Bus stop":"Restaurant entrance"),body:type==="action"?"Sunday Brew reservations team":type==="calendar"?"Due Jan 15":sample.body};
+              if(type==="content")sample.sourceApp="Instagram";
             }
-            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,db));
-            else StudioCatalog.renderChunk(stage,sample,type,db);
+            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,type==="content"?{...db,saves:[sample,...photos.map((image,i)=>({...sample,id:"library-"+i,title:"Capture "+(i+2),assets:{},kind:"screenshot",savedAt:new Date(Date.parse(sample.savedAt)+(i+1)*60000).toISOString(),image}))]}:db));
+            else { if(["video","inset-caption"].includes(type)){sample.sourceApp="Discord";sample.image=null;sample.title="Design review";sample.assets.chunk.body="Meeting capture";} StudioCatalog.renderChunk(stage,sample,type,db); }
           }
           const meta=document.createElement("small");
           const visual=stage.firstElementChild;
           meta.textContent=[type,visual && (group==="pill"?174:200)+" × "+parseInt(visual.style.height),record?.id].filter(Boolean).join(" · ");
-          const refs=group==="pill"?["87-2015","87-2039","87-2042","87-2045","87-2026"]:["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
+          const refs=group==="pill"?["302-592","302-871","302-874","302-851","302-591","302-1029","302-604","302-617","302-917"]:["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
           const link=document.createElement("a");
           link.href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id="+refs[i];
           link.target="_blank";link.rel="noreferrer";link.textContent="Figma 원본 ↗";link.style.display="block";

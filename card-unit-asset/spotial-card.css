@@ -483,25 +483,29 @@ spotial-card .sc-w-distance {
   top: 0;
   width: 174px;
   height: 92px;
-  background:
-    radial-gradient(85% 95% at 50% 0%, rgba(206, 255, 91, 0.22), transparent 72%),
-    rgba(238, 255, 221, 0.38);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: rgba(var(--sc-pill-rgb, 238, 255, 221), 0.22);
+  background-image:
+    radial-gradient(ellipse 75% 88% at 88% 85%, rgba(206, 255, 91, 0.24), transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.14) 100%);
+  backdrop-filter: blur(12.5px);
+  -webkit-backdrop-filter: blur(12.5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 10px;
   font-family: SpotialSyncopate, sans-serif;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.04em;
   color: #ffffff;
+  text-shadow: 0 0 24px rgba(0, 0, 0, 0.16);
 }
 
 spotial-card .sc-w-distance-ring {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -511,11 +515,12 @@ spotial-card .sc-w-info {
   width: 174px;
   height: 92px;
   padding: 15px 18px;
-  background:
-    radial-gradient(80% 100% at 88% 12%, rgba(206, 255, 91, 0.2), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.38) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: rgba(var(--sc-pill-rgb, 238, 255, 221), 0.22);
+  background-image:
+    radial-gradient(ellipse 75% 88% at 12% 85%, rgba(206, 255, 91, 0.22), transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.14) 100%);
+  backdrop-filter: blur(12.5px);
+  -webkit-backdrop-filter: blur(12.5px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -525,52 +530,77 @@ spotial-card .sc-w-note {
   left: 0;
   top: 92px;
   width: 174px;
-  height: 92px;
-  padding: 8px 18px;
-  background:
-    radial-gradient(80% 100% at 88% 12%, rgba(206, 255, 91, 0.18), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.04) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  height: 90px;
+  padding: 15px 22px 14px;
+  background-color: rgba(var(--sc-pill-rgb, 238, 255, 221), 0.22);
+  background-image:
+    radial-gradient(ellipse 72% 86% at 94% 50%, rgba(206, 255, 91, 0.22), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.14) 100%);
+  backdrop-filter: blur(12.5px);
+  -webkit-backdrop-filter: blur(12.5px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 5px;
 }
 
 spotial-card .sc-w-action {
   left: 174px;
-  top: 0;
+  top: 2px;
   width: 174px;
-  height: 92px;
-  background:
-    radial-gradient(85% 95% at 88% 15%, rgba(206, 255, 91, 0.2), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.34) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 3.6px solid rgba(206, 255, 91, calc(1 - var(--skeleton, 0)));
+  height: 88px;
+  padding: 0 18px;
+  background-color: rgba(var(--sc-pill-rgb, 238, 255, 221), 0.22);
+  background-image:
+    radial-gradient(ellipse 75% 88% at 12% 85%, rgba(206, 255, 91, 0.22), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.34) 100%);
+  backdrop-filter: blur(12.5px);
+  -webkit-backdrop-filter: blur(12.5px);
+  border: 4px solid rgba(206, 255, 91, calc(1 - var(--skeleton, 0)));
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
+  gap: 4px;
   font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.04em;
+  font-size: 16px;
+  letter-spacing: -0.03em;
   color: #ffffff;
+}
+
+spotial-card .sc-w-action-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+spotial-card .sc-w-action-sub span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 spotial-card .sc-w-checklist {
   left: 0;
   top: 184px;
   width: 174px;
-  height: 88px;
-  padding: 15px 18px;
-  background:
-    radial-gradient(80% 100% at 88% 88%, rgba(206, 255, 91, 0.18), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.38) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  height: 90px;
+  padding: 17px 22px 14px;
+  background-color: rgba(var(--sc-pill-rgb, 238, 255, 221), 0.22);
+  background-image:
+    radial-gradient(ellipse 74% 86% at 88% 12%, rgba(206, 255, 91, 0.22), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.14) 100%);
+  backdrop-filter: blur(12.5px);
+  -webkit-backdrop-filter: blur(12.5px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 3px;
 }
 
 spotial-card .sc-w-photo {
@@ -580,6 +610,25 @@ spotial-card .sc-w-photo {
   height: 180px;
   border-radius: 0;
   background: transparent;
+}
+
+spotial-card .sc-widget.is-custom-pill {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: visible;
+  display: block;
+}
+
+spotial-card .sc-widget.is-custom-pill > .asset-form {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+spotial-card .sc-widget.is-hidden-slot {
+  display: none !important;
 }
 
 spotial-card .sc-photo-svg {
@@ -593,26 +642,41 @@ spotial-card .sc-photo-label {
   inset: 0;
   display: grid;
   place-items: center;
-  color: rgba(255, 255, 255, 0.65);
-  font: 500 13px/1.2 SpotialInter, sans-serif;
+  padding: 0 12px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.68);
+  font: 600 13.5px/1.2 SpotialInter, sans-serif;
   pointer-events: none;
 }
 
 spotial-card .sc-w-title {
   font-weight: 700;
-  font-size: 20px;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  font-size: 16px;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
   color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 spotial-card .sc-w-meta {
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+spotial-card .sc-w-note .sc-w-meta {
+  font-size: 10px;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.04em;
-  color: rgba(255, 255, 255, 0.76);
-  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: 0;
 }
 
 spotial-card .sc-w-hours {
@@ -629,12 +693,24 @@ spotial-card .sc-w-hours strong {
 }
 
 spotial-card .sc-w-quote {
-  font-weight: 500;
-  font-size: 17px;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
   color: #fff;
-  margin-top: 4px;
+  margin-top: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+spotial-card .sc-w-note[data-note-variant="long"] .sc-w-quote {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  -webkit-line-clamp: 3;
 }
 
 spotial-card .sc-footer-bar {

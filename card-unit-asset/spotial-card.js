@@ -295,8 +295,16 @@
 
           <div class="sc-summary-widgets">
             <div class="sc-widget sc-w-distance" data-w="0">
-              <svg class="sc-w-distance-ring" viewBox="0 0 174 92" fill="none">
+              <svg class="sc-w-distance-ring" viewBox="0 0 174 92" fill="none" aria-hidden="true">
                 <path d="M167 46C167 23.909 149.091 6 127 6H47C24.909 6 7 23.909 7 46C7 68.091 24.909 86 47 86H127C137.413 86 146.897 82.021 154.014 75.5" stroke="#CEFF5B" stroke-width="4" stroke-linecap="round"/>
+                <g fill="#CEFF5B">
+                  <path d="M158.939 56.368C158.742 56.9648 158.711 57.6033 158.848 58.2164L159.267 60.0838C159.494 61.0982 159.365 62.1599 158.903 63.0912L158.182 64.542C157.458 65.9985 158.194 67.7584 159.739 68.2672C160.96 68.6691 162.294 68.1446 162.914 67.019L166.514 60.4849C166.933 59.7256 166.904 58.7991 166.439 58.067C165.435 56.4845 163.848 55.3622 162.022 54.9428L161.626 54.8518C160.473 54.587 159.309 55.244 158.939 56.367L158.939 56.368Z"/>
+                  <path d="M160.575 54.303C161.318 54.5476 162.131 54.1057 162.391 53.3161C162.651 52.5264 162.259 51.6881 161.517 51.4435C160.774 51.199 159.961 51.6409 159.701 52.4305C159.441 53.2201 159.832 54.0585 160.575 54.303Z"/>
+                  <path d="M163.302 54.5841C163.756 54.7334 164.252 54.4635 164.411 53.9813C164.569 53.4991 164.331 52.9872 163.877 52.8379C163.424 52.6886 162.928 52.9585 162.769 53.4407C162.61 53.9229 162.849 54.4349 163.302 54.5841Z"/>
+                  <path d="M164.878 55.6736C165.261 55.7997 165.68 55.5718 165.814 55.1646C165.948 54.7574 165.746 54.3251 165.363 54.199C164.98 54.0729 164.561 54.3008 164.427 54.708C164.293 55.1152 164.495 55.5475 164.878 55.6736Z"/>
+                  <path d="M166.14 56.7591C166.454 56.8626 166.798 56.6755 166.908 56.3413C167.018 56.0071 166.852 55.6522 166.538 55.5487C166.224 55.4452 165.88 55.6323 165.77 55.9665C165.66 56.3007 165.825 56.6556 166.14 56.7591Z"/>
+                  <path d="M166.986 57.9746C167.253 58.0625 167.545 57.9037 167.638 57.62C167.732 57.3363 167.591 57.0351 167.324 56.9472C167.057 56.8593 166.765 57.0181 166.672 57.3018C166.579 57.5855 166.719 57.8867 166.986 57.9746Z"/>
+                </g>
               </svg>
               <svg width="18" height="22" viewBox="0 0 20 24" fill="none" aria-hidden="true">
                 <path d="M10 1C5.03 1 1 5.03 1 10C1 15.8 10 23 10 23C10 23 19 15.8 19 10C19 5.03 14.97 1 10 1ZM10 13.5C8.07 13.5 6.5 11.93 6.5 10C6.5 8.07 8.07 6.5 10 6.5C11.93 6.5 13.5 8.07 13.5 10C13.5 11.93 11.93 13.5 10 13.5Z" fill="#fff"/>
@@ -304,7 +312,15 @@
               <span data-bind="distance">3 min</span>
             </div>
 
-            <div class="sc-widget sc-w-action" data-w="1" data-bind="actionLabel">Open in Maps ↗</div>
+            <div class="sc-widget sc-w-action" data-w="1">
+              <span data-bind="actionLabel">Open in Maps ↗</span>
+              <span class="sc-w-action-sub">
+                <svg width="9" height="10" viewBox="0 0 10 11" fill="none" aria-hidden="true">
+                  <path d="M5 0.5C6.02 0.5 7.04 0.86 7.83 1.57C9.46 3.05 9.35 5.61 7.74 7.11C6.89 7.9 5.93 8.82 5.41 9.34C5.19 9.55 4.82 9.55 4.6 9.34C4.07 8.82 3.11 7.9 2.26 7.11C0.65 5.61 0.54 3.05 2.17 1.57C2.96 0.86 3.98 0.5 5 0.5ZM5 2.47C4.09 2.47 3.36 3.15 3.36 3.99C3.36 4.83 4.09 5.51 5 5.51C5.91 5.51 6.64 4.83 6.64 3.99C6.64 3.15 5.91 2.47 5 2.47Z" fill="white"/>
+                </svg>
+                <span data-bind="placeName">restaurant</span>
+              </span>
+            </div>
 
             <div class="sc-widget sc-w-note" data-w="2">
               <div class="sc-w-meta" data-bind="noteLabel">Your note · Jordan’s pick</div>
@@ -588,14 +604,42 @@
         const key = el.dataset.bind;
         if (this.content[key] != null) el.textContent = this.content[key];
       }
+      const noteWidget = this.querySelector(".sc-w-note");
+      if (noteWidget && !noteWidget.classList.contains("is-custom-pill")) {
+        const quoteLen = String(this.content.noteQuote || "").length;
+        noteWidget.dataset.noteVariant = quoteLen > 46 ? "long" : "short";
+      }
       this.buildSummaryCopy();
       this.measureDynamicMetrics();
+    }
+
+    setSummaryPills(slotNodes) {
+      if (!this.widgetEls) return;
+      if (!this._defaultWidgetHtml) {
+        this._defaultWidgetHtml = this.widgetEls.map(w => w.innerHTML);
+      }
+      this.widgetEls.forEach((slotEl, idx) => {
+        const node = slotNodes?.[idx] || null;
+        if (node) {
+          slotEl.classList.add("is-custom-pill");
+          slotEl.classList.remove("is-hidden-slot");
+          slotEl.replaceChildren(node);
+        } else if (slotNodes) {
+          slotEl.classList.add("is-hidden-slot");
+          slotEl.classList.remove("is-custom-pill");
+          slotEl.replaceChildren();
+        } else {
+          slotEl.classList.remove("is-custom-pill", "is-hidden-slot");
+          slotEl.innerHTML = this._defaultWidgetHtml[idx];
+        }
+      });
+      if (!slotNodes) this.syncContentDom();
     }
 
     bindEvents() {
       // Multi-touch Pinch & Ctrl+Wheel Pinch -> Custom Spring Smart Animate
       this.shellEl.addEventListener("pointerdown", e => {
-        if (e.target.closest("[data-action]")) return;
+        if (e.target.closest("[data-action], .sp-clover-track, .sp-clover-dot")) return;
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.activePointers.size === 2) {
           const pts = [...this.activePointers.values()];
@@ -884,6 +928,12 @@
       const g = this.genProgress;
       const pal = this.activePalette;
       const themeRgb = hexToRgb(pal.hex);
+      const pillRgb = `${Math.round(255 * 0.78 + themeRgb.r * 0.22)}, ${Math.round(255 * 0.78 + themeRgb.g * 0.22)}, ${Math.round(255 * 0.78 + themeRgb.b * 0.22)}`;
+      if (this._lastPillRgb !== pillRgb) {
+        this._lastPillRgb = pillRgb;
+        this.style.setProperty("--sc-pill-rgb", pillRgb);
+        this.style.setProperty("--pill-card-rgb", pillRgb);
+      }
 
       // 1. Always-visible Color Background & Smart Animate Height + iOS 60% Squircle (R56)
       const H = Math.max(360, lerp(CARD_H_FEED, CARD_H_SUMMARY, e));

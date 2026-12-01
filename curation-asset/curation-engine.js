@@ -43,7 +43,7 @@
     ticket: "image"
   };
 
-  const WIDGET_ORDER = ["video", "shadowing", "map", "circle", "note", "article", "memo", "image"];
+
 
   function resolveAssetUrl(path) {
     if (!path || typeof path !== "string") return "";
@@ -66,6 +66,9 @@
   // full-app/src/detail/compose.ts의 widgetFor 규칙과 1:1 동기화
   function widgetForSave(save) {
     if (!save) return "note";
+    const catalog = window.StudioCatalog;
+    if (catalog && Object.hasOwn(catalog.chunk, save.assets?.chunk?.type)) return save.assets.chunk.type;
+    if (catalog?.defaults.has(save.id)) return catalog.defaults.get(save.id);
     if (save.kind === "memo" && String(save.body || "").includes("\n")) return "memo";
     if (save.kind === "screenshot" && save.quote) return "article";
     if (hasChecklistItems(save) || hasScheduleFact(save)) return "shadowing";
@@ -88,11 +91,10 @@
 
     let pillKind = "note";
     if (save.kind === "place") pillKind = "map";
-    else if (hasChecklistItems(save)) pillKind = "checklist";
-    else if (save.kind === "product") pillKind = "product";
-    else if (save.kind === "photo" || save.kind === "video" || save.kind === "post") pillKind = "media";
-    else if (save.kind === "link") pillKind = "article";
-    else if (action) pillKind = "action";
+    else if (hasChecklistItems(save) || hasScheduleFact(save)) pillKind = "calendar";
+    else if (["product","photo","video","post","link","screenshot"].includes(save.kind)) pillKind = "content";
+    else if (action && !save.quote) pillKind = "action";
+    if (Object.hasOwn(window.StudioCatalog?.pill || {}, save.assets?.pill?.type)) pillKind = save.assets.pill.type;
 
     const shortLabel = trimText(
       save.title || place?.name || save.sourceApp || save.id,
@@ -112,14 +114,14 @@
       pill: {
         kind: pillKind,
         badge: save.sourceApp || save.kind || "Saved",
-        label: shortLabel,
-        sub: shortSub,
+        label: save.assets?.pill?.title || shortLabel,
+        sub: save.assets?.pill?.body || shortSub,
         quote: trimText(save.quote || save.body || "", 68),
         actionLabel: action?.label || "",
         placeName: place?.name || "",
         placeArea: place?.area || "",
         saveId: save.id,
-        imageUrl
+        imageUrl: resolveAssetUrl(save.assets?.pill?.image || save.image)
       }
     };
   }
@@ -135,7 +137,11 @@
     db._savesById = new Map(db.saves.map((s) => [s.id, s]));
     db._placesById = new Map(db.places.map((p) => [p.id, p]));
     db._peopleById = new Map(db.people.map((p) => [p.id, p]));
-    db._spotlightsById = new Map(db.spotlights.map((sp) => [sp.id, sp]));
+    db._spotlightsById = new Map(db.spotlights.map(sp => [sp.id, {...sp,saveIds:[...sp.saveIds]}]));
+    for (const save of db.saves) {
+      const group = db._spotlightsById.get(save.studioGroup);
+      if (group && !group.saveIds.includes(save.id)) group.saveIds.push(save.id);
+    }
     db._assetsById = new Map(db.saves.map((s) => [s.id, deriveSaveAssets(s, db)]));
     return db;
   }
@@ -151,7 +157,7 @@
   function auditDatabase(db) {
     const seen = new Set();
     const usedInSpotlights = new Set();
-    for (const sp of db.spotlights) {
+    for (const sp of db._spotlightsById.values()) {
       for (const id of sp.saveIds || []) usedInSpotlights.add(id);
     }
 
@@ -167,7 +173,7 @@
       if (!save.body && !save.quote) warnings.push("body/quote 모두 비어 있음");
       if (save.placeId && !db._placesById.has(save.placeId)) issues.push(`잘못된 placeId (${save.placeId})`);
       if (save.savedAtPlaceId && !db._placesById.has(save.savedAtPlaceId)) issues.push(`잘못된 savedAtPlaceId (${save.savedAtPlaceId})`);
-      if (!save.image) warnings.push("image 미등록");
+
       if (!usedInSpotlights.has(save.id)) warnings.push("기본 Spotlight 미포함 (자유 발화 후보)");
 
       const derived = db._assetsById.get(save.id) || deriveSaveAssets(save, db);
@@ -240,16 +246,7 @@
   // saveId 목록에서 Full 청크 미리보기 구성
   function buildFullChunks(bundleId, saveIds, db) {
     const saves = saveIds.map((id) => db._savesById.get(id)).filter(Boolean);
-    const aloneProduct = saves.filter((s) => s.kind === "product").length < 2;
-    const typeOf = (s) => {
-      const w = widgetForSave(s);
-      return aloneProduct && w === "circle" ? "article" : w;
-    };
-    return WIDGET_ORDER.flatMap((type) => {
-      const members = saves.filter((s) => typeOf(s) === type);
-      if (!members.length) return [];
-      return [{ id: `${bundleId}:${type}`, type, saveIds: members.map((s) => s.id) }];
-    });
+    return saves.map(s => ({id:`${bundleId}:${s.id}`,type:widgetForSave(s),saveIds:[s.id]}));
   }
 
   // DB Save 목록 + API 생성 텍스트를 합쳐 Feed·Context·Full 통합 번들로 하이드레이션
@@ -287,8 +284,8 @@
 
     // 핵심 Pill 후보 (highlightSaveIds 순서대로 최대 4개)
     const pills = orderedAssets.slice(0, 4).map((a) => a.pill);
-    const placeSave = orderedSaves.find((s) => s.placeId && db._placesById.has(s.placeId));
-    const placeObj = placeSave ? db._placesById.get(placeSave.placeId) : null;
+    const placeObj = orderedSaves.map(s => db._placesById.get(s.targetPlaceIds?.[0] || s.placeId)).find(Boolean);
+    const textFor = kind => orderedSaves.find(s => db._assetsById.get(s.id)?.pill.kind === kind)?.assets?.pill;
     const noteSave = orderedSaves.find((s) => s.quote || s.kind === "message" || s.kind === "memo") || orderedSaves[0];
     const actionSave = orderedSaves.find((s) => (s.actions || []).some((a) => a.type !== "source_view"));
     const primaryAction = actionSave?.actions?.find((a) => a.type !== "source_view");
@@ -348,14 +345,14 @@
         media3Summary: placeObj ? "Map" : (mediaLabels[3] || "View"),
         mediaImages,
         distance: rawBundle.card?.distance || (placeObj?.area ? placeObj.area : "Nearby"),
-        placeName: rawBundle.card?.placeName || placeObj?.name || pills[0]?.label || titleSummary,
+        placeName: textFor("map")?.title || rawBundle.card?.placeName || placeObj?.name || pills[0]?.label || titleSummary,
         address: rawBundle.card?.address || (placeObj?.area ? `• ${placeObj.area}` : `• ${orderedSaves.length} saves`),
         hours: rawBundle.card?.hours || (hasScheduleFact(noteSave) ? "Open" : "Today"),
-        checkLine2: rawBundle.card?.checkLine2 || `• ${pills[1]?.label || pills[0]?.sub || "Ready to open"}`,
-        noteLabel: rawBundle.card?.noteLabel || `${noteSave?.sourceApp || "Saved"} · Key note`,
-        noteQuote: rawBundle.card?.noteQuote || `“${trimText(noteSave?.quote || noteSave?.body || summaryText, 58)}”`,
-        actionLabel: rawBundle.card?.actionLabel || (primaryAction ? `${primaryAction.label} ↗` : "Open Spotlight ↗"),
-        photoLabel: rawBundle.card?.photoLabel || trimText(heroSave?.title || "Saved photo", 18),
+        checkLine2: textFor("calendar")?.body || rawBundle.card?.checkLine2 || `• ${pills[1]?.label || pills[0]?.sub || "Ready to open"}`,
+        noteLabel: textFor("note")?.title || rawBundle.card?.noteLabel || `${noteSave?.sourceApp || "Saved"} · Key note`,
+        noteQuote: textFor("note")?.body || rawBundle.card?.noteQuote || `“${trimText(noteSave?.quote || noteSave?.body || summaryText, 58)}”`,
+        actionLabel: textFor("action")?.title || rawBundle.card?.actionLabel || (primaryAction ? `${primaryAction.label} ↗` : "Open Spotlight ↗"),
+        photoLabel: textFor("content")?.title || rawBundle.card?.photoLabel || trimText(heroSave?.title || "Saved photo", 18),
         pills
       },
       full: {
@@ -438,11 +435,13 @@
   // API에 넘길 초경량 DB 인덱스 (토큰·연산 최소화)
   function buildCompactDbIndex(db) {
     return db.saves.map((s) => {
-      const place = s.placeId ? db._placesById.get(s.placeId) : null;
+      const place = db._placesById.get(s.targetPlaceIds?.[0] || s.savedAtPlaceId);
       const asset = db._assetsById.get(s.id);
       return {
         id: s.id,
         kind: s.kind,
+        pill: asset?.pill.kind,
+        savedAt: s.savedAt,
         chunk: asset?.chunkType || widgetForSave(s),
         sourceApp: s.sourceApp,
         place: place ? `${place.name} (${place.area})` : null,
@@ -487,7 +486,7 @@
 
     // 각 Save 연관 점수 계산
     const scoredSaves = db.saves.map((s) => {
-      const place = s.placeId ? db._placesById.get(s.placeId) : null;
+      const place = db._placesById.get(s.targetPlaceIds?.[0] || s.savedAtPlaceId);
       const hay = [
         s.id, s.title, s.quote, s.body, s.sourceApp, s.kind,
         place?.name, place?.area, ...(s.tags || [])
@@ -503,7 +502,7 @@
     });
 
     // 기존 Spotlight 클러스터별로 점수 집계 + 상위 매칭 Save 우선 정렬
-    const rankedSpotlights = db.spotlights.map((sp) => {
+    const rankedSpotlights = [...db._spotlightsById.values()].map((sp) => {
       const memberScores = sp.saveIds.map((id) => {
         const hit = scoredSaves.find((x) => x.save.id === id);
         return { id, score: hit ? hit.score : 0 };
@@ -518,6 +517,12 @@
       return { sp, total, sortedIds, topHits: memberScores.filter((m) => m.score > 0).map((m) => m.id) };
     });
 
+    const grouped = new Set([...db._spotlightsById.values()].flatMap(sp => sp.saveIds));
+    const extra = scoredSaves.filter(hit => hit.score > 0 && !grouped.has(hit.save.id)).sort((a,b) => b.score-a.score);
+    if (extra.length) {
+      const ids = extra.map(hit => hit.save.id);
+      rankedSpotlights.push({sp:{id:"studio_matches",title:extra[0].save.title}, total:extra.reduce((sum,hit)=>sum+hit.score,0), sortedIds:ids, topHits:ids});
+    }
     rankedSpotlights.sort((a, b) => b.total - a.total);
     const matched = rankedSpotlights.filter((x) => x.total > 0).slice(0, 3);
     const chosen = matched.length ? matched : rankedSpotlights.slice(0, 3);
@@ -597,7 +602,7 @@
         history,
         systemPrompt: customSystemPrompt || DEFAULT_SYSTEM_PROMPT,
         saves: buildCompactDbIndex(db),
-        existingSpotlights: db.spotlights.map((sp) => ({
+        existingSpotlights: [...db._spotlightsById.values()].map((sp) => ({
           id: sp.id,
           title: sp.title,
           theme: sp.theme,

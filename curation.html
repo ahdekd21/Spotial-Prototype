@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="curation-studio.css">
   <script defer src="context-asset/context.js"></script>
   <script defer src="card-unit-asset/spotial-card.js"></script>
+  <script defer src="curation-asset/catalog.js"></script>
+  <script defer src="curation-asset/library.js"></script>
+  <script defer src="curation-asset/editor.js"></script>
   <script defer src="curation-asset/curation-engine.js"></script>
   <script defer src="curation-studio.js"></script>
 </head>
@@ -27,22 +30,22 @@
         <a href="card.html">개별 카드</a>
         <a href="context.html">맥락전달</a>
       </nav>
-      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=60-77" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
+      <a class="figma" href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id=87-995" target="_blank" rel="noreferrer">Figma 원본 ↗</a>
     </div>
   </header>
 
   <main>
     <p class="breadcrumb">Spotial Feed <span>/</span> 에셋 스튜디오</p>
     <div class="cur-top-bar">
-      <h1>DB · 큐레이션 스튜디오</h1>
+      <h1>로우데이터 스튜디오</h1>
       <div class="cur-view-tabs" role="tablist" aria-label="작업 뷰 전환">
-        <button type="button" id="tab-sim" role="tab" aria-selected="true">전 화면 큐레이션 프리뷰</button>
-        <button type="button" id="tab-db" role="tab" aria-selected="false">DB 관리 · 무결성 검수</button>
+        <button type="button" id="tab-db" role="tab" aria-selected="true">로우데이터 관리</button>
+        <button type="button" id="tab-sim" role="tab" aria-selected="false">맥락별 조합</button>
       </div>
     </div>
 
     <!-- ==================== VIEW 1: 전 화면 큐레이션 프리뷰 ==================== -->
-    <section id="view-sim" aria-label="전 화면 큐레이션 프리뷰">
+    <section hidden id="view-sim" aria-label="전 화면 큐레이션 프리뷰">
       <div class="cur-control-panel">
         <div class="cur-row">
           <span class="cur-row-label">4개 출발 스크린</span>
@@ -85,6 +88,7 @@
         </div>
       </div>
 
+      <div id="comparison" class="composition-compare" hidden></div>
       <div class="cur-sim-grid">
         <!-- COL 1: 상단 맥락전달 + 1~3위 피드 카드 + 핵심 Pill -->
         <section class="panel">
@@ -134,22 +138,8 @@
 
         <!-- COL 2: 연동된 실제 Full 스크린 (iframe) -->
         <section class="panel">
-          <header class="panel-head">
-            <div class="head-left">
-              <h2>연동 Full 스크린</h2>
-              <span id="full-chunk-badge" class="state-badge">동기화 대기</span>
-            </div>
-            <button type="button" id="reload-full" class="cur-ghost-btn">↻ 새로고침</button>
-          </header>
-
-          <div class="cur-stage-dark">
-            <div class="cur-full-phone">
-              <iframe id="curation-full-frame" src="full-app/dist/index.html#/full?id=sp_bondi" title="연동 Full 스크린 미리보기" allow="microphone"></iframe>
-            </div>
-            <p class="gesture-hint">
-              <span><strong>타일 클릭</strong> Source View · Original까지 실제 DB ID 연동 확인</span>
-            </p>
-          </div>
+          <header class="panel-head"><h2>선택된 Chunk</h2><span id="full-chunk-badge"></span></header>
+          <div id="composition-chunks" class="composition-chunks"></div>
         </section>
 
         <!-- COL 3: 트레이스 · 프롬프트 · JSON Export -->
@@ -202,7 +192,15 @@
     </section>
 
     <!-- ==================== VIEW 2: DB 관리 · 무결성 검수 ==================== -->
-    <section id="view-db" hidden aria-label="DB 관리 및 무결성 검수">
+    <section id="view-db" aria-label="DB 관리 및 무결성 검수">
+      <div class="library-actions">
+        <div><strong id="storage-mode">이 브라우저에 저장</strong><small>프로젝트 원본에 반영하려면 full-app/src/data/olivia.json을 연결하세요.</small></div>
+        <button type="button" id="db-export-json" class="cur-ghost-btn">DB 내보내기</button>
+        <button type="button" class="cur-ghost-btn" id="connect-db">DB 파일 연결</button>
+        <button type="button" class="cur-submit-btn" id="new-record">로우데이터 추가</button>
+      </div>
+      <div id="library-status" role="status"></div>
+      <details class="db-checks"><summary>데이터 및 이미지 점검</summary>
       <div class="cur-db-summary">
         <div class="cur-stats">
           <span id="stat-total" class="cur-stat-pill">전체 0건</span>
@@ -212,18 +210,19 @@
         </div>
         <div class="cur-row">
           <button type="button" id="db-recheck-imgs" class="cur-ghost-btn">↻ 이미지 무결성 재검사</button>
-          <button type="button" id="db-export-json" class="cur-submit-btn" style="padding:8px 14px">수정된 DB JSON 내보내기</button>
+
         </div>
       </div>
 
+      </details>
       <div class="cur-db-grid">
         <section class="panel">
           <div class="cur-db-toolbar">
-            <input id="db-search" type="search" placeholder="saveId, 제목, 앱, 태그, 장소 검색…">
+            <input aria-label="로우데이터 검색" id="db-search" type="search" placeholder="saveId, 제목, 앱, 태그, 장소 검색…">
             <div class="cur-mode-switch" role="group" aria-label="DB 필터">
               <button type="button" data-db-filter="all" aria-pressed="true">전체</button>
               <button type="button" data-db-filter="error" aria-pressed="false">오류·깨짐</button>
-              <button type="button" data-db-filter="warning" aria-pressed="false">경고</button>
+              <button type="button" data-db-filter="missing" aria-pressed="false">이미지 미등록</button>
               <button type="button" data-db-filter="image" aria-pressed="false">이미지 있음</button>
             </div>
           </div>
@@ -236,7 +235,7 @@
             <span id="db-detail-chunk" class="state-badge">—</span>
           </header>
           <div id="db-detail-body" class="cur-db-detail">
-            <p style="margin:0;color:#62675b;font-size:13px">좌측 리스트에서 DB 항목을 선택하면 사전 세팅된 Pill · Full 청크 · 이미지 상태 및 임시 편집기가 열립니다.</p>
+            <p style="margin:0;color:#62675b;font-size:13px">목록에서 원본을 선택하세요.</p>
           </div>
         </aside>
       </div>

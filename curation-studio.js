@@ -34,9 +34,7 @@
     const cardReplayGen = document.getElementById("card-replay-gen");
     const pillsStrip = document.getElementById("cur-pills-strip");
     const pillCountLabel = document.getElementById("pill-count-label");
-    const fullFrame = document.getElementById("curation-full-frame");
     const fullChunkBadge = document.getElementById("full-chunk-badge");
-    const reloadFullBtn = document.getElementById("reload-full");
     const traceSummary = document.getElementById("trace-summary");
     const traceReason = document.getElementById("trace-reason");
     const traceSaveIds = document.getElementById("trace-save-ids");
@@ -71,7 +69,7 @@
     let activeIdx = 0;
     let cardExpanded = false;
     let cardUnit = null;
-    let fullReady = false;
+    let runVersion = 0;
     let dbFilter = "all";
     let selectedSaveId = null;
 
@@ -101,30 +99,30 @@
     tabSim.addEventListener("click", () => setTab("sim"));
     tabDb.addEventListener("click", () => setTab("db"));
 
-    // Full iframe 준비 신호 수신
-    window.addEventListener("message", (e) => {
-      const msg = e.data;
-      if (!msg || typeof msg !== "object") return;
-      if (msg.type === "spotial-full-booted") {
-        fullReady = true;
-        syncFullIframe();
-      }
-    });
-    fullFrame.addEventListener("load", () => {
-      fullReady = true;
-      window.setTimeout(syncFullIframe, 120);
-    });
-    reloadFullBtn.addEventListener("click", () => {
-      fullReady = false;
-      const b = bundles[activeIdx];
-      fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(b?.spotlightId || "sp_bondi")}&t=${Date.now()}`;
-    });
+    function openRecord(id) {
+      const item = audit.items.find(x => x.save.id === id);
+      if (!item) return;
+      selectedSaveId = id;
+      setTab("db");
+      renderDbDetail(item);
+    }
 
-    function syncFullIframe() {
-      const b = bundles[activeIdx];
-      if (!b || !fullReady || !fullFrame.contentWindow) return;
-      fullFrame.contentWindow.postMessage({ type: "spotial-show-full", bundle: b.full }, "*");
-      fullChunkBadge.textContent = `${b.full.chunks.length}청크 · ${b.full.saveIds.length}건 연동`;
+    function renderComposition(bundle) {
+      const mount = document.getElementById("composition-chunks");
+      mount.replaceChildren();
+      for (const id of bundle.full.saveIds) {
+        const record = db._savesById.get(id);
+        const type = api.widgetForSave(record);
+        const button = document.createElement("button");
+        button.className = "chunk-source";
+        button.append(StudioCatalog.preview(record,type,false,db));
+        const label = document.createElement("small");
+        label.textContent = id + " · " + StudioCatalog.chunk[type];
+        button.append(label);
+        button.onclick = () => openRecord(id);
+        mount.append(button);
+      }
+      fullChunkBadge.textContent = bundle.full.saveIds.length + "개 원본";
     }
 
     function renderHistory() {
@@ -209,29 +207,14 @@
       pillsStrip.replaceChildren();
       pillCountLabel.textContent = `${b.card.pills.length}개`;
       b.card.pills.forEach((pill) => {
-        const el = document.createElement("div");
-        el.className = "cur-pill-card" + (hiSet.has(pill.saveId) ? " is-highlight" : "");
-        const thumb = document.createElement("div");
-        thumb.className = "cur-pill-thumb";
-        if (pill.imageUrl) {
-          const img = document.createElement("img");
-          img.src = pill.imageUrl;
-          img.alt = "";
-          thumb.append(img);
-        } else {
-          thumb.textContent = pill.kind.toUpperCase();
-        }
-        const meta = document.createElement("div");
-        meta.className = "cur-pill-meta";
-        const badge = document.createElement("span");
-        badge.className = "cur-pill-badge";
-        badge.textContent = `${pill.badge} · ${pill.kind}`;
-        const title = document.createElement("b");
-        title.textContent = pill.label;
-        const sub = document.createElement("small");
-        sub.textContent = pill.sub || pill.quote || pill.saveId;
-        meta.append(badge, title, sub);
-        el.append(thumb, meta);
+        const record = db._savesById.get(pill.saveId);
+        const el = document.createElement("button");
+        el.className = "chunk-source";
+        el.append(StudioCatalog.preview(record,pill.kind,true,db));
+        const label = document.createElement("small");
+        label.textContent = pill.saveId + " · " + StudioCatalog.pill[pill.kind];
+        el.append(label);
+        el.onclick = () => openRecord(pill.saveId);
         pillsStrip.append(el);
       });
 
@@ -239,7 +222,8 @@
       traceReason.textContent = b.reason || "—";
       traceSaveIds.replaceChildren();
       b.full.saveIds.forEach((sid) => {
-        const chip = document.createElement("span");
+        const chip = document.createElement("button");
+        chip.onclick = () => openRecord(sid);
         chip.className = "cur-id-chip" + (hiSet.has(sid) ? " is-hi" : "");
         chip.textContent = sid;
         chip.title = hiSet.has(sid) ? "강조 Pill 우선 항목" : "묶음 포함 항목";
@@ -250,12 +234,12 @@
       b.full.chunks.forEach((ch) => {
         const row = document.createElement("div");
         row.className = "cur-chunk-row";
-        row.innerHTML = `<b>${ch.type}</b><span>${ch.saveIds.join(", ")}</span>`;
+        row.textContent = StudioCatalog.chunk[ch.type] + " · " + ch.saveIds.join(", ");
         traceChunks.append(row);
       });
 
       // 6) Full 스크린 iframe 즉시 동기화
-      syncFullIframe();
+      renderComposition(b);
     }
 
     function renderBundleTabs() {
@@ -283,6 +267,7 @@
 
     async function runCuration() {
       if (!db) return;
+      const version = ++runVersion;
       renderHistory();
       utteranceSubmit.disabled = true;
       runStatus.textContent = history.length ? "큐레이션 중…" : "0ms 프리셋";
@@ -295,6 +280,7 @@
         db
       });
 
+      if (version !== runVersion) return;
       utteranceSubmit.disabled = false;
       bundles = result.bundles || [];
       activeIdx = 0;
@@ -308,6 +294,35 @@
             : `로컬 폴백 · ${result.latencyMs}ms`;
       traceSummary.textContent = `${result.trace} (${result.latencyMs}ms)`;
 
+      const compare = document.getElementById("comparison");
+      compare.hidden = !history.length;
+      compare.replaceChildren();
+      if (history.length) {
+        const base = api.getEntryPresetBundles(entryKey, db);
+        for (const [heading, items] of [["기본 맥락",base],["추가 맥락 · " + history.at(-1),bundles]]) {
+          const col = document.createElement("section");
+          const h = document.createElement("h3");
+          h.textContent = heading;
+          col.append(h);
+          for (const item of items) {
+            const row = document.createElement("p");
+            row.textContent = item.card.titleSummary + " · " + item.full.saveIds.join(", ");
+            const copy = document.createElement("small");
+            copy.textContent = (items === base ? "기본 안내 · " : result.usedMode === "gemini" ? "Gemini 생성 안내 · " : "로컬 조합 안내 · ") + item.context.text.speech;
+            row.append(copy);
+            col.append(row);
+          }
+          if (items !== base) {
+            const baseIds = new Set(base.flatMap(b => b.full.saveIds));
+            const currentIds = new Set(items.flatMap(b => b.full.saveIds));
+            const diff = document.createElement("small");
+            diff.textContent = "추가된 원본 · " + ([...currentIds].filter(id=>!baseIds.has(id)).join(", ") || "없음")
+              + " / 제외된 원본 · " + ([...baseIds].filter(id=>!currentIds.has(id)).join(", ") || "없음");
+            col.append(diff);
+          }
+          compare.append(col);
+        }
+      }
       renderBundleTabs();
       renderActiveBundle();
     }
@@ -398,7 +413,7 @@
       if (!audit) return;
       const errCount = audit.items.filter((it) => it.issues.length > 0).length;
       const warnCount = audit.items.filter((it) => it.issues.length === 0 && it.warnings.length > 0).length;
-      const okCount = audit.total - errCount;
+      const okCount = audit.total - errCount - warnCount;
       statTotal.textContent = `전체 ${audit.total}건`;
       statOk.textContent = `정상 ${okCount}건`;
       statErr.textContent = `오류 · 이미지 깨짐 ${errCount}건`;
@@ -411,12 +426,14 @@
       const filtered = audit.items.filter((item) => {
         if (dbFilter === "error" && item.issues.length === 0) return false;
         if (dbFilter === "warning" && item.warnings.length === 0) return false;
-        if (dbFilter === "image" && !item.save.image) return false;
+        const hasImage = item.save.image && item.imageStatus !== "broken";
+        if (dbFilter === "missing" && hasImage) return false;
+        if (dbFilter === "image" && !hasImage) return false;
         if (q) {
           const hay = [
             item.save.id, item.save.title, item.save.sourceApp, item.save.kind,
             item.derived.chunkType, item.save.quote, item.save.body,
-            ...(item.save.tags || [])
+            db._placesById.get(item.save.savedAtPlaceId)?.name, item.save.savedAt, item.derived.pill.kind, ...(item.save.tags || [])
           ].filter(Boolean).join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -445,37 +462,30 @@
           img.loading = "lazy";
           thumb.append(img);
         } else {
-          thumb.textContent = item.imageStatus === "broken" ? "404" : "NONE";
+          thumb.textContent = "미등록";
         }
 
         const info = document.createElement("div");
         info.className = "cur-db-info";
         const top = document.createElement("div");
         top.className = "cur-db-info-top";
-        top.innerHTML = `
-          <span class="cur-tag">${item.save.id}</span>
-          <span class="cur-tag is-chunk">${item.derived.chunkType}</span>
-          <span class="cur-tag">${item.save.sourceApp || "—"}</span>
-        `;
+        for (const value of [item.save.id, item.save.sourceApp, StudioCatalog.pill[item.derived.pill.kind], StudioCatalog.chunk[item.derived.chunkType]]) {
+          const tag = document.createElement("span");
+          tag.className = "cur-tag";
+          tag.textContent = value;
+          top.append(tag);
+        }
         const title = document.createElement("strong");
         title.textContent = item.save.title || "(제목 없음)";
         const sub = document.createElement("small");
-        sub.textContent = item.derived.pill.sub || item.save.body || "—";
-        info.append(top, title, sub);
-
-        const statusTag = document.createElement("span");
-        if (item.issues.length) {
-          statusTag.className = "cur-tag is-err";
-          statusTag.textContent = `오류 ${item.issues.length}`;
-        } else if (item.warnings.length) {
-          statusTag.className = "cur-tag is-warn";
-          statusTag.textContent = `경고 ${item.warnings.length}`;
-        } else {
-          statusTag.className = "cur-tag is-ok";
-          statusTag.textContent = "정상";
-        }
-
-        btn.append(thumb, info, statusTag);
+        sub.textContent = item.save.body || item.save.quote || "본문 없음";
+        const when = document.createElement("small");
+        when.textContent = [item.save.savedAt, db._placesById.get(item.save.savedAtPlaceId)?.name].filter(Boolean).join(" · ");
+        const filename = document.createElement("small");
+        const path = "images/saves/" + item.save.id + ".jpg";
+        filename.textContent = (item.save.image && item.imageStatus !== "broken" ? "이미지 등록" : "이미지 미등록") + " · " + (item.save.image && !item.save.image.startsWith("data:") ? item.save.image : path);
+        info.append(top,title,sub,when,filename);
+        btn.append(thumb,info);
         btn.addEventListener("click", () => {
           selectedSaveId = item.save.id;
           renderDbList();
@@ -486,68 +496,47 @@
     }
 
     function renderDbDetail(item) {
-      const s = item.save;
-      const d = item.derived;
-      dbDetailTitle.textContent = `${s.id} · ${s.sourceApp || "Saved"}`;
-      dbDetailChunk.textContent = `Full: ${d.chunkType} / Pill: ${d.pill.kind}`;
-
-      const issuesHtml = [
-        ...item.issues.map((msg) => `<div class="cur-issue-line">오류: ${msg}</div>`),
-        ...item.warnings.map((msg) => `<div class="cur-warn-line">참고: ${msg}</div>`)
-      ].join("") || `<div class="cur-tag is-ok" style="display:inline-block;padding:4px 9px">모든 무결성 검사 통과</div>`;
-
-      dbDetailBody.innerHTML = `
-        <div class="cur-detail-preview">
-          <div class="cur-detail-img">${d.imageUrl ? `<img src="${d.imageUrl}" alt="">` : "등록된 이미지 없음"}</div>
-          <div style="font-size:11px;color:#9ea695">이미지 경로: ${s.image || "(없음)"} · 상태: ${item.imageStatus}</div>
-          <div class="cur-pill-card is-highlight">
-            <div class="cur-pill-meta">
-              <span class="cur-pill-badge">사전 세팅 Pill · ${d.pill.badge} (${d.pill.kind})</span>
-              <b>${d.pill.label}</b>
-              <small>${d.pill.sub || d.pill.quote || "—"}</small>
-            </div>
-          </div>
-        </div>
-        <div class="cur-issues-box">${issuesHtml}</div>
-        <label>제목 (title)<input id="ed-title" type="text"></label>
-        <div class="field-grid">
-          <label>출처 앱 (sourceApp)<input id="ed-app" type="text"></label>
-          <label>유형 (kind)<input id="ed-kind" type="text"></label>
-        </div>
-        <label>이미지 경로 (image)<input id="ed-image" type="text"></label>
-        <label>인용문 (quote)<input id="ed-quote" type="text"></label>
-        <label>본문 (body)<textarea id="ed-body" rows="3"></textarea></label>
-        <label>태그 (쉼표 구분)<input id="ed-tags" type="text"></label>
-        <button type="button" id="ed-apply" class="cur-submit-btn" style="padding:10px">임시 DB 반영 & 재검사</button>
-      `;
-
-      dbDetailBody.querySelector("#ed-title").value = s.title || "";
-      dbDetailBody.querySelector("#ed-app").value = s.sourceApp || "";
-      dbDetailBody.querySelector("#ed-kind").value = s.kind || "";
-      dbDetailBody.querySelector("#ed-image").value = s.image || "";
-      dbDetailBody.querySelector("#ed-quote").value = s.quote || "";
-      dbDetailBody.querySelector("#ed-body").value = s.body || "";
-      dbDetailBody.querySelector("#ed-tags").value = (s.tags || []).join(", ");
-
-      dbDetailBody.querySelector("#ed-apply").addEventListener("click", async () => {
-        s.title = dbDetailBody.querySelector("#ed-title").value.trim();
-        s.sourceApp = dbDetailBody.querySelector("#ed-app").value.trim();
-        s.kind = dbDetailBody.querySelector("#ed-kind").value.trim();
-        s.image = dbDetailBody.querySelector("#ed-image").value.trim() || null;
-        s.quote = dbDetailBody.querySelector("#ed-quote").value.trim() || undefined;
-        s.body = dbDetailBody.querySelector("#ed-body").value;
-        s.tags = dbDetailBody.querySelector("#ed-tags").value.split(",").map((t) => t.trim()).filter(Boolean);
-
-        db = api.indexDatabase(db);
+      const original = item.save;
+      dbDetailTitle.textContent = original.id;
+      dbDetailChunk.textContent = item.derived ? item.derived.pill.kind + " · " + item.derived.chunkType : "새 원본";
+      StudioEditor.edit(dbDetailBody, original, db, async record => {
+        const previous = db._savesById.get(original.id);
+        const updated = await StudioLibrary.save(record, item.derived ? original : null);
+        db = updated || api.indexDatabase({...db,saves:previous ? db.saves.map(s=>s.id===record.id?record:s) : [...db.saves,record]});
         audit = api.auditDatabase(db);
-        await api.verifyAuditImages(audit);
+        renderDbStats();
+        openRecord(record.id);
+        document.getElementById("library-status").textContent = record.id + " 저장 완료";
+        await Promise.all([api.verifyAuditImages(audit),runCuration()]);
         renderDbStats();
         renderDbList();
-        const refreshed = audit.items.find((x) => x.save.id === s.id);
-        if (refreshed) renderDbDetail(refreshed);
-        runCuration();
       });
     }
+
+    document.getElementById("new-record").onclick = () => {
+      if (!db) return;
+      const id = "sv_" + crypto.randomUUID().slice(0,8);
+      selectedSaveId = null;
+      renderDbList();
+      renderDbDetail({save:{id, savedAt:new Date().toISOString(),sourceApp:"",kind:"memo",title:"",body:"",image:null,actions:[],targetPlaceIds:[],entities:{},intents:[],relatedIds:[]}});
+    };
+    const connect = document.getElementById("connect-db");
+    connect.disabled = !window.showOpenFilePicker;
+    if (connect.disabled) connect.title = "파일 직접 연결은 데스크톱 Chrome 또는 Edge에서 사용할 수 있습니다.";
+    connect.onclick = async () => {
+      try {
+        const next = await StudioLibrary.connect();
+        db = next;
+        audit = api.auditDatabase(db);
+        renderDbStats();
+        renderDbList();
+        dbDetailBody.replaceChildren();
+        if (db.saves.length) openRecord(db.saves[0].id);
+        document.getElementById("storage-mode").textContent = "연결한 DB 파일에 직접 저장";
+        document.getElementById("library-status").textContent = "선택한 파일의 데이터로 전환했습니다.";
+        await runCuration();
+      } catch(e) { if (e.name !== "AbortError") document.getElementById("library-status").textContent=e.message; }
+    };
 
     dbSearch.addEventListener("input", renderDbList);
     dbFilterBtns.forEach((btn) => {
@@ -570,17 +559,7 @@
 
     dbExportBtn.addEventListener("click", () => {
       if (!db) return;
-      const clean = {
-        meta: db.meta,
-        now: db.now,
-        persona: db.persona,
-        places: db.places,
-        people: db.people,
-        saves: db.saves,
-        spotlights: db.spotlights,
-        entryContexts: db.entryContexts,
-        guideQueries: db.guideQueries
-      };
+      const clean = Object.fromEntries(Object.entries(db).filter(([key])=>!key.startsWith("_")));
       const blob = new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -593,16 +572,18 @@
     // 초기 부트스트랩
     (async () => {
       try {
-        db = await api.loadDatabase();
+        await StudioCatalog.load();
+        db = await StudioLibrary.open();
         audit = api.auditDatabase(db);
         renderDbStats();
+        if (db.saves.length) openRecord(db.saves[0].id);
         await runCuration();
         // 백그라운드 이미지 무결성 검사
         await api.verifyAuditImages(audit);
         renderDbStats();
         if (!viewDb.hidden) renderDbList();
       } catch (err) {
-        traceSummary.textContent = `DB 로드 실패: ${err.message}`;
+        document.getElementById("library-status").textContent = traceSummary.textContent = `DB 로드 실패: ${err.message}`;
       }
     })();
   }

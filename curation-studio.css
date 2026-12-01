@@ -597,3 +597,55 @@
 .cur-status-badge[data-mode="gemini"]{background:#ddf7a1;color:#263f05}
 .cur-status-badge[data-mode="fallback"]{background:#fef2d1;color:#7a4f04}
 .cur-status-badge[data-mode="preset"]{background:#e4eef8;color:#18456b}
+@font-face{font-family:Syncopate;src:url("Font/Syncopate/Syncopate-Bold.ttf");font-weight:700}
+[hidden]{display:none!important}
+.library-actions,.asset-tabs,.asset-settings,.composition-compare,.composition-chunks{display:flex;gap:12px;flex-wrap:wrap}
+.library-actions{align-items:center;margin:18px 0}
+.library-actions>div{margin-right:auto}
+.library-actions small,.composition-compare small{display:block;color:#64685f;margin-top:5px}
+.library-actions button,.record-editor button{padding:9px 15px}
+#library-status:not(:empty){padding:8px 0;color:#40551b}
+.cur-db-grid{grid-template-columns:minmax(290px,.85fr) minmax(440px,1.25fr)}
+.cur-db-item{grid-template-columns:46px minmax(0,1fr)}
+.record-editor,.record-editor label,.record-editor fieldset,.asset-controls{display:grid;gap:7px;min-width:0}
+.record-editor{gap:14px}
+.record-editor h3,.composition-compare h3{margin:0;font-size:17px}
+.record-editor label{font-size:12px;color:#51554b}
+.record-editor input,.record-editor select,.record-editor textarea{box-sizing:border-box;width:100%;font:inherit;color:#272a24;background:#fff;padding:9px;border:1px solid #d5d8ce;border-radius:6px}
+.record-editor fieldset{border:1px solid #d5d8ce;border-radius:10px;padding:12px}
+.record-editor legend,.filename{font-size:12px;overflow-wrap:anywhere}
+.record-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.raw-image{max-height:170px;max-width:100%;object-fit:contain}
+.asset-tabs button{color:#30342c;border:1px solid #cdd2c6;background:white;border-radius:18px;cursor:pointer}
+.asset-tabs [aria-pressed=true]{background:#253118;color:white}
+.asset-stage,.composition-chunks{background:#191b19;border-radius:12px;padding:10px}
+.asset-stage{display:grid;place-content:center;min-width:204px}
+.asset-controls{flex:1 1 160px}
+.asset-form{position:relative;isolation:isolate;flex:none;overflow:hidden;text-align:left;font-family:Familjen,sans-serif;font-weight:500;color:#202222}
+.asset-form *{box-sizing:border-box}
+.asset-form p{margin:0}
+.asset-form [data-field]{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.asset-form [data-field=body]{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.asset-form .content-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:45px}
+.composition-chunks{justify-content:center;max-height:760px;overflow:auto;border-radius:0}
+.chunk-source{display:grid;justify-items:center;gap:5px;align-content:start;padding:4px;border:0;color:#fff;background:transparent;cursor:pointer;min-width:0}
+.chunk-source small{font:12px Familjen,sans-serif}
+.composition-compare{margin:18px 0}
+.composition-compare section{flex:1 1 280px;padding:16px;background:white;border:1px solid #d5d8ce;border-radius:12px}
+.composition-compare p{font-size:12px;overflow-wrap:anywhere}
+.cur-pills-strip{display:flex;flex-wrap:wrap;justify-content:center}
+@media(max-width:850px){.cur-db-grid{grid-template-columns:1fr}.cur-db-list{max-height:42vh}}
+@media(max-width:500px){.record-fields{grid-template-columns:1fr}.asset-controls{flex-basis:100%}}
+/* Figma's progressive blur keeps the top of a photo sharp. */
+.asset-form [data-name="Hero Fade"],.asset-form [data-name="Tint fade"]{mask-image:linear-gradient(to bottom,transparent 35%,#000 94%)}
+.asset-form .inset-sharp{filter:none!important;mask-image:linear-gradient(to bottom,#000 36%,transparent 80%)!important;mask-size:100% 100%!important;mask-position:center!important;pointer-events:none}
+.asset-form .inset-sharp~[data-name="출처"],.asset-form .inset-sharp~[data-name="스택"]{z-index:2}
+.asset-form [data-name^="circle sv_"] img{border-radius:50%;object-fit:cover}
+.asset-form [data-name="Tag"]{max-width:calc(100% - 36px);overflow:hidden}
+.asset-form [data-name="Tag"]>div{min-width:0;flex-shrink:1!important}
+.asset-form[data-form="map-pill"] [data-field=title]{max-width:92px}
+.asset-form[data-form="action-pill"] [data-field=title]{max-width:126px;white-space:nowrap!important}
+.asset-form[data-form="calendar-pill"] [data-field=title]{display:block;white-space:nowrap;max-width:130px}
+.asset-form[data-form="calendar-pill"] [data-field=body]{-webkit-line-clamp:1}
+.asset-form[data-form="note-pill"] [data-field=body]{-webkit-line-clamp:2}
+.db-checks{margin:10px 0 18px;color:#50564a;font-size:13px}.db-checks summary{cursor:pointer}

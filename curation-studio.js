@@ -93,8 +93,49 @@
       tabSim.setAttribute("aria-selected", String(isSim));
       tabDb.setAttribute("aria-selected", String(!isSim));
       viewSim.hidden = !isSim;
-      viewDb.hidden = isSim;
+      viewDb.hidden = which !== "db";
+      tabDb.setAttribute("aria-selected",String(which==="db"));
+      document.getElementById("view-library").hidden = which !== "library";
+      document.getElementById("tab-library").setAttribute("aria-selected",String(which==="library"));
       if (!isSim && audit) renderDbList();
+    }
+    document.getElementById("tab-library").onclick = ()=>setTab("library");
+    function renderLibrary() {
+      const specs = {
+        pill:["거리·장소를 핀과 한 줄로 표시","짧은 라벨 아래 인용문 또는 메모","일정 제목과 세부 내용·날짜","한 가지 행동을 짧은 문구로 표시","사진을 중심으로 출처와 라벨 표시"],
+        chunk:["출처 칩과 인용문, 저장 정보","지도 배경과 장소 이름","출처, 제목, 본문 발췌","제목 아래 여러 줄의 메모","저장한 시간·수치 목록 또는 인용문","사진 위 출처·제목·설명","안쪽 사진과 하단 블러","안쪽 사진에 제목·설명 추가","정사각형 사진과 제목","여러 사진을 겹쳐 표시","사진 아래 행동 버튼","미디어 사진과 재생 표시","원형 이미지를 가로로 겹침","사진을 폴더처럼 모아 표시","이미지와 추가 기호","사진 위 진행 값과 목표 값"]
+      };
+      for (const group of ["pill","chunk"]) {
+        const gallery=document.getElementById(group+"-gallery");
+        gallery.replaceChildren();
+        Object.entries(StudioCatalog[group]).forEach(([type,name],i)=>{
+          const record=db.saves.find(s=>group==="pill"?db._assetsById.get(s.id)?.pill.kind===type:StudioCatalog.defaults.get(s.id)===type) || db.saves.find(s=>s.kind==="photo") || db.saves[0];
+          const card=document.createElement("article"), title=document.createElement("h3"), stage=document.createElement("div"), detail=document.createElement("p");
+          title.textContent=name;
+          detail.textContent=specs[group][i];
+          stage.className="type-stage";
+          if(record){
+            const sample=structuredClone(record);
+            sample.assets={};
+            const photos=db.saves.filter(s=>s.kind==="photo" && s.image && s.image!==sample.image).slice(0,2).map(s=>s.image);
+            if(group==="chunk") sample.assets.chunk={moreImages:photos,...(type==="ring"?{progress:"3",goal:"9"}:{})};
+            if(group==="pill"){
+              const titles={map:"3 min",calendar:"Lease renewal",action:"Open in Maps ↗",note:"Your note",content:"Saved photo"};
+              sample.assets.pill={title:titles[type],body:type==="calendar"?"Due Jan 15":sample.quote || sample.body};
+            }
+            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,db));
+            else StudioCatalog.renderChunk(stage,sample,type,db);
+          }
+          const meta=document.createElement("small");
+          const visual=stage.firstElementChild;
+          meta.textContent=[type,visual && (group==="pill"?174:200)+" × "+parseInt(visual.style.height),record?.id].filter(Boolean).join(" · ");
+          const refs=group==="pill"?["87-2015","87-2039","87-2042","87-2045","87-2026"]:["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
+          const link=document.createElement("a");
+          link.href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id="+refs[i];
+          link.target="_blank";link.rel="noreferrer";link.textContent="Figma 원본 ↗";link.style.display="block";
+          card.append(title,stage,detail,meta,link);gallery.append(card);
+        });
+      }
     }
     tabSim.addEventListener("click", () => setTab("sim"));
     tabDb.addEventListener("click", () => setTab("db"));
@@ -510,6 +551,7 @@
         db = updated || api.indexDatabase({...db,saves:previous ? db.saves.map(s=>s.id===record.id?record:s) : [...db.saves,record]});
         audit = api.auditDatabase(db);
         renderDbStats();
+        renderLibrary();
         openRecord(record.id);
         document.getElementById("library-status").textContent = record.id + " 저장 완료";
         await Promise.all([api.verifyAuditImages(audit),runCuration()]);
@@ -536,7 +578,8 @@
         renderDbStats();
         renderDbList();
         dbDetailBody.replaceChildren();
-        if (db.saves.length) openRecord(db.saves[0].id);
+        renderLibrary();
+        if (db.saves.length) { selectedSaveId=db.saves[0].id; renderDbDetail(audit.items[0]); }
         document.getElementById("storage-mode").textContent = "연결한 DB 파일에 직접 저장";
         document.getElementById("library-status").textContent = "선택한 파일의 데이터로 전환했습니다.";
         await runCuration();
@@ -581,7 +624,8 @@
         db = await StudioLibrary.open();
         audit = api.auditDatabase(db);
         renderDbStats();
-        if (db.saves.length) openRecord(db.saves[0].id);
+        renderLibrary();
+        if (db.saves.length) { selectedSaveId=db.saves[0].id; renderDbDetail(audit.items[0]); }
         await runCuration();
         // 백그라운드 이미지 무결성 검사
         await api.verifyAuditImages(audit);

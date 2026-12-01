@@ -651,3 +651,4 @@
 .db-checks{margin:10px 0 18px;color:#50564a;font-size:13px}.db-checks summary{cursor:pointer}
 .device-chunk{display:block;width:200px;border:0;background:transparent}
 .cur-full-phone{aspect-ratio:440 / 956}
+.type-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;margin-bottom:32px}.type-gallery article{background:white;border:1px solid #d5d8ce;border-radius:14px;padding:14px}.type-gallery h3{margin:0 0 12px}.type-stage{min-height:290px;background:#262826;border-radius:10px;display:grid;place-items:center}.type-gallery:first-of-type .type-stage{min-height:195px}.type-gallery small{color:#586050}.type-gallery p{font-size:14px}

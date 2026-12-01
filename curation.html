@@ -39,7 +39,8 @@
     <div class="cur-top-bar">
       <h1>로우데이터 스튜디오</h1>
       <div class="cur-view-tabs" role="tablist" aria-label="작업 뷰 전환">
-        <button type="button" id="tab-db" role="tab" aria-selected="true">로우데이터 관리</button>
+        <button type="button" id="tab-library" role="tab" aria-selected="true">Pill · Chunk 라이브러리</button>
+        <button type="button" id="tab-db" role="tab" aria-selected="false">로우데이터 관리</button>
         <button type="button" id="tab-sim" role="tab" aria-selected="false">맥락별 조합</button>
       </div>
     </div>
@@ -195,7 +196,8 @@
     </section>
 
     <!-- ==================== VIEW 2: DB 관리 · 무결성 검수 ==================== -->
-    <section id="view-db" aria-label="DB 관리 및 무결성 검수">
+    <section id="view-library" aria-label="에셋 유형 라이브러리"><h2>Pill</h2><div class="type-gallery" id="pill-gallery"></div><h2>Chunk</h2><div class="type-gallery" id="chunk-gallery"></div></section>
+    <section hidden id="view-db" aria-label="DB 관리 및 무결성 검수">
       <div class="library-actions">
         <div><strong id="storage-mode">이 브라우저에 저장</strong><small>프로젝트 원본에 반영하려면 full-app/src/data/olivia.json을 연결하세요.</small></div>
         <button type="button" id="db-export-json" class="cur-ghost-btn">DB 내보내기</button>

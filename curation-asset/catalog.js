@@ -94,13 +94,14 @@
   const pending = new WeakMap();
   window.addEventListener("message",event=>{
     if (event.origin !== location.origin || event.data?.type !== "studio-chunk-ready") return;
-    const frame = document.querySelector("iframe.device-chunk");
+    const frame = Array.from(document.querySelectorAll("iframe.device-chunk")).find(f=>f.contentWindow===event.source);
     if (frame && event.source === frame.contentWindow && pending.has(frame)) frame.contentWindow.postMessage(pending.get(frame),location.origin);
   });
   function renderChunk(host,record,form,db) {
     let frame = host.querySelector("iframe.device-chunk");
     if (!frame) {
       frame = document.createElement("iframe");
+      frame.loading = "lazy";
       frame.title = "디바이스 청크 미리보기";
       frame.className = "device-chunk";
       frame.src = "full-app/dist/index.html#/studio-chunk";

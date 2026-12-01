@@ -102,9 +102,34 @@
     document.getElementById("tab-library").onclick = ()=>setTab("library");
     function renderLibrary() {
       const specs = {
-        pill:["거리·장소를 핀과 한 줄로 표시","짧은 라벨 아래 인용문 또는 메모","일정 제목과 세부 내용·날짜","다음 행동이 필요한 맥락의 CTA. 긴 대상명은 천천히 가로 순환","같은 서비스의 연속 저장을 넘겨 보는 콘텐츠 스택","긴 인용·메모를 작은 본문 세 줄로 표시","TO와 한 줄 목적지","긴 목적지를 두 줄로 표시","지도 열기와 목적지"],
-        chunk:["출처 칩과 인용문, 저장 정보","지도 배경과 장소 이름","출처, 제목, 본문 발췌","제목 아래 여러 줄의 메모","저장한 시간·수치 목록 또는 인용문","사진 위 출처·제목·설명","안쪽 사진과 하단 블러","안쪽 사진에 제목·설명 추가","정사각형 사진과 제목","여러 사진을 겹쳐 표시","사진 아래 행동 버튼","미디어 사진과 재생 표시","원형 이미지를 가로로 겹침","사진을 폴더처럼 모아 표시","이미지와 추가 기호","사진 위 진행 값과 목표 값"]
+        pill:[
+          "핀 아이콘과 이동 시간을 한 줄로 표시 (우하단 발자국)",
+          "TO와 한 줄 목적지를 표시 (우하단 발자국)",
+          "TO와 긴 목적지를 두 줄로 표시 (우하단 발자국)",
+          "닫힌 라임 테두리 · 지도 앱 바로 열기 CTA",
+          "짧은 인용문·메모를 큰 본문 두 줄로 표시",
+          "긴 인용문·메모를 작은 본문 세 줄(말줄임)로 표시",
+          "일정 제목과 불릿 2줄 세부 정보",
+          "맥락상 추가 행동 CTA · 좌측 원형 플랫폼 아이콘",
+          "긴 CTA 대상명 · 좌우 그라데이션 마스크 + 무한 가로 순환",
+          "같은 플랫폼 연속 저장 스택 · 네잎클로버 마스크 + 좌우 스크롤"
+        ],
+        chunk:["출처 칩과 인용문, 저장 정보","지도 배경과 장소 이름","출처, 제목, 본문 발췌","제목 아래 여러 줄의 메모 (스퀘어클 아웃라인)","저장한 시간·수치 목록 또는 인용문","사진 위 출처·제목·설명","안쪽 미디어와 하단 블러","안쪽 미디어(사진·캡처·회의 등)에 출처 칩과 제목·설명","정사각형 사진과 제목","여러 사진을 겹쳐 표시","미디어 아래 텍스트와 행동 버튼","범용 미디어/녹화 청크 (Discord 등 실제 출처 칩 반영)","원형 이미지를 가로로 겹침","사진을 폴더처럼 모아 표시","이미지와 추가 기호","사진 위 진행 값과 목표 값"]
       };
+      const pillSamples = {
+        map: { title: "3 min", body: "" },
+        "map-destination": { title: "BUS STOP", body: "" },
+        "map-destination-max": { title: "restaurant\nrestaurant", body: "" },
+        "map-open": { title: "restaurant restaurant", body: "" },
+        note: { title: "Your note", body: "Margherita. Stop by when nearby." },
+        "note-long": { title: "Your note", body: "“Margherita. Stop by when nearby.” “Margherita. Stop by when nearby.” “Margherita. Stop by...”" },
+        calendar: { title: "Lease renewal", body: "Due Jan 15\nAsk about the heater" },
+        action: { title: "Frame it in", body: "Camera", platform: "Camera" },
+        "action-long": { title: "Send a DM to", body: "Sunday Brew reservations team", platform: "Instagram" },
+        content: { title: "Jordan's photo", body: "", sourceApp: "Instagram" }
+      };
+      const pillRefs = ["302-592","302-604","302-617","302-917","302-871","302-1029","302-874","302-672","302-851","302-591"];
+      const chunkRefs = ["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
       for (const group of ["pill","chunk"]) {
         const gallery=document.getElementById(group+"-gallery");
         gallery.replaceChildren();
@@ -120,17 +145,26 @@
             const photos=db.saves.filter(s=>s.kind==="photo" && s.image && s.image!==sample.image).slice(0,2).map(s=>s.image);
             if(group==="chunk") sample.assets.chunk={moreImages:photos,...(type==="ring"?{progress:"3",goal:"9"}:{})};
             if(group==="pill"){
-              const titles={map:"3 min",calendar:"Lease renewal",action:"Send a DM to",note:"Your note",content:"Saved photo"};
-              sample.assets.pill={type,title:titles[type] || (type==="note-long"?"Your note":type==="map-destination"?"Bus stop":"Restaurant entrance"),body:type==="action"?"Sunday Brew reservations team":type==="calendar"?"Due Jan 15":sample.body};
-              if(type==="content")sample.sourceApp="Instagram";
+              const preset = pillSamples[type] || {};
+              sample.assets.pill = { type, title: preset.title ?? sample.title, body: preset.body ?? sample.body, ...(preset.platform ? { platform: preset.platform } : {}) };
+              if (preset.sourceApp) sample.sourceApp = preset.sourceApp;
+              if (type === "content" && !sample.image && photos[0]) sample.image = photos[0];
             }
-            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,type==="content"?{...db,saves:[sample,...photos.map((image,i)=>({...sample,id:"library-"+i,title:"Capture "+(i+2),assets:{},kind:"screenshot",savedAt:new Date(Date.parse(sample.savedAt)+(i+1)*60000).toISOString(),image}))]}:db));
-            else { if(["video","inset-caption"].includes(type)){sample.sourceApp="Discord";sample.image=null;sample.title="Design review";sample.assets.chunk.body="Meeting capture";} StudioCatalog.renderChunk(stage,sample,type,db); }
+            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,type==="content"?{...db,saves:[sample,...photos.map((image,idx)=>({...sample,id:"library-"+idx,title:idx===0?"Jordan's reel":"Jordan's story",assets:{},kind:"screenshot",savedAt:new Date(Date.parse(sample.savedAt)+(idx+1)*60000).toISOString(),image}))]}:db));
+            else {
+              if (["video","inset-caption"].includes(type)) {
+                sample.sourceApp = "Discord";
+                sample.title = "Design review";
+                sample.assets.chunk.body = "Meeting capture · #product-sync";
+                if (!sample.image && photos[0]) sample.image = photos[0];
+              }
+              StudioCatalog.renderChunk(stage,sample,type,db);
+            }
           }
           const meta=document.createElement("small");
           const visual=stage.firstElementChild;
           meta.textContent=[type,visual && (group==="pill"?174:200)+" × "+parseInt(visual.style.height),record?.id].filter(Boolean).join(" · ");
-          const refs=group==="pill"?["302-592","302-871","302-874","302-851","302-591","302-1029","302-604","302-617","302-917"]:["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
+          const refs=group==="pill"?pillRefs:chunkRefs;
           const link=document.createElement("a");
           link.href="https://www.figma.com/design/a43THTQxqVrtzWHShDIzZf/?node-id="+refs[i];
           link.target="_blank";link.rel="noreferrer";link.textContent="Figma 원본 ↗";link.style.display="block";
@@ -252,13 +286,18 @@
       const hiSet = new Set(b.full.highlightSaveIds || []);
       pillsStrip.replaceChildren();
       pillCountLabel.textContent = `${b.card.pills.length}개`;
-      b.card.pills.forEach((pill) => {
+      b.card.pills.forEach((pill, idx, arr) => {
         const record = db._savesById.get(pill.saveId);
         const el = document.createElement("button");
         el.className = "chunk-source";
-        el.append(StudioCatalog.preview(record,pill.kind,true,db));
+        const previewEl = StudioCatalog.preview(record, pill.kind, true, db);
+        if (arr.length > 1) {
+          const glowPos = idx === 0 ? "96% 50%" : idx === arr.length - 1 ? "4% 50%" : "50% 95%";
+          previewEl.querySelector(".sp-pill")?.style.setProperty("--pill-glow-pos", glowPos);
+        }
+        el.append(previewEl);
         const label = document.createElement("small");
-        label.textContent = pill.saveId + " · " + StudioCatalog.pill[pill.kind];
+        label.textContent = pill.saveId + " · " + (StudioCatalog.pill[pill.kind] || pill.kind);
         el.append(label);
         el.onclick = () => openRecord(pill.saveId);
         pillsStrip.append(el);

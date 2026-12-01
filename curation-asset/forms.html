@@ -1,72 +1,53 @@
 <template id="map-pill">
-<div style="position:relative;border-radius:50px;width:100%;height:100%;background-image:linear-gradient(90deg, rgba(255, 0, 166, 0.2) 0%, rgba(255, 0, 166, 0.2) 100%), url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 92' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='0.20000000298023224'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-1.789e-13 6.15 -8.9347 -3.1872e-13 87 3.1051e-12)'>&lt;stop stop-color='rgba(206,255,91,1)' offset='0'/>&lt;stop stop-color='rgba(206,255,91,0)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;), linear-gradient(90deg, rgba(238, 255, 221, 0.4) 0%, rgba(238, 255, 221, 0.4) 100%)" data-name="Map Pill">
-      <div style="position:absolute;display:flex;height:80px;align-items:center;justify-content:center;left:7px;top:6px;width:160px" >
-        <div style="scale:1 -1;flex:none">
-          <div style="height:80px;position:relative;width:160px">
-            <div style="position:absolute;inset:-2.5% -1.25%">
-              <img alt="" style="display:block;max-width:none;width:100%;height:100%" src="curation-asset/art/map-pill-imgRectangle1954137608.svg" />
-            </div>
-          </div>
-        </div>
-      </div>
-      <p style="word-break:break-word;position:absolute;font-family:Syncopate,sans-serif;line-height:0.98;left:60px;font-style:normal;font-size:20px;text-shadow:0px 0px 32px rgba(0,0,0,0.16);color:white;top:36px;letter-spacing:-0.8px;white-space:nowrap"  data-field="title"></p>
-      <div style="position:absolute;height:22.564px;left:32px;top:35px;width:18.549px" data-name="Subtract">
-        <img alt="" style="position:absolute;display:block;inset:0;max-width:none;width:100%;height:100%" src="curation-asset/art/map-pill-imgSubtract.svg" />
-      </div>
-      <div style="position:absolute;display:flex;inset:55.44% 2.95% 24.38% 89.08%;align-items:center;justify-content:center;container-type:size" >
-        <div style="flex:none;height:hypot(-37.2749cqw,84.5712cqh);rotate:18.22deg;width:hypot(62.7251cqw,15.4288cqh)">
-          <div style="position:relative;width:100%;height:100%" data-name="Group">
-            <img alt="" style="position:absolute;display:block;inset:0;max-width:none;width:100%;height:100%" src="curation-asset/art/map-pill-imgGroup.svg" />
-          </div>
-        </div>
-      </div>
+  <div class="sp-pill sp-pill--map" data-name="Map Pill">
+    <svg class="sp-map-frame sp-map-frame--open" viewBox="0 0 174 92" fill="none" aria-hidden="true">
+      <path d="M167 46C167 23.9086 149.091 6 127 6H47C24.9086 6 7 23.9086 7 46C7 68.0914 24.9086 86 47 86H127C137.413 86 146.897 82.0208 154.014 75.5" stroke="#CEFF5B" stroke-width="4" stroke-linecap="round"/>
+      <g class="sp-map-footprint" fill="#CEFF5B">
+        <path d="M158.939 56.368C158.742 56.9648 158.711 57.6033 158.848 58.2164L159.267 60.0838C159.494 61.0982 159.365 62.1599 158.903 63.0912L158.182 64.542C157.458 65.9985 158.194 67.7584 159.739 68.2672C160.96 68.6691 162.294 68.1446 162.914 67.019L166.514 60.4849C166.933 59.7256 166.904 58.7991 166.439 58.067C165.435 56.4845 163.848 55.3622 162.022 54.9428L161.626 54.8518C160.473 54.587 159.309 55.244 158.939 56.367L158.939 56.368Z"/>
+        <path d="M160.575 54.303C161.318 54.5476 162.131 54.1057 162.391 53.3161C162.651 52.5264 162.259 51.6881 161.517 51.4435C160.774 51.199 159.961 51.6409 159.701 52.4305C159.441 53.2201 159.832 54.0585 160.575 54.303Z"/>
+        <path d="M163.302 54.5841C163.756 54.7334 164.252 54.4635 164.411 53.9813C164.569 53.4991 164.331 52.9872 163.877 52.8379C163.424 52.6886 162.928 52.9585 162.769 53.4407C162.61 53.9229 162.849 54.4349 163.302 54.5841Z"/>
+        <path d="M164.878 55.6736C165.261 55.7997 165.68 55.5718 165.814 55.1646C165.948 54.7574 165.746 54.3251 165.363 54.199C164.98 54.0729 164.561 54.3008 164.427 54.708C164.293 55.1152 164.495 55.5475 164.878 55.6736Z"/>
+        <path d="M166.14 56.7591C166.454 56.8626 166.798 56.6755 166.908 56.3413C167.018 56.0071 166.852 55.6522 166.538 55.5487C166.224 55.4452 165.88 55.6323 165.77 55.9665C165.66 56.3007 165.825 56.6556 166.14 56.7591Z"/>
+        <path d="M166.986 57.9746C167.253 58.0625 167.545 57.9037 167.638 57.62C167.732 57.3363 167.591 57.0351 167.324 56.9472C167.057 56.8593 166.765 57.0181 166.672 57.3018C166.579 57.5855 166.719 57.8867 166.986 57.9746Z"/>
+      </g>
+    </svg>
+    <div class="sp-map-content">
+      <svg class="sp-map-pin" viewBox="0 0 20 24" fill="none" aria-hidden="true">
+        <path d="M10 1C12.37 1 14.73 1.89 16.55 3.68C20.34 7.39 20.09 13.81 16.34 17.57C14.38 19.54 12.16 21.87 10.94 23.16C10.43 23.7 9.58 23.7 9.06 23.16C7.84 21.87 5.62 19.54 3.66 17.57C-0.09 13.81 -0.34 7.39 3.45 3.68C5.27 1.89 7.63 1 10 1ZM10 5.93C7.9 5.93 6.19 7.64 6.19 9.74C6.19 11.85 7.9 13.55 10 13.55C12.1 13.55 13.81 11.85 13.81 9.74C13.81 7.64 12.1 5.93 10 5.93Z" fill="white"/>
+      </svg>
+      <p class="sp-map-title" data-field="title"></p>
     </div>
+  </div>
 </template>
 
 <template id="note-pill">
-<div style="word-break:break-word;font-family:Familjen,sans-serif;font-weight:700;position:relative;border-radius:50px;width:100%;height:100%;background-image:url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 90' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='0.20000000298023224'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-7.3 4.6957 -6.9735 -10.375 160 13.207)'>&lt;stop stop-color='rgba(206,255,91,1)' offset='0'/>&lt;stop stop-color='rgba(206,255,91,0)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;), url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 90' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(3.0523e-14 5.1359 -9.2668 5.868e-14 87 45)'>&lt;stop stop-color='rgba(255,255,255,0.12)' offset='0'/>&lt;stop stop-color='rgba(255,255,255,0.42)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;)" data-name="Note Pill">
-      <p style="position:absolute;line-height:normal;left:22px;font-size:10px;color:rgba(255,255,255,0.75);top:15px;letter-spacing:-0.2px;white-space:nowrap"  data-field="title"></p>
-      <p style="position:absolute;line-height:1.18;left:22px;font-size:16px;color:white;top:34px;letter-spacing:-0.48px;width:130px"  data-field="body"></p>
-    </div>
+  <div class="sp-pill sp-pill--note" data-name="Note Pill">
+    <p class="sp-note-label" data-field="title"></p>
+    <p class="sp-note-body" data-field="body"></p>
+  </div>
 </template>
 
 <template id="calendar-pill">
-<div style="word-break:break-word;font-family:Familjen,sans-serif;font-weight:700;line-height:0;position:relative;border-radius:50px;width:100%;height:100%;color:white;background-image:url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 90' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='0.20000000298023224'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-7.3 4.6957 -6.9735 -10.375 160 13.207)'>&lt;stop stop-color='rgba(206,255,91,1)' offset='0'/>&lt;stop stop-color='rgba(206,255,91,0)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;), url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 90' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(3.0523e-14 5.1359 -9.2668 5.868e-14 87 45)'>&lt;stop stop-color='rgba(255,255,255,0.12)' offset='0'/>&lt;stop stop-color='rgba(255,255,255,0.42)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;)" data-name="Calender Pill">
-      <p style="position:absolute;left:22px;font-size:16px;top:17px;letter-spacing:-0.48px;width:130px" >
-        <span style="line-height:1.18" data-field="title"></span>
-        <span style="line-height:1.18" data-field="empty"></span>
-      </p>
-      <div style="position:absolute;left:22px;font-size:12px;top:39px;letter-spacing:-0.36px;width:130px;white-space:pre-wrap" >
-        <p style="line-height:1.18;margin-bottom:0" data-field="body"></p>
-        <p style="line-height:1.18" data-field="date"></p>
-      </div>
-    </div>
+  <div class="sp-pill sp-pill--calendar" data-name="Calender Pill">
+    <p class="sp-cal-title" data-field="title"></p>
+    <ul class="sp-cal-list">
+      <li data-field="line0"></li>
+      <li data-field="line1"></li>
+    </ul>
+  </div>
 </template>
 
 <template id="action-pill">
-<div style="border-width:4px;border-color:#ceff5b;border-style:solid;position:relative;border-radius:50px;width:100%;height:100%;background-image:linear-gradient(90deg, rgba(255, 0, 166, 0.2) 0%, rgba(255, 0, 166, 0.2) 100%), url(&quot;data:image/svg+xml;utf8,&lt;svg viewBox='0 0 174 88' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'>&lt;rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='0.20000000298023224'/>&lt;defs>&lt;radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-7.3 4.5913 -6.9735 -10.144 160 12.913)'>&lt;stop stop-color='rgba(206,255,91,1)' offset='0'/>&lt;stop stop-color='rgba(206,255,91,0)' offset='1'/>&lt;/radialGradient>&lt;/defs>&lt;/svg>&quot;), linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.4) 100%)" data-name="Action Pill">
-      <p style="word-break:break-word;position:absolute;font-family:Familjen,sans-serif;font-weight:700;line-height:normal;left:23.5px;font-size:17px;color:white;top:29.5px;letter-spacing:-0.51px;white-space:pre"  data-field="title"></p>
-    </div>
+  <div class="sp-pill sp-pill--action" data-name="Action Pill">
+    <span class="sp-platform-badge" data-role="badge"></span>
+    <div class="sp-action-copy" data-role="copy"></div>
+  </div>
 </template>
 
 <template id="content-pill">
-<div style="position:relative;width:100%;height:100%" data-name="Content Pill">
-      <div style="position:absolute;height:180px;left:0;top:0;width:174px" data-name="Union">
-        <img alt="" style="position:absolute;display:block;inset:0;max-width:none;width:100%;height:100%" src="curation-asset/art/content-pill-imgUnion.svg" />
-      </div>
-      <img data-photo="" class="content-photo" alt="">
-      <p style="translate:-50% 0;word-break:break-word;position:absolute;font-family:Familjen,sans-serif;line-height:normal;left:87px;font-style:normal;font-size:14px;color:rgba(255,255,255,0.6);text-align:center;top:81.5px;width:154px"  data-field="title"></p>
-      <div style="position:absolute;height:5px;left:77px;top:150px;width:19px" >
-        <img alt="" style="position:absolute;display:block;inset:0;max-width:none;width:100%;height:100%" src="curation-asset/art/content-pill-imgFrame2147233134.svg" />
-      </div>
-      <div style="position:absolute;background-color:rgba(0,0,0,0.4);align-content:stretch;display:flex;height:40px;align-items:center;justify-content:center;left:20px;padding:7.897px;border-radius:20.308px;top:121px;width:41px" >
-        <div style="grid-template-columns:max-content;grid-template-rows:max-content;display:inline-grid;line-height:0;place-items:start;position:relative;flex-shrink:0" data-name="Group">
-          <div style="grid-column:1;margin-left:0;margin-top:0;position:relative;grid-row:1;width:15px;height:15px" data-name="IGM">
-            <div style="position:absolute;inset:-6.52%">
-              <img alt="" style="display:block;max-width:none;width:100%;height:100%" src="curation-asset/art/content-pill-imgIgm.svg" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="sp-clover" data-name="Content Pill">
+    <div class="sp-clover-track" data-role="track"></div>
+    <span class="sp-platform-badge sp-clover-badge" data-role="badge"></span>
+    <div class="sp-clover-dots" data-role="dots"></div>
+  </div>
 </template>

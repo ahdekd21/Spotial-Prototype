@@ -9,7 +9,8 @@
     calendar: "Calendar",
     action: "Action · Short",
     "action-long": "Action · Long Text",
-    content: "Content · Stack"
+    content: "Content · Stack",
+    text: "Text · Stack"
   };
   const chunk = {
     note: "Note", map: "Map", article: "Article", memo: "Quick Notes", shadowing: "Shadowing",
@@ -85,7 +86,7 @@
   ]
 };
   const defaults = new Map(Object.entries(examples).flatMap(([type, ids]) => ids.map(id => [id, type])));
-  const heights = { "map-pill":92, "note-pill":90, "calendar-pill":90, "content-pill":180, "action-pill":88,
+  const heights = { "map-pill":92, "note-pill":90, "calendar-pill":90, "content-pill":180, "text-pill":180, "action-pill":88,
     hero:252, image:282, "inset-caption":282, stack:252, "hero-action":252, video:252, memo:219, article:252 };
   let templates;
   async function load() {
@@ -152,7 +153,57 @@
     const mix = c => Math.round(255 * 0.78 + c * 0.22);
     return `${mix(r)}, ${mix(g)}, ${mix(b)}`;
   }
-  function preview(save, type, isPill, db) {
+  function cardInkColor(hex) {
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return "#1c1616";
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const mix = c => Math.round(18 * 0.8 + c * 0.2);
+    return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+  }
+  function bindHorizontalScroll(el, track, dotsHost, dotClass, count, ariaLabel) {
+    const syncDots = () => {
+      const active = Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / 174)));
+      dotsHost.querySelectorAll("." + dotClass).forEach((dot, i) => {
+        dot.setAttribute("aria-current", String(i === active));
+      });
+    };
+    track.addEventListener("scroll", syncDots, { passive: true });
+    track.addEventListener("wheel", ev => {
+      if (count <= 1) return;
+      const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+      if (Math.abs(delta) < 4) return;
+      ev.preventDefault();
+      const active = Math.round(track.scrollLeft / 174);
+      const next = Math.max(0, Math.min(count - 1, active + (delta > 0 ? 1 : -1)));
+      track.scrollTo({ left: next * 174, behavior: "smooth" });
+    }, { passive: false });
+    let dragging = false, startX = 0, startScroll = 0;
+    track.addEventListener("pointerdown", ev => {
+      if (count <= 1) return;
+      dragging = true;
+      startX = ev.clientX;
+      startScroll = track.scrollLeft;
+      track.setPointerCapture(ev.pointerId);
+    });
+    track.addEventListener("pointermove", ev => {
+      if (!dragging) return;
+      track.scrollLeft = startScroll - (ev.clientX - startX);
+    });
+    const endDrag = () => { dragging = false; };
+    track.addEventListener("pointerup", endDrag);
+    track.addEventListener("pointercancel", endDrag);
+    if (count > 1) {
+      el.tabIndex = 0;
+      el.setAttribute("aria-label", ariaLabel);
+      el.addEventListener("keydown", ev => {
+        if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+        ev.preventDefault();
+        const active = Math.round(track.scrollLeft / 174);
+        const next = Math.max(0, Math.min(count - 1, active + (ev.key === "ArrowRight" ? 1 : -1)));
+        track.scrollTo({ left: next * 174, behavior: "smooth" });
+      });
+    }
+  }
+  function preview(save, type, isPill, db, override) {
     if (!isPill) {
       const host = document.createElement("div");
       renderChunk(host,save,type,db);
@@ -166,11 +217,12 @@
     el.dataset.variant = type;
     el.style.width = "174px";
     el.style.height = (type === "map-open" ? 88 : heights[key] || 90) + "px";
-    const theme = db?.spotlights?.find(s => s.saveIds?.includes(save.id) || s.id === save.studioGroup)?.theme;
+    const theme = override?.theme || db?.spotlights?.find(s => s.saveIds?.includes(save.id) || s.id === save.studioGroup)?.theme;
     el.style.setProperty("--pill-card-rgb", cardTintRgb(theme));
+    el.style.setProperty("--pill-ink-color", cardInkColor(theme));
     const template = templates.getElementById(key);
     el.append(template.content.cloneNode(true));
-    const custom = save.assets?.pill || {};
+    const custom = { ...(save.assets?.pill || {}), ...(override || {}) };
     const place = db._placesById.get(save.targetPlaceIds?.[0] || save.savedAtPlaceId);
     const body = custom.body || save.quote || save.body || "";
     const dateLine = save.savedAt?.replace("T"," ").slice(0,16) || "";
@@ -290,52 +342,48 @@
         }
       });
 
-      const syncDots = () => {
-        const active = Math.max(0, Math.min(members.length - 1, Math.round(track.scrollLeft / 174)));
-        dotsHost.querySelectorAll(".sp-clover-dot").forEach((dot, i) => {
-          dot.setAttribute("aria-current", String(i === active));
-        });
-      };
-      track.addEventListener("scroll", syncDots, { passive: true });
-      track.addEventListener("wheel", ev => {
-        if (members.length <= 1) return;
-        const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
-        if (Math.abs(delta) < 4) return;
-        ev.preventDefault();
-        const active = Math.round(track.scrollLeft / 174);
-        const next = Math.max(0, Math.min(members.length - 1, active + (delta > 0 ? 1 : -1)));
-        track.scrollTo({ left: next * 174, behavior: "smooth" });
-      }, { passive: false });
+      bindHorizontalScroll(el, track, dotsHost, "sp-clover-dot", members.length, `${save.sourceApp || "Content"} 저장 스택 (${members.length}건) · 좌우 스크롤로 이동`);
+    }
 
-      let dragging = false, startX = 0, startScroll = 0;
-      track.addEventListener("pointerdown", ev => {
-        if (members.length <= 1) return;
-        dragging = true;
-        startX = ev.clientX;
-        startScroll = track.scrollLeft;
-        track.setPointerCapture(ev.pointerId);
-      });
-      track.addEventListener("pointermove", ev => {
-        if (!dragging) return;
-        track.scrollLeft = startScroll - (ev.clientX - startX);
-      });
-      const endDrag = () => { dragging = false; };
-      track.addEventListener("pointerup", endDrag);
-      track.addEventListener("pointercancel", endDrag);
+    if (type === "text") {
+      const members = override?.stackItems?.length ? override.stackItems : textStack(save, db);
+      const track = el.querySelector('[data-role="track"]');
+      const dotsHost = el.querySelector('[data-role="dots"]');
 
-      if (members.length > 1) {
-        el.tabIndex = 0;
-        el.setAttribute("aria-label", `${save.sourceApp || "Content"} 저장 스택 (${members.length}건) · 좌우 스크롤로 이동`);
-        el.addEventListener("keydown", ev => {
-          if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-          ev.preventDefault();
-          const active = Math.round(track.scrollLeft / 174);
-          const next = Math.max(0, Math.min(members.length - 1, active + (ev.key === "ArrowRight" ? 1 : -1)));
-          track.scrollTo({ left: next * 174, behavior: "smooth" });
-        });
-      }
+      members.forEach((item, idx) => {
+        const slide = document.createElement("div");
+        slide.className = "sp-text-slide";
+        const heading = document.createElement("p");
+        heading.className = "sp-text-title";
+        heading.textContent = item.assets?.pill?.title || item.title || "Saved article";
+        const excerpt = document.createElement("p");
+        excerpt.className = "sp-text-body";
+        excerpt.textContent = item.assets?.pill?.body || item.quote || item.body || "";
+        slide.append(heading, excerpt);
+        track.append(slide);
+
+        if (members.length > 1) {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "sp-text-dot";
+          dot.setAttribute("aria-label", `${idx + 1} / ${members.length}`);
+          dot.setAttribute("aria-current", String(idx === 0));
+          dot.addEventListener("click", ev => {
+            ev.stopPropagation();
+            track.scrollTo({ left: idx * 174, behavior: "smooth" });
+          });
+          dotsHost.append(dot);
+        }
+      });
+
+      bindHorizontalScroll(el, track, dotsHost, "sp-text-dot", members.length, `아티클·텍스트 스택 (${members.length}건) · 좌우 스크롤로 이동`);
     }
     return el;
+  }
+  function textStack(save, db) {
+    const isTextItem = s => s && (s.kind === "link" || s.kind === "article" || (s.body && s.body.length >= 60) || s.assets?.pill?.type === "text");
+    const peers = (db?.saves || []).filter(s => s.id !== save.id && isTextItem(s) && s.sourceApp === save.sourceApp).slice(0, 2);
+    return [save, ...peers];
   }
   function contentStack(save,db){
     const rows=[...db.saves.filter(s=>s.id!==save.id),save].sort((a,b)=>Date.parse(a.savedAt)-Date.parse(b.savedAt));
@@ -348,5 +396,5 @@
     while(adjacent(rows[last],rows[last+1]))last++;
     return rows.slice(first,last+1);
   }
-  window.StudioCatalog = { pill, chunk, defaults, contentStack, preview, load, renderChunk, recordForDevice };
+  window.StudioCatalog = { pill, chunk, defaults, contentStack, textStack, preview, load, renderChunk, recordForDevice };
 })();

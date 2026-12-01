@@ -49,7 +49,16 @@ const RESPONSE_SCHEMA = {
               summary: { type: "STRING" },
               source1: { type: "STRING" },
               source2: { type: "STRING" },
-              intent: { type: "STRING" }
+              intent: { type: "STRING" },
+              actionPill: {
+                type: "OBJECT",
+                properties: {
+                  verb: { type: "STRING" },
+                  target: { type: "STRING" },
+                  platform: { type: "STRING" }
+                },
+                required: ["verb", "target", "platform"]
+              }
             },
             required: ["titleFeed", "titleSummary", "summary", "intent"]
           }
@@ -79,6 +88,7 @@ const DEFAULT_SYSTEM_PROMPT = [
   "- Every saveId, highlightSaveId, and heroSaveId MUST strictly exist in the provided saves array. NEVER fabricate IDs or facts.",
   "- Each bundle should contain 3 to 9 thematically cohesive saveIds so the Full screen has rich chunks.",
   "- Order highlightSaveIds with the 2 to 3 items most directly answering the latest user utterance first (they become the top Feed Card Pills).",
+  "- Propose one contextual card.actionPill ({ verb, target, platform }) suggesting a helpful next action beyond passive viewing (e.g., verb:'Send a DM to', target:'Sunday Brew', platform:'Instagram'; or verb:'Frame it in', target:'Camera', platform:'Camera'; or verb:'Book a table in', target:'Chrome', platform:'Chrome').",
   "- Match the user's language (Korean or English) naturally in generated reason/context.text.speech if helpful, while keeping short crisp card titles/chips legible in Spotial's UI.",
   "- Choose a fitting hex theme color from: #E3361C, #3CA4CA, #0011FF, #F08FA8, #F2A93B, #8A7CFF."
 ].join("\n");

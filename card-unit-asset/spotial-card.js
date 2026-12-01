@@ -600,6 +600,24 @@
       this.mediaEls[2].firstElementChild.textContent = this.content.media2;
       this.mediaEls[3].firstElementChild.textContent =
         this.expandValue > 0.5 ? this.content.media3Summary : this.content.media3Feed;
+      const mediaImages = Array.isArray(this.content.mediaImages) ? this.content.mediaImages : [];
+      this.mediaEls.forEach((mEl, idx) => {
+        const src = mediaImages[idx];
+        let img = mEl.querySelector(".sc-media-img");
+        if (src) {
+          if (!img) {
+            img = document.createElement("img");
+            img.className = "sc-media-img";
+            img.alt = "";
+            mEl.insertBefore(img, mEl.firstChild);
+          }
+          if (img.getAttribute("src") !== src) img.src = src;
+          mEl.classList.add("has-photo");
+        } else {
+          if (img) img.remove();
+          mEl.classList.remove("has-photo");
+        }
+      });
       for (const el of this.querySelectorAll("[data-bind]")) {
         const key = el.dataset.bind;
         if (this.content[key] != null) el.textContent = this.content[key];
@@ -647,7 +665,7 @@
     bindEvents() {
       // Multi-touch Pinch & Ctrl+Wheel Pinch -> Custom Spring Smart Animate
       this.shellEl.addEventListener("pointerdown", e => {
-        if (e.target.closest("[data-action], .sp-clover-track, .sp-clover-dot")) return;
+        if (e.target.closest("[data-action], .sp-clover-track, .sp-clover-dot, .sp-text-track, .sp-text-dot")) return;
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.activePointers.size === 2) {
           const pts = [...this.activePointers.values()];
@@ -937,10 +955,12 @@
       const pal = this.activePalette;
       const themeRgb = hexToRgb(pal.hex);
       const pillRgb = `${Math.round(255 * 0.78 + themeRgb.r * 0.22)}, ${Math.round(255 * 0.78 + themeRgb.g * 0.22)}, ${Math.round(255 * 0.78 + themeRgb.b * 0.22)}`;
+      const pillInk = `rgb(${Math.round(18 * 0.8 + themeRgb.r * 0.2)}, ${Math.round(18 * 0.8 + themeRgb.g * 0.2)}, ${Math.round(18 * 0.8 + themeRgb.b * 0.2)})`;
       if (this._lastPillRgb !== pillRgb) {
         this._lastPillRgb = pillRgb;
         this.style.setProperty("--sc-pill-rgb", pillRgb);
         this.style.setProperty("--pill-card-rgb", pillRgb);
+        this.style.setProperty("--pill-ink-color", pillInk);
       }
 
       // 1. Always-visible Color Background & Smart Animate Height + iOS 60% Squircle (R56)

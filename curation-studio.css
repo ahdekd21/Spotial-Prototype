@@ -1043,3 +1043,99 @@
   opacity:1;
   transform:scale(1.1);
 }
+
+/* === Text · Stack Pill (2x2 double-capsule silhouette + higher-opacity card-tinted white + card-tinted deep black ink + horizontal scroll) === */
+.sp-text-pill{
+  --pill-glow-pos:88% 14%;
+  position:relative;
+  width:174px;
+  height:180px;
+  clip-path:path("M49 0H125A49 49 0 0 1 151.83 90A49 49 0 0 1 125 180H49A49 49 0 0 1 22.17 90A49 49 0 0 1 49 0Z");
+  background-color:rgba(var(--pill-card-rgb,238,255,221),0.64);
+  background-image:
+    radial-gradient(ellipse 74% 66% at var(--pill-glow-pos),rgba(206,255,91,0.28) 0%,rgba(206,255,91,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,0.28) 0%,rgba(255,255,255,0.12) 100%);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  color:var(--pill-ink-color,#1c1616);
+  overflow:hidden;
+  user-select:none;
+}
+.sp-text-track{
+  display:flex;
+  width:100%;
+  height:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+  cursor:grab;
+}
+.sp-text-track:active{
+  cursor:grabbing;
+}
+.sp-text-track::-webkit-scrollbar{
+  display:none;
+}
+.sp-text-slide{
+  flex:0 0 174px;
+  width:174px;
+  height:180px;
+  padding:22px 24px 28px;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.sp-text-title{
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  font-size:17px;
+  font-weight:700;
+  line-height:1.08;
+  letter-spacing:-0.5px;
+  color:var(--pill-ink-color,#1c1616);
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.sp-text-body{
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  font-size:11.5px;
+  font-weight:600;
+  line-height:1.28;
+  letter-spacing:-0.28px;
+  color:var(--pill-ink-color,#1c1616);
+  opacity:0.9;
+  display:-webkit-box;
+  -webkit-line-clamp:5;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.sp-text-dots{
+  position:absolute;
+  z-index:3;
+  left:50%;
+  bottom:16px;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.sp-text-dot{
+  width:5px;
+  height:5px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#fff;
+  opacity:0.48;
+  cursor:pointer;
+  transition:opacity 180ms ease,transform 180ms ease;
+}
+.sp-text-dot[aria-current="true"]{
+  opacity:1;
+  transform:scale(1.1);
+}

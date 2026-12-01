@@ -112,7 +112,8 @@
           "일정 제목과 불릿 2줄 세부 정보",
           "맥락상 추가 행동 CTA · 좌측 원형 플랫폼 아이콘",
           "긴 CTA 대상명 · 좌우 그라데이션 마스크 + 무한 가로 순환",
-          "같은 플랫폼 연속 저장 스택 · 네잎클로버 마스크 + 좌우 스크롤"
+          "같은 플랫폼 연속 저장 스택 · 네잎클로버 마스크 + 좌우 스크롤",
+          "웹 아티클·긴 텍스트 스택 · 이중 캡슐 + 고불투명 화이트·카드틴트 블랙 + 좌우 스크롤"
         ],
         chunk:["출처 칩과 인용문, 저장 정보","지도 배경과 장소 이름","출처, 제목, 본문 발췌","제목 아래 여러 줄의 메모 (스퀘어클 아웃라인)","저장한 시간·수치 목록 또는 인용문","사진 위 출처·제목·설명","안쪽 미디어와 하단 블러","안쪽 미디어(사진·캡처·회의 등)에 출처 칩과 제목·설명","정사각형 사진과 제목","여러 사진을 겹쳐 표시","미디어 아래 텍스트와 행동 버튼","범용 미디어/녹화 청크 (Discord 등 실제 출처 칩 반영)","원형 이미지를 가로로 겹침","사진을 폴더처럼 모아 표시","이미지와 추가 기호","사진 위 진행 값과 목표 값"]
       };
@@ -126,9 +127,10 @@
         calendar: { title: "Lease renewal", body: "Due Jan 15\nAsk about the heater" },
         action: { title: "Frame it in", body: "Camera", platform: "Camera" },
         "action-long": { title: "Send a DM to", body: "Sunday Brew reservations team", platform: "Instagram" },
-        content: { title: "Jordan's photo", body: "", sourceApp: "Instagram" }
+        content: { title: "Jordan's photo", body: "", sourceApp: "Instagram" },
+        text: { title: "Rothko's most\nLatest works", body: "fill the third floor, lit low on purpose. Two of your saves point to that room. fill the third floor, lit low on purpose. Two of your saves point to", sourceApp: "Safari" }
       };
-      const pillRefs = ["302-592","302-604","302-617","302-917","302-871","302-1029","302-874","302-672","302-851","302-591"];
+      const pillRefs = ["302-592","302-604","302-617","302-917","302-871","302-1029","302-874","302-672","302-851","302-591","87-995"];
       const chunkRefs = ["223-631","223-640","223-582","32-52","223-613","41-23","41-36","41-51","41-68","38-782","41-93","45-22","45-29","45-41","45-48","45-57"];
       for (const group of ["pill","chunk"]) {
         const gallery=document.getElementById(group+"-gallery");
@@ -150,7 +152,14 @@
               if (preset.sourceApp) sample.sourceApp = preset.sourceApp;
               if (type === "content" && !sample.image && photos[0]) sample.image = photos[0];
             }
-            if(group==="pill") stage.append(StudioCatalog.preview(sample,type,true,type==="content"?{...db,saves:[sample,...photos.map((image,idx)=>({...sample,id:"library-"+idx,title:idx===0?"Jordan's reel":"Jordan's story",assets:{},kind:"screenshot",savedAt:new Date(Date.parse(sample.savedAt)+(idx+1)*60000).toISOString(),image}))]}:db));
+            if(group==="pill") {
+              const stackDb = type === "content"
+                ? { ...db, saves: [sample, ...photos.map((image, idx) => ({ ...sample, id: "library-" + idx, title: idx === 0 ? "Jordan's reel" : "Jordan's story", assets: {}, kind: "screenshot", savedAt: new Date(Date.parse(sample.savedAt) + (idx + 1) * 60000).toISOString(), image }))] }
+                : type === "text"
+                ? { ...db, saves: [sample, { ...sample, id: "library-t1", title: "Curator's room notes", body: "Soft overhead tungsten balances the crimson canvas edge. Arrive before noon for quiet viewing.", assets: {}, kind: "link" }, { ...sample, id: "library-t2", title: "Exhibition map & hours", body: "Level 3 South Wing stays open until 8 PM on Wednesdays with guided lighting talks.", assets: {}, kind: "link" }] }
+                : db;
+              stage.append(StudioCatalog.preview(sample, type, true, stackDb));
+            }
             else {
               if (["video","inset-caption"].includes(type)) {
                 sample.sourceApp = "Discord";
@@ -266,6 +275,7 @@
         media2: b.card.media2,
         media3Feed: b.card.media3Feed,
         media3Summary: b.card.media3Summary,
+        mediaImages: b.card.mediaImages || [],
         distance: b.card.distance,
         placeName: b.card.placeName,
         address: b.card.address,
@@ -278,21 +288,22 @@
       };
       if (typeof cardUnit.syncContentDom === "function") cardUnit.syncContentDom();
       if (typeof cardUnit.setSummaryPills === "function" && Array.isArray(b.card.pills) && b.card.pills.length) {
-        const contents = b.card.pills.filter(p => p.kind === "content").slice(0, 2);
-        const smalls = b.card.pills.filter(p => p.kind !== "content").slice(0, 6 - contents.length * 2);
-        const layout = contents.length === 2
+        const isLarge = p => p.kind === "content" || p.kind === "text";
+        const larges = b.card.pills.filter(isLarge).slice(0, 2);
+        const smalls = b.card.pills.filter(p => !isLarge(p)).slice(0, 6 - larges.length * 2);
+        const layout = larges.length === 2
           ? [
-              { pill: smalls[0], col: 0, row: 0, rowSpan: 1, glow: "92% 82%" },
-              { pill: contents[0], col: 1, row: 0, rowSpan: 2, glow: "8% 50%" },
-              { pill: contents[1], col: 0, row: 1, rowSpan: 2, glow: "92% 50%" },
-              { pill: smalls[1], col: 1, row: 2, rowSpan: 1, glow: "8% 18%" }
+              { pill: larges[0], col: 0, row: 0, rowSpan: 2, glow: "88% 18%" },
+              { pill: smalls[0], col: 1, row: 0, rowSpan: 1, glow: "8% 82%" },
+              { pill: larges[1], col: 1, row: 1, rowSpan: 2, glow: "8% 50%" },
+              { pill: smalls[1], col: 0, row: 2, rowSpan: 1, glow: "92% 18%" }
             ]
-          : contents.length === 1
+          : larges.length === 1
           ? [
               { pill: smalls[0], col: 0, row: 0, rowSpan: 1, glow: "92% 82%" },
               { pill: smalls[1], col: 1, row: 0, rowSpan: 1, glow: "8% 82%" },
               { pill: smalls[2], col: 0, row: 1, rowSpan: 1, glow: "94% 50%" },
-              { pill: contents[0], col: 1, row: 1, rowSpan: 2, glow: "8% 50%" },
+              { pill: larges[0], col: 1, row: 1, rowSpan: 2, glow: "8% 50%" },
               { pill: smalls[3], col: 0, row: 2, rowSpan: 1, glow: "90% 15%" }
             ]
           : [
@@ -308,8 +319,8 @@
           if (!slot.pill) continue;
           const rec = db._savesById.get(slot.pill.saveId);
           if (!rec) continue;
-          const node = StudioCatalog.preview(rec, slot.pill.kind, true, db);
-          node.querySelector(".sp-pill")?.style.setProperty("--pill-glow-pos", slot.glow);
+          const node = StudioCatalog.preview(rec, slot.pill.kind, true, db, { ...(slot.pill.override || {}), theme: b.full?.theme });
+          node.querySelector(".sp-pill, .sp-text-pill")?.style.setProperty("--pill-glow-pos", slot.glow);
           packed.push({ node, col: slot.col, row: slot.row, rowSpan: slot.rowSpan });
         }
         cardUnit.setSummaryPills(packed);
@@ -327,10 +338,10 @@
         const record = db._savesById.get(pill.saveId);
         const el = document.createElement("button");
         el.className = "chunk-source";
-        const previewEl = StudioCatalog.preview(record, pill.kind, true, db);
+        const previewEl = StudioCatalog.preview(record, pill.kind, true, db, { ...(pill.override || {}), theme: b.full?.theme });
         if (arr.length > 1) {
           const glowPos = idx === 0 ? "96% 50%" : idx === arr.length - 1 ? "4% 50%" : "50% 95%";
-          previewEl.querySelector(".sp-pill")?.style.setProperty("--pill-glow-pos", glowPos);
+          previewEl.querySelector(".sp-pill, .sp-text-pill")?.style.setProperty("--pill-glow-pos", glowPos);
         }
         el.append(previewEl);
         const label = document.createElement("small");

@@ -283,29 +283,134 @@
     const source2 = rawBundle.card?.source2 || uniqueSources[1] || "Map";
     const intent = rawBundle.card?.intent || rawBundle.intents?.[0] || entryCtx.context?.for?.[0] || "Plan";
 
-    // 핵심 Pill 후보: 2열×3행(총 6칸) 영역을 2×2(Content=2칸)와 2×1(Map/Note/Calendar/Action=1칸) 조합으로 빈칸 없이 채움
+    const placeObj = orderedSaves.map(s => db._placesById.get(s.targetPlaceIds?.[0] || s.placeId)).find(Boolean);
+
+    // Hybrid Action Pill: Gemini 생성형 CTA 우선 → 정해진 맥락별 행동 베리에이션 프리셋(8종) Fallback
+    const deriveContextualAction = () => {
+      const anchorSave = orderedSaves[0];
+      if (!anchorSave) return null;
+      const gen = rawBundle.card?.actionPill;
+      if (gen && gen.verb && gen.target) {
+        const target = String(gen.target).trim();
+        const verb = String(gen.verb).trim();
+        const platform = String(gen.platform || anchorSave.sourceApp || "Chrome").trim();
+        return {
+          saveId: anchorSave.id,
+          kind: target.length > 13 ? "action-long" : "action",
+          label: verb,
+          sub: target,
+          override: { title: verb, body: target, platform }
+        };
+      }
+      const srcs = orderedSaves.map(s => String(s.sourceApp || "").toLowerCase());
+      const combinedText = `${rawBundle.title || ""} ${intent} ${orderedSaves.map(s => s.title).join(" ")}`.toLowerCase();
+      const instaSave = orderedSaves.find(s => /insta/i.test(s.sourceApp || ""));
+      const spotifySave = orderedSaves.find(s => /spotify|music/i.test(s.sourceApp || ""));
+      const ytSave = orderedSaves.find(s => /youtube/i.test(s.sourceApp || ""));
+      const pinSave = orderedSaves.find(s => /pinterest/i.test(s.sourceApp || ""));
+      const webSave = orderedSaves.find(s => s.kind === "link" || /safari|chrome/i.test(s.sourceApp || ""));
+      let verb, target, platform, refSave = anchorSave;
+
+      if (instaSave && /eat|dine|coffee|cafe|drink|food|brew|restaurant|pizza|plan/i.test(combinedText)) {
+        verb = "Send a DM to";
+        target = placeObj?.name || trimText(instaSave.title, 26);
+        platform = "Instagram";
+        refSave = instaSave;
+      } else if (/flight|hotel|book|ticket|reserv|exhibition|gallery|museum|opera/i.test(combinedText)) {
+        verb = "Book it in";
+        target = placeObj?.name || trimText((webSave || anchorSave).title, 24);
+        platform = "Chrome";
+        refSave = webSave || anchorSave;
+      } else if (spotifySave) {
+        verb = "Listen on";
+        target = trimText(spotifySave.title, 24);
+        platform = "Spotify";
+        refSave = spotifySave;
+      } else if (ytSave) {
+        verb = "Watch on";
+        target = trimText(ytSave.title, 24);
+        platform = "YouTube";
+        refSave = ytSave;
+      } else if (pinSave) {
+        verb = "Explore on";
+        target = trimText(pinSave.title, 24);
+        platform = "Pinterest";
+        refSave = pinSave;
+      } else if (/photo|view|beach|sunset|walk|gallery|art|lookout|bondi/i.test(combinedText)) {
+        verb = "Frame it in";
+        target = "Camera";
+        platform = "Camera";
+      } else if (placeObj) {
+        verb = "Check route in";
+        target = placeObj.name;
+        platform = "Chrome";
+      } else if (srcs.some(s => s.includes("insta"))) {
+        verb = "Send a DM to";
+        target = trimText((instaSave || anchorSave).title, 24);
+        platform = "Instagram";
+        refSave = instaSave || anchorSave;
+      } else {
+        verb = "Continue in";
+        target = anchorSave.sourceApp || "Chrome";
+        platform = anchorSave.sourceApp || "Chrome";
+      }
+      return {
+        saveId: refSave.id,
+        kind: target.length > 13 ? "action-long" : "action",
+        label: verb,
+        sub: target,
+        override: { title: verb, body: target, platform }
+      };
+    };
+
+    // 핵심 Pill 후보: 2열×3행(총 6칸) 영역을 2×2(Content·Text=2칸)와 2×1(Map/Note/Calendar/Action=1칸) 조합으로 빈칸 없이 채움
     const included = new Set();
     const dedupedPills = [];
     for (const a of orderedAssets) {
       if (included.has(a.saveId)) continue;
-      if (a.pill.kind === "content" && window.StudioCatalog?.contentStack) {
-        window.StudioCatalog.contentStack(db._savesById.get(a.saveId), db).forEach(s => included.add(s.id));
+      const saveObj = db._savesById.get(a.saveId);
+      let pillItem = a.pill;
+      // 웹 아티클이나 긴 텍스트 저장물(이미지 없거나 link/article)은 2×2 Text · Stack으로 승격
+      if (saveObj && !saveObj.assets?.pill?.type && (saveObj.kind === "link" || saveObj.kind === "article" || (!saveObj.image && (saveObj.body || "").length >= 75))) {
+        pillItem = { saveId: saveObj.id, kind: "text", label: saveObj.title, sub: saveObj.body || "" };
+      }
+      if (pillItem.kind === "content" && window.StudioCatalog?.contentStack) {
+        window.StudioCatalog.contentStack(saveObj, db).forEach(s => included.add(s.id));
+      } else if (pillItem.kind === "text" && window.StudioCatalog?.textStack) {
+        window.StudioCatalog.textStack(saveObj, db).forEach(s => included.add(s.id));
       } else {
         included.add(a.saveId);
       }
-      dedupedPills.push(a.pill);
+      dedupedPills.push(pillItem);
     }
-    const contentCandidates = dedupedPills.filter(p => p.kind === "content");
-    const smallCandidates = dedupedPills.filter(p => p.kind !== "content");
+
+    const isLarge = p => p.kind === "content" || p.kind === "text";
+    // 2×2 다양성 확보: Content와 Text가 모두 있으면 각 1개씩 우선 조합
+    const contentPills = dedupedPills.filter(p => p.kind === "content");
+    const textPills = dedupedPills.filter(p => p.kind === "text");
+    const largeCandidates = [];
+    if (textPills[0]) largeCandidates.push(textPills[0]);
+    if (contentPills[0]) largeCandidates.push(contentPills[0]);
+    for (const p of [...contentPills.slice(1), ...textPills.slice(1)]) {
+      if (largeCandidates.length < 2) largeCandidates.push(p);
+    }
+
+    const smallCandidates = dedupedPills.filter(p => !isLarge(p));
+    // Hybrid Action Pill이 아직 없으면 최우선으로 1개 제안 삽입
+    if (!smallCandidates.some(p => p.kind === "action" || p.kind === "action-long")) {
+      const ctxAct = deriveContextualAction();
+      if (ctxAct) smallCandidates.unshift(ctxAct);
+    }
+
     const usedKey = new Set(smallCandidates.map(p => `${p.saveId}:${p.kind}`));
-    const pushDerived = (save, kind, label, sub) => {
+    const pushDerived = (save, kind, label, sub, override) => {
       if (!save || usedKey.has(`${save.id}:${kind}`)) return;
       usedKey.add(`${save.id}:${kind}`);
-      smallCandidates.push({ saveId: save.id, kind, label: label || save.title, sub: sub || save.sourceApp || "" });
+      smallCandidates.push({ saveId: save.id, kind, label: label || save.title, sub: sub || save.sourceApp || "", ...(override ? { override } : {}) });
     };
 
-    const targetContentCount = Math.min(2, contentCandidates.length);
-    const neededSmall = 6 - targetContentCount * 2;
+    const targetLargeCount = Math.min(2, largeCandidates.length);
+    const neededSmall = 6 - targetLargeCount * 2;
     if (smallCandidates.length < neededSmall) {
       const placeSave = orderedSaves.find(s => s.targetPlaceIds?.length || s.savedAtPlaceId);
       if (placeSave && !smallCandidates.some(p => p.kind === "map-open")) {
@@ -318,24 +423,18 @@
       }
       for (const s of orderedSaves) {
         if (smallCandidates.length >= neededSmall) break;
-        const extAct = (s.actions || []).find(a => a.type !== "source_view" && a.type !== "open_source");
-        if (extAct) pushDerived(s, extAct.label.length > 16 ? "action-long" : "action", extAct.label, s.sourceApp);
-      }
-      for (const s of orderedSaves) {
-        if (smallCandidates.length >= neededSmall) break;
         const txt = s.quote || s.body || "";
         if (txt) pushDerived(s, txt.length > 46 ? "note-long" : "note", "Your note", txt);
       }
       for (const s of orderedSaves) {
         if (smallCandidates.length >= neededSmall) break;
-        pushDerived(s, "action", `Open in ${s.sourceApp || "App"}`, s.title);
+        pushDerived(s, "action", "Continue in", s.sourceApp || "Chrome", { title: "Continue in", body: s.sourceApp || "Chrome", platform: s.sourceApp || "Chrome" });
       }
     }
 
-    const finalContent = contentCandidates.slice(0, targetContentCount);
-    const finalSmall = smallCandidates.slice(0, 6 - finalContent.length * 2);
-    const pills = [...finalSmall, ...finalContent];
-    const placeObj = orderedSaves.map(s => db._placesById.get(s.targetPlaceIds?.[0] || s.placeId)).find(Boolean);
+    const finalLarge = largeCandidates.slice(0, targetLargeCount);
+    const finalSmall = smallCandidates.slice(0, 6 - finalLarge.length * 2);
+    const pills = [...finalSmall, ...finalLarge];
     const textFor = kind => orderedSaves.find(s => db._assetsById.get(s.id)?.pill.kind === kind)?.assets?.pill;
     const noteSave = orderedSaves.find((s) => s.quote || s.kind === "message" || s.kind === "memo") || orderedSaves[0];
     const actionSave = orderedSaves.find((s) => (s.actions || []).some((a) => a.type !== "source_view"));

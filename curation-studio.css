@@ -995,17 +995,20 @@
 .sp-clover-caption{
   position:absolute;
   z-index:1;
-  left:12px;
-  right:12px;
+  left:24px;
+  right:24px;
   top:50%;
   transform:translateY(-50%);
   text-align:center;
-  font-size:13.5px;
+  font-size:13px;
   font-weight:600;
-  line-height:1.2;
-  color:rgba(255,255,255,0.72);
-  text-shadow:0 1px 8px rgba(0,0,0,0.35);
+  line-height:1.22;
+  color:rgba(255,255,255,0.82);
+  text-shadow:0 1px 8px rgba(0,0,0,0.42);
   pointer-events:none;
+  white-space:normal;
+  word-break:break-word;
+  overflow-wrap:anywhere;
   display:-webkit-box;
   -webkit-line-clamp:2;
   -webkit-box-orient:vertical;
@@ -1050,13 +1053,12 @@
   position:relative;
   width:174px;
   height:180px;
-  clip-path:path("M49 0H125A49 49 0 0 1 151.83 90A49 49 0 0 1 125 180H49A49 49 0 0 1 22.17 90A49 49 0 0 1 49 0Z");
-  background-color:rgba(var(--pill-card-rgb,238,255,221),0.64);
+  -webkit-clip-path:path("M49 0H125C152.06 0 174 21.94 174 49C174 66.23 165.06 81.36 151.83 90C165.06 98.64 174 113.77 174 131C174 158.06 152.06 180 125 180H49C21.94 180 0 158.06 0 131C0 113.77 8.94 98.64 22.17 90C8.94 81.36 0 66.23 0 49C0 21.94 21.94 0 49 0Z");
+  clip-path:path("M49 0H125C152.06 0 174 21.94 174 49C174 66.23 165.06 81.36 151.83 90C165.06 98.64 174 113.77 174 131C174 158.06 152.06 180 125 180H49C21.94 180 0 158.06 0 131C0 113.77 8.94 98.64 22.17 90C8.94 81.36 0 66.23 0 49C0 21.94 21.94 0 49 0Z");
+  background-color:rgba(var(--pill-card-rgb,238,255,221),0.72);
   background-image:
-    radial-gradient(ellipse 74% 66% at var(--pill-glow-pos),rgba(206,255,91,0.28) 0%,rgba(206,255,91,0) 76%),
-    linear-gradient(180deg,rgba(255,255,255,0.28) 0%,rgba(255,255,255,0.12) 100%);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
+    radial-gradient(ellipse 74% 66% at var(--pill-glow-pos),rgba(206,255,91,0.3) 0%,rgba(206,255,91,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.14) 100%);
   color:var(--pill-ink-color,#1c1616);
   overflow:hidden;
   user-select:none;

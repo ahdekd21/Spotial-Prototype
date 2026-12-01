@@ -295,14 +295,12 @@ spotial-card .sc-media-img {
 }
 
 spotial-card .sc-media-item.has-photo::before {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.34) 100%);
+  background: transparent;
   z-index: 1;
 }
 
 spotial-card .sc-media-item.has-photo .sc-media-label {
-  z-index: 2;
-  color: rgba(255, 255, 255, 0.88);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  display: none;
 }
 
 spotial-card .sc-media-label {

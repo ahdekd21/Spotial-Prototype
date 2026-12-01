@@ -659,7 +659,16 @@
         this.summaryWidgetsEl.insertBefore(slotEl, this.footerBarEl);
         return slotEl;
       });
+      this._sfWidgetsShown = false;
+      this.setSurfaced(false, false);
       this.render();
+      if (this.expandValue >= 0.5 || this.expandTarget >= 0.5) {
+        requestAnimationFrame(() => {
+          if (this.expandValue >= 0.5 || this.expandTarget >= 0.5) {
+            this.setSurfaced(true, true);
+          }
+        });
+      }
     }
 
     bindEvents() {

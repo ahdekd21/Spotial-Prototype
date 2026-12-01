@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import data from './data/olivia.json';
+import { StudioChunkPreview } from './detail/StudioChunkPreview';
 import { DetailRoute } from './detail/DetailRoute';
 import { VibeTalk } from './vibe/VibeTalk';
 
@@ -48,6 +49,7 @@ function EmbeddedVibe() {
 // 단, feed.html에서 #/vibe 오버레이 iframe으로 연 경우에는 뒤의 Feed를 유지하기 위해 바이브토크만 띄운다.
 export function App() {
   const hashPath = window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '');
+  if (window.parent !== window && hashPath === '/studio-chunk') return <StudioChunkPreview />;
   if (window.parent !== window && hashPath === '/vibe') {
     return <EmbeddedVibe />;
   }

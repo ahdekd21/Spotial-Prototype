@@ -63,7 +63,7 @@ export function gridItems(card: Spotlight, chunks: Chunk[]) {
   const action = firstAction(card);
   const tile = (chunk: Chunk) => {
     const list = chunk.type === 'shadowing' && !chunk.pages?.some((page) => page.kind === 'quote');
-    const heights = list ? LIST_HEIGHTS : TILE_HEIGHTS[chunk.type];
+    const heights = chunk.studioHeight ? [chunk.studioHeight] : list ? LIST_HEIGHTS : TILE_HEIGHTS[chunk.type];
     return { size: { w: TILE_WIDTH, h: heights[0] }, heights, chunk, summary: false };
   };
   // 대화로 맨 위에 올린 타일(lead)이 앞선다. 구성 설명은 마지막 타일 앞에 놓아, 두 열이 어긋난 채 끝난다.

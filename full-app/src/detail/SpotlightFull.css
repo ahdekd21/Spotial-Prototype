@@ -2036,3 +2036,28 @@ html[data-keyboard] .sf-talk {
 .sf-cell[data-morphing] {
   transition: none; /* 모핑은 매 프레임 자리를 직접 정한다. */
 }
+/* The studio mounts these inside the same scaled, clipped device tiles as the demo. */
+.sf-studio-caption,.sf-studio-action{position:absolute;left:calc(20 * var(--u));right:calc(16 * var(--u));bottom:calc(25 * var(--u));color:white}
+.sf-studio-caption{pointer-events:none;text-shadow:0 1px 5px #0009}
+.sf-studio-caption .sf-title{-webkit-line-clamp:2}
+.sf-studio-caption .sf-meta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sf-form-hero-action .sf-video-copy{bottom:calc(75 * var(--u))}
+.sf-studio-action,.sf-collection .sf-chip{max-width:calc(164 * var(--u));overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sf-studio-action{right:auto;padding:calc(9 * var(--u)) calc(13 * var(--u));border:calc(2 * var(--u)) solid #fff9;border-radius:100px;background:#151619a6;font-size:calc(15 * var(--u))}
+.sf-collection{background:linear-gradient(145deg,var(--sf-theme),#202123 85%)}
+.sf-collection .sf-chip{top:auto;bottom:calc(17 * var(--u))}
+.sf-collection .sf-chip .sf-cap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-layers{position:absolute;inset:7% 12% 24%;display:grid;place-items:center}
+.sf-layers>div{grid-area:1/1;width:78%;height:95%;position:relative;overflow:hidden;border:calc(3 * var(--u)) solid #ffffffe0;border-radius:calc(27 * var(--u));transform:rotate(-8deg);background:var(--sf-placeholder)}
+.sf-layers>div:nth-child(2){transform:translateY(4%) rotate(4deg)}
+.sf-layers>div:nth-child(3){transform:translateY(8%) rotate(10deg)}
+.sf-form-folder .sf-layers{display:flex;inset:12% 8% 34%}
+.sf-form-folder .sf-layers>div{width:44%;height:76%;margin-right:-11%;border-radius:calc(14 * var(--u))}
+.sf-form-add>.sf-photo{inset:3% 3% auto;width:94%;height:56%;border-radius:calc(42 * var(--u))}
+.sf-form-add .sf-chip{max-width:64%}
+.sf-add-mark,.sf-ring{position:absolute;display:grid;place-content:center;border-radius:50%;color:white;background:#0006}
+.sf-add-mark{right:8%;bottom:9%;width:18%;aspect-ratio:1;font-size:calc(25 * var(--u))}
+.sf-ring{top:12%;left:20%;width:60%;aspect-ratio:1;border:calc(7 * var(--u)) solid #fff9;text-align:center}
+.sf-ring b{font-size:calc(32 * var(--u))}
+.sf-widget .sf-photo.sf-chunk-wash{opacity:.18;pointer-events:none}
+.sf-widget .sf-photo-empty.sf-chunk-wash{display:none}

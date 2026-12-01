@@ -82,16 +82,51 @@
     if (!res.ok) throw Error("Figma 에셋을 읽을 수 없습니다.");
     templates = new DOMParser().parseFromString(await res.text(), "text/html");
   }
+  function recordForDevice(record) {
+    const absolute = path => path ? new URL(window.SpotialCuration.resolveAssetUrl(path),document.baseURI).href : null;
+    const raw = {...record, body:record.body || "", title:record.title || "",savedAt:record.savedAt || "",
+      actions:record.actions || [], targetPlaceIds:record.targetPlaceIds || [], entities:record.entities || {},
+      intents:record.intents || [], relatedIds:record.relatedIds || [],image:absolute(record.image)};
+    const chunk = record.assets?.chunk;
+    if (chunk) raw.assets = {...record.assets,chunk:{...chunk,image:absolute(chunk.image),moreImages:(chunk.moreImages || []).map(absolute)}};
+    return raw;
+  }
+  const pending = new WeakMap();
+  window.addEventListener("message",event=>{
+    if (event.origin !== location.origin || event.data?.type !== "studio-chunk-ready") return;
+    const frame = document.querySelector("iframe.device-chunk");
+    if (frame && event.source === frame.contentWindow && pending.has(frame)) frame.contentWindow.postMessage(pending.get(frame),location.origin);
+  });
+  function renderChunk(host,record,form,db) {
+    let frame = host.querySelector("iframe.device-chunk");
+    if (!frame) {
+      frame = document.createElement("iframe");
+      frame.title = "디바이스 청크 미리보기";
+      frame.className = "device-chunk";
+      frame.src = "full-app/dist/index.html#/studio-chunk";
+      host.replaceChildren(frame);
+    }
+    frame.style.height = (form === "circle" ? 164 : heights[form] || 200) + "px";
+    const theme = db.spotlights.find(s=>s.saveIds.includes(record.id) || s.id===record.studioGroup)?.theme || "#0011ff";
+    const message = {type:"studio-chunk",form,record:recordForDevice(record),theme};
+    pending.set(frame,message);
+    frame.contentWindow?.postMessage(message,location.origin);
+  }
   function preview(save, type, isPill, db) {
-    const key = isPill ? type + "-pill" : type;
+    if (!isPill) {
+      const host = document.createElement("div");
+      renderChunk(host,save,type,db);
+      return host;
+    }
+    const key = type + "-pill";
     const el = document.createElement("div");
     el.className = "asset-form";
     el.dataset.form = key;
-    el.style.width = (isPill ? 174 : 200) + "px";
+    el.style.width = "174px";
     el.style.height = (heights[key] || 200) + "px";
     const template = templates.getElementById(key);
     el.append(template.content.cloneNode(true));
-    const custom = (isPill ? save.assets?.pill : save.assets?.chunk) || {};
+    const custom = save.assets?.pill || {};
     const place = db._placesById.get(save.targetPlaceIds?.[0] || save.savedAtPlaceId);
     const body = custom.body || save.quote || save.body || "";
     const fields = { title: custom.title || save.title, body, source: save.sourceApp, date: save.savedAt?.replace("T"," ").slice(0,16),
@@ -108,13 +143,7 @@
       if (image) img.src = window.SpotialCuration.resolveAssetUrl(image);
       else img.hidden = true;
     }
-    const inset = el.querySelector('[data-name="image"][style*="mask-image"]');
-    if (inset) {
-      const sharp = inset.cloneNode(true);
-      sharp.className = "inset-sharp";
-      inset.after(sharp);
-    }
     return el;
   }
-  window.StudioCatalog = { pill, chunk, defaults, preview, load };
+  window.StudioCatalog = { pill, chunk, defaults, preview, load, renderChunk, recordForDevice };
 })();

@@ -1,7 +1,9 @@
 import data from '../data/olivia.json';
 import type { Page } from './genUi';
 
-export type Save = (typeof data.saves)[number];
+type StoredSave = (typeof data.saves)[number];
+// Editable records may combine any of the supported field values.
+export type Save = { [K in keyof StoredSave]: StoredSave[K] };
 export type Spotlight = (typeof data.spotlights)[number];
 
 export type WidgetType = 'note' | 'map' | 'article' | 'video' | 'shadowing' | 'image' | 'memo' | 'circle';
@@ -9,6 +11,8 @@ export type Chunk = {
   id: string;
   type: WidgetType;
   saveIds: string[];
+  studioForm?: string;
+  studioHeight?: number;
   pages?: Page[]; // 타일에 담는 쪽. 없으면 저장에서 만든다(genUi.ts의 tilePages).
   // 화면 대화에 따른 자리와 모습(compose.ts의 arrangeChunks)
   lead?: boolean; // 맨 위에 놓는다.

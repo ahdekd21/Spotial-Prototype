@@ -138,8 +138,11 @@
 
         <!-- COL 2: 연동된 실제 Full 스크린 (iframe) -->
         <section class="panel">
-          <header class="panel-head"><h2>선택된 Chunk</h2><span id="full-chunk-badge"></span></header>
-          <div id="composition-chunks" class="composition-chunks"></div>
+          <header class="panel-head"><h2>Spotlight Full</h2><span id="full-chunk-badge"></span></header>
+          <div class="cur-stage-dark"><div id="screen-comparison" class="cur-mini-actions" hidden>
+            <button class="cur-dark-btn" id="screen-base" type="button">기본 맥락</button>
+            <button class="cur-dark-btn" id="screen-current" type="button">추가 맥락</button>
+          </div><div class="cur-full-phone"><iframe id="studio-device" title="Spotlight Full 디바이스 시연" src="full-app/dist/index.html#/studio-full"></iframe></div></div>
         </section>
 
         <!-- COL 3: 트레이스 · 프롬프트 · JSON Export -->

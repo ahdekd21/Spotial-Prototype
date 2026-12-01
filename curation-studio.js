@@ -107,23 +107,27 @@
       renderDbDetail(item);
     }
 
+    const device = document.getElementById("studio-device");
+    let screenMode = "current";
     function renderComposition(bundle) {
-      const mount = document.getElementById("composition-chunks");
-      mount.replaceChildren();
-      for (const id of bundle.full.saveIds) {
-        const record = db._savesById.get(id);
-        const type = api.widgetForSave(record);
-        const button = document.createElement("button");
-        button.className = "chunk-source";
-        button.append(StudioCatalog.preview(record,type,false,db));
-        const label = document.createElement("small");
-        label.textContent = id + " · " + StudioCatalog.chunk[type];
-        button.append(label);
-        button.onclick = () => openRecord(id);
-        mount.append(button);
-      }
-      fullChunkBadge.textContent = bundle.full.saveIds.length + "개 원본";
+      if (!bundle) return;
+      const hasContext = Boolean(history.length);
+      document.getElementById("screen-comparison").hidden = !hasContext;
+      const basic = hasContext && screenMode === "base";
+      document.getElementById("screen-base").setAttribute("aria-pressed",String(basic));
+      document.getElementById("screen-current").setAttribute("aria-pressed",String(!basic));
+      const presets = basic ? api.getEntryPresetBundles(entryKey,db) : [];
+      const visible = basic ? presets.find(b=>b.spotlightId === bundle.spotlightId) || presets[activeIdx] || presets[0] || bundle : bundle;
+      const records = visible.full.saveIds.map(id=>StudioCatalog.recordForDevice(db._savesById.get(id)));
+      device.contentWindow?.postMessage({type:"spotial-show-full",bundle:visible.full,records},location.origin);
+      fullChunkBadge.textContent = visible.card.titleSummary + " · " + records.length + "건";
     }
+    for (const mode of ["base","current"]) {
+      document.getElementById("screen-"+mode).onclick = () => { screenMode=mode; renderComposition(bundles[activeIdx]); };
+    }
+    window.addEventListener("message",event=>{
+      if (event.origin===location.origin && event.source===device.contentWindow && event.data?.type==="spotial-full-booted") renderComposition(bundles[activeIdx]);
+    });
 
     function renderHistory() {
       historyBar.hidden = history.length === 0;
@@ -284,6 +288,7 @@
       utteranceSubmit.disabled = false;
       bundles = result.bundles || [];
       activeIdx = 0;
+      screenMode = "current";
 
       runStatus.dataset.mode = result.usedMode;
       runStatus.textContent =

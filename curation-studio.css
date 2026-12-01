@@ -649,3 +649,5 @@
 .asset-form[data-form="calendar-pill"] [data-field=body]{-webkit-line-clamp:1}
 .asset-form[data-form="note-pill"] [data-field=body]{-webkit-line-clamp:2}
 .db-checks{margin:10px 0 18px;color:#50564a;font-size:13px}.db-checks summary{cursor:pointer}
+.device-chunk{display:block;width:200px;border:0;background:transparent}
+.cur-full-phone{aspect-ratio:440 / 956}

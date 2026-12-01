@@ -7,7 +7,12 @@ export { dateParts, placeOf } from './saves';
 
 const saveById = new Map<string, Save>(data.saves.map((save) => [save.id, save]));
 
-export const getSaves = (ids: string[]) => ids.flatMap((id) => saveById.get(id) ?? []);
+let studioRecords = new Map<string, Save>();
+export function setStudioRecords(records: Save[]) {
+  studioRecords = new Map(records.map(record => [record.id, record]));
+}
+
+export const getSaves = (ids: string[]) => ids.flatMap((id) => studioRecords.get(id) ?? saveById.get(id) ?? []);
 
 const PRIMARY: Record<string, WidgetType> = {
   message: 'note',

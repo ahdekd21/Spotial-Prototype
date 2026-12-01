@@ -13,6 +13,7 @@ import { GRID_TOP, type Placed } from './layout';
 import { Squircle } from './SmoothBox';
 import { follow, landing, nearest, SWIPE } from './tileStack';
 import type { Chunk, Size, Spotlight, WidgetProps } from './types';
+import { StudioWidget } from './StudioWidget';
 import { StackDots } from './widgets/parts';
 
 // 넘겨 둔 쪽은 기억한다. 상세 화면 아래의 엿보기 그리드와 다시 그린 타일이 같은 쪽을 보인다.
@@ -181,7 +182,10 @@ export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
         <div ref={stack} className="sf-stack">
           {pages.map((page, i) => {
             const face = getSaves(page.saveIds)[0];
-            const content = <Widget save={face} saves={saves} page={page} size={size} theme={card.theme} />;
+            const props = { save: face, saves, page, size, theme: card.theme };
+            const content = chunk.studioForm
+              ? <StudioWidget {...props} form={chunk.studioForm} />
+              : <Widget {...props} />;
             return (
               <div
                 key={i}

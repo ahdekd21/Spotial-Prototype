@@ -61,7 +61,8 @@
     }
     function draw() {
       const a = api.deriveSaveAssets(draft,db);
-      preview.replaceChildren(catalog.preview(draft,assetTab==="pill"?a.pill.kind:a.chunkType,assetTab==="pill",db));
+      if (assetTab === "chunk") catalog.renderChunk(preview,draft,a.chunkType,db);
+      else preview.replaceChildren(catalog.preview(draft,a.pill.kind,true,db));
       const type = assetTab === "chunk" && a.chunkType;
       f.moreImages.parentElement.hidden = !["circle","folder","stack"].includes(type);
       f.progress.parentElement.hidden = f.goal.parentElement.hidden = type !== "ring";

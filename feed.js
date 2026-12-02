@@ -425,6 +425,7 @@
   let fullFrameWarm = false;
   let fullPreloadStarted = false;
   let pendingFullSpotId = null;
+  let pendingFullOpenTarget = null;
 
   function preloadFullFrame() {
     if (fullPreloadStarted) return;
@@ -797,7 +798,7 @@
     });
   }
 
-  function openFullOverlay(spotId) {
+  function openFullOverlay(spotId, openTarget = null) {
     if (activeOverlay) return;
     input.blur();
     activeOverlay = "full";
@@ -811,7 +812,7 @@
     }
 
     // 펼친 카드에서 들어가고 Full이 준비되어 있으면, 카드가 타일로 갈라진다.
-    const split = fullFrameWarm && Boolean(fullFrame.contentWindow) && flow.expandProgress > 0.9 &&
+    const split = !openTarget && fullFrameWarm && Boolean(fullFrame.contentWindow) && flow.expandProgress > 0.9 &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
@@ -832,8 +833,9 @@
         fullOverlay.hidden = false;
         if (fullFrameWarm && fullFrame.contentWindow) {
           pendingFullSpotId = null;
+          pendingFullOpenTarget = null;
           splitPending = split;
-          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId, split }, "*");
+          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId, split, openTarget }, "*");
           if (split) {
             // 넘겨받지 못하면 전처럼 나타난다.
             fullMorphTimers.push(
@@ -848,6 +850,7 @@
           }
         } else {
           pendingFullSpotId = spotId;
+          pendingFullOpenTarget = openTarget;
           if (!fullPreloadStarted) {
             fullPreloadStarted = true;
             fullFrame.onload = () => {
@@ -957,6 +960,12 @@
     openFullOverlay(spotId);
   });
 
+  flow.addEventListener("spotial-open-target", e => {
+    const activeCard = flow.cards[flow.activeIndex] || flow.cards[0];
+    const spotId = cardToSpotlightId(activeCard);
+    openFullOverlay(spotId, e.detail || null);
+  });
+
   window.addEventListener("message", e => {
     const msg = e.data;
     if (!msg || typeof msg !== "object") return;
@@ -964,8 +973,10 @@
       fullFrameWarm = true;
       if (activeOverlay === "full" && pendingFullSpotId && fullFrame.contentWindow) {
         const id = pendingFullSpotId;
+        const openTarget = pendingFullOpenTarget;
         pendingFullSpotId = null;
-        fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
+        pendingFullOpenTarget = null;
+        fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id, openTarget }, "*");
         if (handles.atFull()) {
           landFullHandles();
         }

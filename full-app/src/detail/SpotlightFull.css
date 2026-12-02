@@ -1617,13 +1617,6 @@ html[data-keyboard] .sf-glow::after {
   inset: 0;
   overflow: hidden;
   background: #14161a;
-  opacity: 0;
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity;
-}
-
-.sf-capture-vas-stage[data-ready="true"] {
-  opacity: 1;
 }
 
 .sf-capture-vas-scale {

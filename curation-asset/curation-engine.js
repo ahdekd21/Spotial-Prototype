@@ -532,6 +532,7 @@
     const mediaSaves = allMediaSaves.slice(0, 4);
     const mediaLabels = mediaSaves.map((s) => trimText(s.title, 14));
     const mediaImages = mediaSaves.map((s) => resolveAssetUrl(s.image));
+    const mediaSaveIds = mediaSaves.map((s) => s.id);
     const mediaTotalCount = allMediaSaves.length;
 
     const titleSummary = rawBundle.card?.titleSummary || rawBundle.title || "Curated Spotlight";
@@ -596,6 +597,7 @@
         media3Feed: placeObj ? "Map" : (mediaLabels[3] || "View"),
         media3Summary: placeObj ? "Map" : (mediaLabels[3] || "View"),
         mediaImages,
+        mediaSaveIds,
         mediaTotalCount,
         distance: rawBundle.card?.distance || (placeObj?.area ? placeObj.area : "Nearby"),
         placeName: textFor("map")?.title || rawBundle.card?.placeName || placeObj?.name || pills[0]?.label || titleSummary,

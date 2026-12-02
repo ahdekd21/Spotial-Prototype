@@ -382,6 +382,7 @@
   let fullFrameWarm = false;
   let fullPreloadStarted = false;
   let pendingFullSpotId = null;
+  let pendingFullOpenTarget = null;
 
   function preloadFullFrame() {
     if (fullPreloadStarted) return;
@@ -508,7 +509,7 @@
     });
   }
 
-  function openFullOverlay(spotId) {
+  function openFullOverlay(spotId, openTarget = null) {
     if (activeOverlay) return;
     input.blur();
     activeOverlay = "full";
@@ -544,10 +545,12 @@
         fullOverlay.hidden = false;
         if (fullFrameWarm && fullFrame.contentWindow) {
           pendingFullSpotId = null;
-          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId }, "*");
+          pendingFullOpenTarget = null;
+          fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id: spotId, openTarget }, "*");
           revealFullOverlay();
         } else {
           pendingFullSpotId = spotId;
+          pendingFullOpenTarget = openTarget;
           if (!fullPreloadStarted) {
             fullPreloadStarted = true;
             fullFrame.onload = () => {
@@ -651,6 +654,12 @@
     openFullOverlay(spotId);
   });
 
+  flow.addEventListener("spotial-open-target", e => {
+    const activeCard = flow.cards[flow.activeIndex] || flow.cards[0];
+    const spotId = cardToSpotlightId(activeCard);
+    openFullOverlay(spotId, e.detail || null);
+  });
+
   window.addEventListener("message", e => {
     const msg = e.data;
     if (!msg || typeof msg !== "object") return;
@@ -658,8 +667,10 @@
       fullFrameWarm = true;
       if (activeOverlay === "full" && pendingFullSpotId && fullFrame.contentWindow) {
         const id = pendingFullSpotId;
+        const openTarget = pendingFullOpenTarget;
         pendingFullSpotId = null;
-        fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id }, "*");
+        pendingFullOpenTarget = null;
+        fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id, openTarget }, "*");
         if (handles.atFull()) {
           landFullHandles();
           screen.classList.remove("is-full-morphing");

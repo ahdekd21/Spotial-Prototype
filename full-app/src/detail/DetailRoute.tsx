@@ -272,12 +272,24 @@ export function DetailRoute() {
             };
           }
         }
+        const targetCardId = custom?.id || (typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour');
+        const target = msg.openTarget && typeof msg.openTarget === 'object' ? msg.openTarget : null;
+        if (target?.gallery === 'hero' && typeof target.saveId === 'string' && target.saveId) {
+          setCovers({ [targetCardId]: target.saveId });
+        }
         setExternalCard((prev) => ({
-          id: custom?.id || (typeof msg.id === 'string' && msg.id ? msg.id : 'sp_harbour'),
+          id: targetCardId,
           custom,
           chunks: studio && custom ? studioChunks(custom, msg.bundle.chunks) : undefined,
           run: (prev?.run ?? 0) + 1,
         }));
+        if (target?.gallery === 'hero') {
+          setView({ gallery: 'hero' });
+          setShown({ gallery: 'hero' });
+        } else if (typeof target?.source === 'string' && target.source) {
+          setView({ source: target.source });
+          setShown({ source: target.source });
+        }
         requestAnimationFrame(() => {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
           requestAnimationFrame(() => setFromFeedPrompt(false));
@@ -526,7 +538,7 @@ export function DetailRoute() {
           handlesHiddenForMorph && !feedPair
             ? 'hidden'
             : originalOpen
-              ? 'original'
+              ? 'hidden'
               : view.source
                 ? 'source'
                 : view.gallery === 'hero'

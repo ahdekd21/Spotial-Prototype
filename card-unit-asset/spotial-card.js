@@ -109,6 +109,9 @@
     titleSplit: "chars" // GenUI RandomizedText: "chars" | "words"
   });
 
+  // 요약문 자리의 스켈레톤(디자인): 높이 20, 첫 두 줄의 폭
+  const SUMMARY_BONE = Object.freeze({ height: 20, widths: Object.freeze([252, 221]) });
+
   const DEFAULT_CONTENT = Object.freeze({
     titleFeed: "Jordan’s\nPizza Pick",
     titleSummary: "Jordan’s Pizza Pick",
@@ -169,11 +172,11 @@
     leave: { delay: [0, 70], duration: [180, 240] },
     scale: [0.86, 0.93],
     lift: 16, // 아래에서 올라오는 거리(px)
-    ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-    leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)",
     // 정해 준 박자(beats)로 띄울 때: 짧고, 살짝 넘쳤다가 앉는다("툭").
     beatDuration: [380, 430],
-    beatEase: "cubic-bezier(0.2, 0.8, 0.25, 1.16)"
+    beatEase: "cubic-bezier(0.2, 0.8, 0.25, 1.16)",
+    ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+    leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)"
   };
   const between = ([min, max]) => min + (max - min) * Math.random();
 
@@ -280,11 +283,11 @@
 
           <!-- 왼쪽부터 겹쳐 쌓인 이미지들은 한 덩어리다. 나타나고 사라질 때 함께 움직인다. -->
           <div class="sc-media-group">
+            <div class="sc-media-bone" aria-hidden="true"></div>
             <div class="sc-media-item" data-media="0"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="3"><span class="sc-media-label"></span></div>
-            <div class="sc-media-bone" aria-hidden="true"></div>
             <div class="sc-media-plus" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M10 3.2V16.8M3.2 10H16.8" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
@@ -448,8 +451,9 @@
       const total = Math.max(1, rawUnits.length - 1);
       return rawUnits.map((span, idx) => ({
         el: span,
-        start: 0.02 + (idx / total) * 0.34,
-        dur: 0.34
+        // 제목은 그림의 스켈레톤이 보이는 동안 이미 올라와 있다.
+        start: (idx / total) * 0.14,
+        dur: 0.22
       }));
     }
 
@@ -597,12 +601,13 @@
         }
       }
 
-      const thickness = clamp(this.genTuning.summaryBarHeight, 3, 24);
+      const thickness = SUMMARY_BONE.height;
       const frag = document.createDocumentFragment();
+      let lineIndex = 0;
       for (const [, info] of lines) {
         const bar = document.createElement("i");
         const centerY = info.count > 0 ? info.centerSum / info.count : info.fallbackCenter;
-        const barW = Math.min(348, Math.max(24, info.maxRight - info.minLeft));
+        const barW = SUMMARY_BONE.widths[lineIndex++] ?? Math.min(348, Math.max(24, info.maxRight - info.minLeft));
         bar.style.left = info.minLeft.toFixed(2) + "px";
         bar.style.top = (centerY - thickness / 2).toFixed(2) + "px";
         bar.style.height = thickness + "px";
@@ -1034,7 +1039,9 @@
       this.bgPanelSolidEl.style.top = panelTop.toFixed(2) + "px";
       this.bgPanelSolidEl.style.height = panelH.toFixed(2) + "px";
       // 같은 그라디언트 위의 안쪽 판은 흰빛만 옅게 얹어, 색은 그대로 두고 깊이만 남긴다.
-      this.bgPanelBlurEl.style.background = field ? "rgba(255, 255, 255, 0.09)" : panelGrad;
+      // Feed에서는 흐린 판을 끈다. 옅어 보이지 않으면서 펼칠 때마다 큰 흐림을 다시 계산한다.
+      this.bgPanelBlurEl.style.display = field ? "none" : "";
+      this.bgPanelBlurEl.style.background = panelGrad;
       this.bgPanelSolidEl.style.background = field ? "rgba(255, 255, 255, 0.08)" : panelGrad;
 
       // 2. Title — Sequential smooth Blur Reveal (펼친 카드 타이틀은 상단 y=24에 정렬, 2줄 자동줄바꿈 지원)
@@ -1076,19 +1083,17 @@
       const chipHoldFrac = this.genTuning.chipHold / 100;
       const chipOffsetFrac = this.genTuning.chipOffset / 100;
       const chipWindow = Math.max(0.22, 0.78 - chipHoldFrac);
-      const chipInitW = this.genTuning.chipInitialWidth;
 
       // 타이틀이 1줄이든 2줄이든 맥락칩은 항상 타이틀 바로 아래에 위치하며, 아래 미디어/위젯(y=120/260)은 밀리지 않음
       const summaryChipsY = clamp(34 + (this.summaryTitleHeight || 33) + 11, 66, 88);
       this.chipsRowEl.style.transform = `translate3d(${lerp(18, 20, e).toFixed(2)}px, ${lerp(119, summaryChipsY, e).toFixed(2)}px, 0)`;
 
-      const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0) => {
+      // solid: 의도 칩은 지금 피드를 고른 조건이라 모든 카드가 같다. 스켈레톤 없이 처음부터 보인다.
+      const renderContextChip = (chipEl, idx, targetW, targetH, fontSize, padX, visibilityScale = 1, marginLeft = 0, solid = false) => {
         const start = chipHoldFrac + idx * chipOffsetFrac;
-        const p = g >= 0.996 ? 1 : clamp((g - start) / chipWindow);
-        const growth = this.springFn(p); // chewy spring width growth pushes sibling chips smoothly!
-        const startW = Math.min(chipInitW, targetW);
-        const grownW = g >= 0.996 ? targetW : Math.max(18, lerp(startW, targetW, growth));
-        const finalW = grownW * visibilityScale;
+        const p = solid || g >= 0.996 ? 1 : clamp((g - start) / chipWindow);
+        // 스켈레톤은 처음부터 칩의 제 크기다.
+        const finalW = targetW * visibilityScale;
 
         const revealAlpha = clamp(p * 2.8);
         const skelVal = 1 - revealAlpha;
@@ -1139,7 +1144,8 @@
         chipFs,
         lerp(13.5, 10, ec),
         1,
-        chipGap
+        chipGap,
+        true
       );
 
       // 4. Media Pills — 보유 이미지 개수(1/2/3/4/5+)에 따라 캡슐 폭·개수·+배지 자동 전환
@@ -1203,19 +1209,34 @@
       }
 
       const showPlus = totalMedia > 4;
-      // 그림 자리의 스켈레톤은 원들이 합쳐진 한 덩어리다. 마지막 그림이 다 나타날 때 걷힌다.
-      if (this.mediaBoneEl) {
-        const lastVisible = mediaConfigs.filter(c => c.show).at(-1) || mediaConfigs[mediaConfigs.length - 1];
-        const lastStart = pillHoldFrac + (lastVisible?.stagger ?? 0);
-        const mediaBone = g >= 0.996 ? 0 : 1 - smoothstep(0, 1, clamp((g - lastStart) / 0.36));
-        this.mediaBoneEl.style.transform = `translate3d(${mediaConfigs[0].x}px, ${mediaY.toFixed(2)}px, 0)`;
-        this.mediaBoneEl.style.opacity = mediaBone.toFixed(3);
+      // 그림 자리의 스켈레톤은 그림들이 합쳐진 한 덩어리다. 그림이 1~4장이면 그 배치(캡슐)를 그대로 따르고,
+      // 마지막 그림이 다 나타날 때 걷힌다.
+      const first = mediaConfigs[0];
+      const last = mediaConfigs[mediaConfigs.length - 1];
+      const boneKey = mediaConfigs.map(c => `${c.x - first.x}:${c.w}`).join("|");
+      if (this._boneKey !== boneKey) {
+        this._boneKey = boneKey;
+        const path = mediaConfigs
+          .map(c => {
+            const x = c.x - first.x;
+            const r = 70;
+            return `M${x + r} 0H${x + c.w - r}A${r} ${r} 0 0 1 ${x + c.w - r} 140H${x + r}A${r} ${r} 0 0 1 ${x + r} 0Z`;
+          })
+          .join("");
+        this.mediaBoneEl.style.width = last.x + last.w - first.x + "px";
+        this.mediaBoneEl.style.clipPath = `path('${path}')`;
+        this.mediaBoneEl.style.webkitClipPath = `path('${path}')`;
       }
+      const lastStart = pillHoldFrac + last.stagger;
+      const mediaBone = g >= 0.996 ? 0 : 1 - smoothstep(0, 1, clamp((g - lastStart) / 0.36));
+      this.mediaBoneEl.style.transform = `translate3d(${first.x}px, ${mediaY.toFixed(2)}px, 0)`;
+      this.mediaBoneEl.style.opacity = mediaBone.toFixed(3);
 
       const plusScale = 1 + Math.max(0, e - 1) * 0.25;
       this.mediaPlusEl.style.display = showPlus ? "" : "none";
       this.mediaPlusEl.style.transform = `translate3d(322.5px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
-      this.mediaPlusEl.style.opacity = showPlus ? smoothstep(0.55, 0.88, g).toFixed(3) : "0";
+      // + 단추는 스켈레톤 때부터 보인다(디자인). 보일 때가 아닌 카드(그림이 모자란 경우)에서는 감춘다.
+      this.mediaPlusEl.style.opacity = showPlus ? "1" : "0";
 
       // 5. Bottom Summary Copy — Line Skeleton Bars + BlurReveal + Context-Chip Inline Highlight Pills!
       const feedSumAlpha = clamp(1 - ec * 2.5);

@@ -190,12 +190,6 @@ spotial-card .sc-chip-intent {
   font-weight: 700;
 }
 
-/* Shimmer Text style light sweep */
-@keyframes sc-shimmer {
-  0% { background-position: 180% 0; }
-  100% { background-position: -80% 0; }
-}
-
 /* 겹쳐 쌓인 이미지 묶음. 안의 자리는 카드 기준 그대로다. */
 spotial-card .sc-media-group {
   position: absolute;
@@ -267,11 +261,6 @@ spotial-card .sc-media-bone {
   pointer-events: none;
   background: linear-gradient(112deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.12) 100%);
   clip-path: path("M0 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M67 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M137 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z M210 70a70 70 0 1 0 140 0a70 70 0 1 0-140 0Z");
-}
-
-/* 위로 넘어가는 카드의 글·그림·알약은 카드보다 먼저 걷힌다(card-asset의 data-leaving). */
-spotial-card[data-leaving] :is(.sc-headline-wrap, .sc-chips-row, .sc-media-group, .sc-feed-summary, .sc-summary-widgets, .sc-footer-bar) {
-  filter: opacity(var(--sc-leave, 1)) !important;
 }
 
 spotial-card .sc-w-photo::after {
@@ -436,7 +425,7 @@ spotial-card .sc-inline-label {
   will-change: opacity, filter;
 }
 
-/* Line-matched horizontal skeleton bars — 20% alpha + Shimmer Text sweep, exact center alignment */
+/* 요약문 자리의 막대: 줄의 가운데에 놓고, 왼쪽은 바탕에 스민다. */
 spotial-card .sc-summary-loading {
   position: absolute;
   inset: 0;
@@ -448,6 +437,11 @@ spotial-card .sc-summary-loading i {
   position: absolute;
   border-radius: 6px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.38) 100%);
+}
+
+/* 위로 넘어가는 카드의 글·그림·알약은 카드보다 먼저 걷힌다(card-asset의 data-leaving). */
+spotial-card[data-leaving] :is(.sc-headline-wrap, .sc-chips-row, .sc-media-group, .sc-feed-summary, .sc-summary-widgets, .sc-footer-bar) {
+  filter: opacity(var(--sc-leave, 1)) !important;
 }
 
 /* Summary 2x3 Generative Bubble Widgets (Smart Animate + standard skeleton overlay) */
@@ -468,6 +462,12 @@ spotial-card .sc-widget {
   cursor: pointer;
   pointer-events: auto;
   transition: filter 140ms ease-out;
+}
+
+/* Feed의 알약은 부드러운 그라디언트 위에 있어 뒤를 흐려도 달라지지 않는다. 끄면 흐림에서 떠오를 때 폰이 덜 무겁다. */
+spotial-card[embedded] .sc-widget {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Full 스크린(SpotlightFull.css .sf-cell / @keyframes sf-enter)과 100% 동일한 기술적 구현 */
@@ -788,10 +788,8 @@ spotial-card[data-dormant="true"] *::after {
   animation: none !important;
 }
 
-/* 스켈레톤 생성이 끝난 활성 카드도 무한 쉬머 애니메이션을 즉시 중단해 GPU 낭비 차단 */
+/* 생성이 끝난 카드에는 스켈레톤을 남기지 않는다. */
 spotial-card[data-gen-done="true"] .sc-chip::after,
-spotial-card[data-gen-done="true"] .sc-media-item::after,
 spotial-card[data-gen-done="true"] .sc-widget::after {
-  animation: none !important;
   opacity: 0 !important;
 }

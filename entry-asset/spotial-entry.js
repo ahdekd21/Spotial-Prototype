@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_SCREENSHOT = "에셋 png/앱스크린(스포셜 비활성화).png";
+  const DEFAULT_SCREENSHOT = "entry-asset/feat/app-screen.png"; // 사진에 박혀 있던 점·라임 글로우를 지운 버전 (영문 파일명: 맥에서 올린 한글 파일명은 주소가 깨질 수 있다)
 
   const DEFAULT_CONFIG = {
     inwardScale: 0.968,
@@ -141,6 +141,81 @@
     return { tl, br, bx0, by0, bx1, by1, r };
   }
 
+  // 스팟 메뉴 (Figma 296:1624): 항목 가운데 y는 440 × 956 좌표
+  const MENU_OPTS = ["ask", "shadow", "memo"];
+  // Shadowing · Select (Figma 322:820 / 322:821): 섀도잉 중인 사파리 페이지와 고를 수 있는 정보 영역 (440 × 956 좌표)
+  const SAFARI_SHOT = "entry-asset/feat/safari-tog.png";
+  const SELECT_REGIONS = [
+    { x: 17, y: 110, w: 405, h: 88 },   // Refer to our TOG Rating Guide…
+    { x: 17, y: 223, w: 405, h: 429 },  // Nursery Temp 차트
+    { x: 17, y: 745, w: 369, h: 163 }   // How to Check if Your Baby…
+  ];
+  const SELECT_TOP = 116;                              // 고른 영역이 올라와 앉는 높이
+  const SELECT_MAX_H = 440;
+  const ANSWER_FOCUS = { x: 141, y: 474, w: 280, h: 100 }; // 답에서 짚어 주는 부분 (3.0 TOG 줄)
+  const ASK_SAMPLE = "How should I prepare starting next month?";
+  const ANSWER_HTML = "Temperatures will <b>drop significantly,</b><br>so I’d recommend having at least<br><b>three outfits ready.</b>";
+  const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+  const MENU_LABEL = { ask: "Ask to Spotial", shadow: "Shadowing", memo: "Quick Memo" };
+  const MENU_OPT_Y = [537.67, 600.41, 663.13];
+  const MENU_STEP = 46;        // 위아래로 이만큼 밀면 한 칸
+  const MENU_MIN_PULL = 0.06;  // 이만큼 당긴 채 머무르면 메뉴
+  const MENU_MAX_PULL = 0.5;   // 이보다 깊게 당기면 메뉴 없이 스플래시로
+  const MENU_HOLD_MS = 280;
+  const MENU_OPEN_PX = 34;     // 안쪽으로 이만큼(논리 px)만 당겨도 메뉴가 열린다 (그동안 점 1 → 점 2로 변한다)
+
+  // ── 스팟 점 모핑: 점 1(회색 원 16px) → 점 2(라임 물방울, 왼쪽으로 꼬리) ──
+  // 점 2 경로(Figma 320:390, 47×46)를 모두 큐빅 6구간으로 맞추고, 같은 각도의 원 위 점과 보간한다.
+  const ORB_C = [24.0, 22.9];
+  const ORB_R = 7.69;
+  const DROP_P0 = [14.3031, 27.7596];
+  const DROP_SEGS = (() => {
+    const L = (a, b) => [[a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], b];
+    const p1 = [14.3031, 18.0309], p2 = [16.1891, 15.9241], p3 = [31.3662, 15.505], p4 = [31.3662, 30.2855], p5 = [16.1891, 29.8663];
+    return [
+      [[11.824, 24.9904], [11.824, 20.8], p1],
+      L(p1, p2),
+      [[20.1904, 11.4546], [27.1244, 11.2631], p3],
+      [[35.4478, 19.5865], [35.4478, 26.2039], p4],
+      [[27.1244, 34.5273], [20.1904, 34.3358], p5],
+      L(p5, DROP_P0)
+    ];
+  })();
+  const CIRCLE_SEGS = (() => {
+    const ang = (pt) => Math.atan2(pt[1] - ORB_C[1], pt[0] - ORB_C[0]);
+    const on = (t) => [ORB_C[0] + ORB_R * Math.cos(t), ORB_C[1] + ORB_R * Math.sin(t)];
+    const anchors = [DROP_P0, ...DROP_SEGS.map((sg) => sg[2])];
+    let angles = anchors.map(ang);
+    // 물방울 경로의 진행 방향(화면 좌표에서 각도 증가)을 따라 한 바퀴로 맞춘다
+    for (let i = 1; i < angles.length; i++) {
+      while (angles[i] < angles[i - 1]) angles[i] += Math.PI * 2;
+    }
+    angles[angles.length - 1] = angles[0] + Math.PI * 2;
+    const segs = [];
+    for (let i = 0; i < 6; i++) {
+      const a0 = angles[i], a1 = angles[i + 1], d = a1 - a0;
+      const k = (4 / 3) * Math.tan(d / 4) * ORB_R;
+      const s0 = on(a0), s1 = on(a1);
+      segs.push([
+        [s0[0] - k * Math.sin(a0), s0[1] + k * Math.cos(a0)],
+        [s1[0] + k * Math.sin(a1), s1[1] - k * Math.cos(a1)],
+        s1
+      ]);
+    }
+    return { start: on(angles[0]), segs };
+  })();
+  const ease = (t) => t * t * (3 - 2 * t);
+  function orbPath(t) {
+    const m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const f = (pt) => `${pt[0].toFixed(3)} ${pt[1].toFixed(3)}`;
+    let d = `M${f(m(CIRCLE_SEGS.start, DROP_P0))}`;
+    for (let i = 0; i < 6; i++) {
+      const c = CIRCLE_SEGS.segs[i], q = DROP_SEGS[i];
+      d += `C${f(m(c[0], q[0]))} ${f(m(c[1], q[1]))} ${f(m(c[2], q[2]))}`;
+    }
+    return d + "Z";
+  }
+
   class SpotialEntryElement extends HTMLElement {
     constructor() {
       super();
@@ -164,6 +239,14 @@
       this.dragLastX = 0;
       this.dragLastT = 0;
       this.dragVx = 0;
+
+      // 스팟 메뉴 (Ask to Spotial · Shadowing · Quick Memo)
+      this.menuOpen = false;
+      this.menuIdx = 0;
+      this.menuIdx0 = 0;
+      this.menuY0 = 0;
+      this.menuSlid = false;
+      this.holdTimer = 0;
 
       this.snapIndex = 0;
       this.currentPhrase = "";
@@ -193,6 +276,7 @@
         this._ro.observe(this);
       }
       this._bindEvents();
+      this._bindFeatures();
       this._applyConfigStyles();
       this._applyVisuals();
       this._emitState();
@@ -208,7 +292,7 @@
 
     _syncUnit() {
       const w = this.clientWidth;
-      if (w > 0) this.style.setProperty("--eu", `${w / 440}px`);
+      if (w > 0) { this.style.setProperty("--eu", `${w / 440}px`); this.style.setProperty("--eus", String(w / 440)); }
     }
 
     _rectOfTarget(t) {
@@ -393,11 +477,132 @@
                 </g>
               </svg>
 
-              <span class="se-pull-cue" aria-hidden="true">← 안쪽으로 당기기</span>
               <button type="button" class="se-spot-hit" aria-label="측면 스팟 활성화 및 당기기">
-                <span class="se-spot-orb"></span>
+                <svg class="se-spot-orb" viewBox="0 0 47 46" fill="none" aria-hidden="true">
+                  <defs>
+                    <filter id="se-orb-glow" x="-8" y="-8" width="63" height="62" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+                      <feGaussianBlur stdDeviation="6.22188"/>
+                      <feComposite in2="hardAlpha" operator="out"/>
+                      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.933334 0 0 0 0 1 0 0 0 0.24 0" result="glow"/>
+                      <feBlend mode="normal" in="SourceGraphic" in2="glow"/>
+                    </filter>
+                    <linearGradient id="se-orb-lime" x1="15.9561" y1="15.2951" x2="31.1564" y2="30.4953" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#C7FF43"/><stop offset="1" stop-color="#9DFF8E"/>
+                    </linearGradient>
+                    <linearGradient id="se-orb-rim" x1="15.84" y1="20.18" x2="33.71" y2="27.17" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff"/><stop offset="0.182323" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- 점 1: 회색 반투명 원 + 흰 그라데이션 테두리 -->
+                  <g class="se-orb-dot">
+                    <path class="se-morph-path" fill="#323232" fill-opacity="0.41" stroke="url(#se-orb-rim)" stroke-opacity="0.4" stroke-width="0.8"/>
+                  </g>
+                  <!-- 점 2: 라임 물방울 + 시안 글로우 -->
+                  <g class="se-orb-drop" filter="url(#se-orb-glow)">
+                    <path class="se-morph-path" fill="#A9FFDB" fill-opacity="0.22"/>
+                    <path class="se-morph-path" fill="url(#se-orb-lime)" fill-opacity="0.22" stroke="#CEFF5B" stroke-opacity="0.16" stroke-width="1.04"/>
+                  </g>
+                </svg>
               </button>
             </div>
+
+            <!-- 스팟 메뉴 (Figma 296:1616 · 296:2227): 살짝 당긴 채 위아래로 밀어 고른다 -->
+            <div class="se-menu" role="listbox" aria-label="Spotial 기능 선택">
+              <button type="button" class="se-opt" data-opt="ask" role="option">Ask to Spotial</button>
+              <button type="button" class="se-opt" data-opt="shadow" role="option">Shadowing</button>
+              <button type="button" class="se-opt" data-opt="memo" role="option">Quick Memo</button>
+              <span class="se-menu-dot" aria-hidden="true"></span>
+              <button type="button" class="se-menu-close" aria-label="메뉴 닫기"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+            </div>
+            <!-- Quick Memo · Shadowing 다음 화면 (Figma 01 · 02, 440 × 956 좌표를 --eus로 축소) -->
+            <div class="sf" aria-hidden="false">
+              <div class="sf-black" aria-hidden="true"></div>
+              <div class="sf-live" aria-hidden="true"></div>
+              <div class="sf-island" aria-hidden="true"><i></i></div>
+              <span class="sf-saved" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+
+              <!-- 01 Quick Memo (296:1314 → 296:1515 → 296:1414 → 296:1646) -->
+              <section class="sf-memo" aria-label="Quick Memo">
+                <p class="sf-label"><img src="full-app/src/vibe/assets/spot-mark.svg" alt=""><span>Quick Memo...</span></p>
+                <form class="sf-row sf-memo-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-memo-input" placeholder="Write your context..." aria-label="Write your context" enterkeyhint="send"></label>
+                  <button type="submit" class="sf-btn" aria-label="Save memo">
+                    <img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt="">
+                    <svg class="sf-i-send" viewBox="0 0 24 24"><path d="M3.5 11.6 20.3 4 13.9 20.6l-2.3-6.9z"/></svg>
+                  </button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample memo"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
+              </section>
+
+              <!-- 02 Shadowing 설정 (296:2260) -->
+              <section class="sf-shadow" aria-label="Spotial shadowing">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <button type="button" class="sf-round sf-gear" aria-label="Shadowing settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg></button>
+                <div class="sf-apps" aria-hidden="true"><img src="entry-asset/feat/shadow-apps.png" alt=""></div>
+                <p class="sf-copy">Works across all apps<br>where Spotial has access.</p>
+                <button type="button" class="sf-scope">This app only</button>
+                <form class="sf-row sf-shadow-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-shadow-input" placeholder="Tell us what you want to shadow" aria-label="Tell us what you want to shadow" enterkeyhint="go"></label>
+                  <button type="submit" class="sf-start">Start</button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample request"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
+              </section>
+
+              <!-- 02 Shadowing 패널: 섀도잉 중 스팟을 다시 당기면 (296:2039) -->
+              <section class="sf-panel" aria-label="Spotial shadowing panel">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <div class="sf-chips">
+                  <div class="sf-chip-row">
+                    <span class="sf-axis">At</span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-white">Home</span><span class="sf-chip-dim">09:52</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-lime">Safari</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                  </div>
+                  <div class="sf-chip-row">
+                    <span class="sf-axis">FOR</span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-lime">Baby Winter Clothing</span><span class="sf-chip-lime sf-late">Shopping List</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                  </div>
+                </div>
+                <div class="sf-panel-bottom">
+                  <form class="sf-row sf-panel-row" autocomplete="off" onsubmit="return false">
+                    <label class="sf-field"><input type="text" placeholder="Ask Spotial anything..." aria-label="Ask Spotial anything"></label>
+                    <button type="button" class="sf-btn" aria-label="Talk with Spotial"><img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt=""></button>
+                  </form>
+                  <div class="sf-actions">
+                    <button type="button" data-act="memo">Add Memo</button>
+                    <button type="button" data-act="select">Select</button>
+                    <button type="button" data-act="extend">Extend</button>
+                  </div>
+                  <button type="button" class="sf-end">End Shadowing</button>
+                </div>
+              </section>
+
+              <!-- 02 Shadowing › Select: 정보 영역을 탭하거나 드래그해서 고른다 (322:793) -->
+              <section class="sf-select" aria-label="Select an area">
+                <p class="sf-title"><b>Select an area</b> or <b>drag</b> to select.</p>
+                <button type="button" class="sf-round sf-select-close" aria-label="Cancel select"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+                ${SELECT_REGIONS.map((r, i) => `<button type="button" class="sf-region" data-i="${i}" aria-label="Select area ${i + 1}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></button>`).join("")}
+                <span class="sf-drag" aria-hidden="true"></span>
+              </section>
+
+              <!-- 고른 영역 + 질문/메모 → 답 (322:818 → 322:819) -->
+              <section class="sf-ask" aria-label="Ask about the selected area">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <button type="button" class="sf-round sf-ask-close" aria-label="Save and close"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+                <div class="sf-crop sf-crop-sel"><img src="${SAFARI_SHOT}" alt=""><i class="sf-br sf-br-tl"></i><i class="sf-br sf-br-br"></i></div>
+                <div class="sf-crop sf-crop-focus"><img src="${SAFARI_SHOT}" alt=""><i class="sf-br sf-br-tl"></i><i class="sf-br sf-br-br"></i></div>
+                <p class="sf-answer" aria-live="polite"></p>
+                <form class="sf-row sf-ask-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-ask-input" placeholder="Ask Spotial anything..." aria-label="Ask Spotial anything" enterkeyhint="send"></label>
+                  <button type="submit" class="sf-btn" aria-label="Send">
+                    <img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt="">
+                    <svg class="sf-i-send" viewBox="0 0 24 24"><path d="M3.5 11.6 20.3 4 13.9 20.6l-2.3-6.9z"/></svg>
+                  </button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample question"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
+              </section>
+            </div>
+            <p class="se-toast" role="status" aria-live="polite"></p>
           </section>
         </div>
       `;
@@ -426,6 +631,19 @@
       this.$spotDock = this.querySelector(".se-spot-dock");
       this.$spotHit = this.querySelector(".se-spot-hit");
       this.$spotIdleAura = this.querySelector(".se-spot-idle-aura");
+      this.$morphPaths = this.querySelectorAll(".se-morph-path");
+      this.$orbDot = this.querySelector(".se-orb-dot");
+      this.$orbDrop = this.querySelector(".se-orb-drop");
+      this.morph = 0;
+      this._setMorph(0);
+      this.$menu = this.querySelector(".se-menu");
+      this.$opts = Array.from(this.querySelectorAll(".se-opt"));
+      this.$menuClose = this.querySelector(".se-menu-close");
+      this.$toast = this.querySelector(".se-toast");
+      this.$sf = this.querySelector(".sf");
+      this.feat = null;        // null | "memo" | "memo-saved" | "shadow-setup" | "shadow-panel"
+      this.shadowing = false;
+      this.featTimers = [];
 
       // 공간 블럭 생성
       this.$blocks = [];
@@ -492,9 +710,16 @@
         this.dragStartY = e.clientY;
         this.dragStartPull = this.pull;
         this.dragLastX = e.clientX;
+        this.dragLastY = e.clientY;
         this.dragLastT = performance.now();
         this.dragVx = 0;
         this.$appLayer.classList.add("is-dragging");
+        if (this.menuOpen) {
+          // 메뉴가 열린 채로 다시 잡으면 그 자리에서 위아래로 고른다
+          this.menuY0 = e.clientY;
+          this.menuIdx0 = this.menuIdx;
+          this.menuSlid = false;
+        }
       });
 
       this.$spotHit.addEventListener("pointermove", (e) => {
@@ -510,6 +735,30 @@
           this.dragMoved = true;
         }
         if (!this.dragMoved) return;
+
+        const unitPx = this.clientWidth / 440 || 1;
+        const dy = (e.clientY - this.dragStartY) / unitPx;
+        if (this.menuOpen) {
+          // 메뉴: 손가락 높이로 항목을 고른다 (MENU_STEP 논리 px마다 한 칸)
+          const i = this.menuIdx0 + Math.round((e.clientY - this.menuY0) / unitPx / MENU_STEP);
+          if (i !== this.menuIdx) { this._highlight(i); this.menuSlid = true; navigator.vibrate?.(6); }
+          if (Math.abs(e.clientY - this.menuY0) / unitPx > 14) this.menuSlid = true;
+          return;
+        }
+        // 당기는 만큼 점 1 → 점 2(물방울)로 변한다
+        cancelAnimationFrame(this.morphRaf);
+        this._setMorph(Math.max(0, dx) / unitPx / MENU_OPEN_PX);
+        // 살짝만 당겨도 바로 메뉴가 열린다. 그다음은 위아래로 밀어 고른다 (스플래시는 Ask to Spotial로)
+        if (Math.max(0, dx) / unitPx >= MENU_OPEN_PX || Math.abs(dy) > 16) {
+          this._openMenu(e.clientY);
+          return;
+        }
+        // 살짝 당긴 채 머무르면 메뉴가 열린다
+        window.clearTimeout(this.holdTimer);
+        this.holdTimer = window.setTimeout(() => {
+          if (this.dragging && !this.menuOpen && this.pull >= MENU_MIN_PULL && this.pull < MENU_MAX_PULL) this._openMenu(this.dragLastY);
+        }, MENU_HOLD_MS);
+        this.dragLastY = e.clientY;
 
         // 비활성 상태에서 바로 당겨도 활성화 + 당기기 자연스럽게 연결
         if (this.actTarget < 1) {
@@ -531,7 +780,24 @@
         if (!this.dragging) return;
         this.dragging = false;
         this.$appLayer.classList.remove("is-dragging");
+        window.clearTimeout(this.holdTimer);
         try { this.$spotHit.releasePointerCapture(e.pointerId); } catch {}
+
+        if (!this.menuOpen) this._tweenMorph(0);
+        if (this.menuOpen) {
+          // 밀어서 고르고 놓으면 실행, 그냥 놓으면 메뉴가 남아 탭으로 고른다
+          if (this.menuSlid) this._choose(MENU_OPTS[this.menuIdx]);
+          return;
+        }
+
+        if (!this.dragMoved) {
+          // 탭: 스팟이 활성화되며 메뉴가 열린 채 남는다
+          if (this.phase === "idle" || this.phase === "active") {
+            if (this.phase === "idle") this.setPhase("active");
+            this._openMenu(e.clientY);
+            return;
+          }
+        }
 
         if (!this.dragMoved) {
           // 깔끔한 탭: 비활성 ↔ 활성화 토글
@@ -561,12 +827,329 @@
       this.$spotHit.addEventListener("pointerup", finishPointer);
       this.$spotHit.addEventListener("pointercancel", finishPointer);
 
+      // 메뉴 항목 · 닫기
+      this.$opts.forEach((el, i) => {
+        el.addEventListener("pointerenter", () => { if (!this.dragging && this.menuOpen) this._highlight(i); });
+        el.addEventListener("click", (e) => { e.stopPropagation(); this._highlight(i); this._choose(MENU_OPTS[i]); });
+      });
+      this.$menuClose.addEventListener("click", (e) => { e.stopPropagation(); this._closeMenu(true); });
+      this.addEventListener("keydown", (e) => {
+        if (!this.menuOpen) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); this._highlight(this.menuIdx + (e.key === "ArrowDown" ? 1 : -1)); }
+        if (e.key === "Enter") { e.preventDefault(); this._choose(MENU_OPTS[this.menuIdx]); }
+        if (e.key === "Escape") this._closeMenu(true);
+      });
+
       // 활성화된 상태에서 앱 화면 본체를 탭하면 비활성(idle)으로 부드럽게 복귀
       this.$appFrame.addEventListener("click", () => {
+        if (this.menuOpen) { this._closeMenu(true); return; }
         if (this.phase === "active" && !this.dragging && this.pull < 0.05) {
           this.setPhase("idle");
         }
       });
+    }
+
+    // ── 스팟 점 모핑 (0 = 점 1, 1 = 점 2) ──
+    _setMorph(t) {
+      this.morph = clamp(t, 0, 1);
+      const e = ease(this.morph);
+      const d = orbPath(e);
+      this.$morphPaths.forEach((el) => el.setAttribute("d", d));
+      if (this.$orbDot) this.$orbDot.style.opacity = (1 - e).toFixed(3);
+      if (this.$orbDrop) this.$orbDrop.style.opacity = e.toFixed(3);
+    }
+
+    _tweenMorph(to, ms = 320) {
+      cancelAnimationFrame(this.morphRaf);
+      const from = this.morph, t0 = performance.now();
+      const step = (now) => {
+        const k = clamp((now - t0) / ms, 0, 1);
+        this._setMorph(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) this.morphRaf = requestAnimationFrame(step);
+      };
+      this.morphRaf = requestAnimationFrame(step);
+    }
+
+    // ── 스팟 메뉴 ──
+    _highlight(i) {
+      this.menuIdx = clamp(i, 0, MENU_OPTS.length - 1);
+      this.$opts.forEach((el, k) => el.setAttribute("aria-selected", String(k === this.menuIdx)));
+      this.style.setProperty("--menu-dot-y", String(MENU_OPT_Y[this.menuIdx]));
+      if (this.menuOpen) this._emitState();
+    }
+
+    _openMenu(clientY) {
+      window.clearTimeout(this.holdTimer);
+      if (this.feat) return;
+      // 섀도잉 중에는 메뉴 대신 섀도잉 패널이 열린다
+      if (this.shadowing) {
+        this.dragging = false;
+        this.$appLayer.classList.remove("is-dragging");
+        this._openFeat("shadow-panel");
+        return;
+      }
+      this.menuOpen = true;
+      this.menuY0 = clientY ?? this.dragStartY;
+      this.menuIdx0 = 0;
+      this.menuSlid = false;
+      this._highlight(0);
+      // 메뉴 뒤 앱은 '활성' 자세로 돌아와 어둡게 눌린다
+      this.phase = "active";
+      this.actTarget = 1;
+      this.pullTarget = 0;
+      this.$appLayer.classList.add("is-menu");
+      this._ensureLoop();
+      this._emitState();
+    }
+
+    _closeMenu(toIdle) {
+      this.menuOpen = false;
+      this._tweenMorph(0, 1);
+      this.$appLayer.classList.remove("is-menu");
+      if (toIdle) this.setPhase("idle");
+      else this._emitState();
+    }
+
+    _choose(opt) {
+      const el = this.$opts[MENU_OPTS.indexOf(opt)];
+      el.classList.remove("is-picked"); void el.offsetWidth; el.classList.add("is-picked");
+      if (opt === "ask") {
+        // Ask to Spotial → 기존 스플래시(Spotializing)로
+        window.setTimeout(() => { this._closeMenu(false); this.setPhase("splash"); }, 220);
+        return;
+      }
+      // Shadowing · Quick Memo: 메뉴를 닫고 이어서 기능 화면으로
+      window.setTimeout(() => {
+        this._closeMenu(false);
+        this._openFeat(opt === "memo" ? "memo" : "shadow-setup");
+      }, 220);
+    }
+
+    // ── Quick Memo · Shadowing 화면 ──
+    _later(fn, ms) { this.featTimers.push(window.setTimeout(fn, ms)); }
+    _clearFeatTimers() { this.featTimers.forEach((t) => window.clearTimeout(t)); this.featTimers = []; }
+
+    _setFeat(name) {
+      this.feat = name;
+      const L = this.$appLayer;
+      L.classList.toggle("is-feat", !!name && name !== "memo-saved");
+      if (name) L.dataset.feat = name; else delete L.dataset.feat;
+      L.classList.toggle("is-shadowing", this.shadowing);
+      this._emitState();
+    }
+
+    _openFeat(name) {
+      this._clearFeatTimers();
+      this.phase = "active";
+      this.actTarget = 1;
+      this.pullTarget = 0;
+      this._ensureLoop();
+      this._setMorph(0);
+      if (name === "memo") { this.$memoInput.value = ""; this._syncMemo(); }
+      if (name === "shadow-setup") this.$shadowInput.value = "";
+      this._setFeat(name);
+      const input = name === "memo" ? this.$memoInput : name === "shadow-setup" ? this.$shadowInput : null;
+      if (input && !TOUCH) this._later(() => input.focus({ preventScroll: true }), 380);
+    }
+
+    _closeFeat() {
+      this._clearFeatTimers();
+      this.$sf.querySelectorAll("input").forEach((i) => i.blur());
+      this._setFeat(null);
+      this.setPhase("idle");
+    }
+
+    _bindFeatures() {
+      const sf = this.$sf;
+      this.$memoInput = sf.querySelector(".sf-memo-input");
+      this.$shadowInput = sf.querySelector(".sf-shadow-input");
+      const memoForm = sf.querySelector(".sf-memo-row");
+      this._syncMemo = () => memoForm.classList.toggle("has-text", this.$memoInput.value.trim().length > 0);
+      this.$memoInput.addEventListener("input", this._syncMemo);
+
+      // 가짜 키보드: 탭할 때마다 예시 문장을 한 낱말씩 친다 (터치 기기에서는 입력창을 눌러 실제 키보드)
+      const typer = (input, sentence) => () => {
+        const words = sentence.split(" ");
+        const have = input.value.trim() ? input.value.trim().split(/\s+/).length : 0;
+        input.value = words.slice(0, Math.min(words.length, have + 1)).join(" ");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      const MEMO_SAMPLE = "Vacanza in Surry Hills. Get the margherita.";
+      const SHADOW_SAMPLE = "Looking for places to visit in Sydney";
+      sf.querySelector(".sf-memo .sf-kbd").addEventListener("click", typer(this.$memoInput, MEMO_SAMPLE));
+      sf.querySelector(".sf-shadow .sf-kbd").addEventListener("click", typer(this.$shadowInput, SHADOW_SAMPLE));
+      sf.querySelectorAll(".sf-field input").forEach((input) => {
+        input.addEventListener("focus", () => { if (TOUCH) this.$appLayer.classList.add("is-native-kbd"); });
+        input.addEventListener("blur", () => this.$appLayer.classList.remove("is-native-kbd"));
+      });
+
+      // 01 Quick Memo 저장: 메모가 스팟으로 빨려 들고, 스팟이 체크로 답한다
+      memoForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$memoInput.value.trim()) return typer(this.$memoInput, MEMO_SAMPLE)();
+        this.$memoInput.blur();
+        this._clearFeatTimers();
+        this._setFeat("memo-saved");
+        this.$appLayer.classList.add("is-sending");
+        this._later(() => this.$appLayer.classList.add("is-saved"), 340);
+        this._later(() => this.$appLayer.classList.remove("is-sending"), 820);
+        this._later(() => { this.$appLayer.classList.remove("is-saved"); this._setFeat(null); this.setPhase("idle"); }, 2100);
+      });
+
+      // 02 Shadowing 시작 → 앱으로 돌아와 테두리 빛 + 녹화 점, 스팟을 다시 당기면 패널
+      sf.querySelector(".sf-scope").addEventListener("click", (e) => {
+        const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      });
+      sf.querySelector(".sf-shadow-row").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$shadowInput.value.trim()) this.$shadowInput.value = SHADOW_SAMPLE;
+        this.$shadowInput.blur();
+        this.shadowing = true;
+        this._swapShot(SAFARI_SHOT);
+        this._setFeat(null);
+        this.setPhase("idle");
+      });
+      sf.querySelector(".sf-end").addEventListener("click", () => {
+        this.shadowing = false;
+        this._swapShot(this.screenshotUrl);
+        this._closeFeat();
+      });
+      this._bindSelect(typer);
+      sf.querySelectorAll(".sf-actions button").forEach((b) => b.addEventListener("click", () => {
+        const act = b.dataset.act;
+        if (act === "memo") return this._openFeat("memo");
+        if (act === "select") return this._openFeat("select");
+        sf.querySelectorAll(".sf-actions button").forEach((x) => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true")));
+      }));
+      // 기능 화면의 빈 곳을 탭하면 닫힌다 (섀도잉은 계속)
+      sf.querySelectorAll(".sf-memo, .sf-shadow, .sf-panel").forEach((sec) => sec.addEventListener("click", (e) => {
+        if (e.target === sec) this._closeFeat();
+      }));
+      this.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.feat && this.feat !== "memo-saved") this._closeFeat();
+      });
+    }
+
+    // 앱 스크린샷 바꾸기 (섀도잉 중에는 사파리 페이지)
+    _swapShot(url) {
+      const safe = url.startsWith("blob:") || url.startsWith("data:") ? url : encodeURI(url);
+      if (this.$appShot) this.$appShot.src = safe;
+      this.$rimWarps?.forEach((el) => { el.style.backgroundImage = `url('${safe}')`; });
+    }
+
+    // ── Shadowing › Select: 영역 고르기 → 질문·메모 → 답과 함께 저장 ──
+    _bindSelect(typer) {
+      const sf = this.$sf;
+      const sel = sf.querySelector(".sf-select");
+      const drag = sf.querySelector(".sf-drag");
+      this.$askInput = sf.querySelector(".sf-ask-input");
+      this.$answer = sf.querySelector(".sf-answer");
+      const askForm = sf.querySelector(".sf-ask-row");
+      const syncAsk = () => askForm.classList.toggle("has-text", this.$askInput.value.trim().length > 0);
+      this.$askInput.addEventListener("input", syncAsk);
+      sf.querySelector(".sf-ask .sf-kbd").addEventListener("click", typer(this.$askInput, ASK_SAMPLE));
+      this._syncAsk = syncAsk;
+
+      // .sf 안의 440 × 956 좌표로 바꾼다
+      const toLocal = (e) => {
+        const r = sf.getBoundingClientRect();
+        const k = r.width / 440 || 1;
+        return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+      };
+      let start = null, moved = false;
+      sel.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".sf-round")) return;
+        e.preventDefault();
+        sel.setPointerCapture(e.pointerId);
+        start = toLocal(e); moved = false;
+        start.region = e.target.closest(".sf-region");
+      });
+      sel.addEventListener("pointermove", (e) => {
+        if (!start) return;
+        const p = toLocal(e);
+        if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < 8) return;
+        moved = true;
+        sel.classList.add("is-dragging");
+        const x = Math.max(0, Math.min(start.x, p.x)), y = Math.max(0, Math.min(start.y, p.y));
+        const w = Math.min(440, Math.max(start.x, p.x)) - x, h = Math.min(956, Math.max(start.y, p.y)) - y;
+        Object.assign(drag.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+        this._dragRect = { x, y, w, h };
+      });
+      const end = (e) => {
+        if (!start) return;
+        try { sel.releasePointerCapture(e.pointerId); } catch {}
+        sel.classList.remove("is-dragging");
+        const region = start.region;
+        start = null;
+        if (moved && this._dragRect && this._dragRect.w > 24 && this._dragRect.h > 24) return this._selectArea(this._dragRect);
+        if (!moved && region) return this._selectArea(SELECT_REGIONS[Number(region.dataset.i)]);
+      };
+      sel.addEventListener("pointerup", end);
+      sel.addEventListener("pointercancel", end);
+      sf.querySelector(".sf-select-close").addEventListener("click", () => this._openFeat("shadow-panel"));
+
+      askForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$askInput.value.trim()) return typer(this.$askInput, ASK_SAMPLE)();
+        this.$askInput.blur();
+        this._answer();
+      });
+      // ✕: 고른 영역을 질문·답(메모)과 함께 저장하고 섀도잉으로 돌아간다
+      sf.querySelector(".sf-ask-close").addEventListener("click", () => this._saveSelection());
+    }
+
+    _selectArea(rect) {
+      const r = { ...rect, h: Math.min(rect.h, SELECT_MAX_H) };
+      this.selRect = r;
+      const shift = Math.max(-420, Math.min(30, SELECT_TOP - r.y));
+      this.style.setProperty("--sel-shift", String(shift));
+      this._placeCrop(this.$sf.querySelector(".sf-crop-sel"), r, shift);
+      // 답에서 짚어 줄 부분: 3.0 TOG 줄과 겹치면 그 줄, 아니면 고른 영역 가운데
+      const f = ANSWER_FOCUS;
+      const ix = Math.max(r.x, f.x), iy = Math.max(r.y, f.y);
+      const iw = Math.min(r.x + r.w, f.x + f.w) - ix, ih = Math.min(r.y + r.h, f.y + f.h) - iy;
+      const focus = iw > f.w * 0.5 && ih > f.h * 0.5
+        ? { x: ix, y: iy, w: iw, h: ih }
+        : { x: r.x + r.w * 0.2, y: r.y + r.h * 0.25, w: r.w * 0.6, h: r.h * 0.5 };
+      this._placeCrop(this.$sf.querySelector(".sf-crop-focus"), focus, shift);
+      this.$askInput.value = ""; this._syncAsk();
+      this.$answer.innerHTML = "";
+      this._openFeat("selected");
+      if (!TOUCH) this._later(() => this.$askInput.focus({ preventScroll: true }), 420);
+    }
+
+    _placeCrop(el, r, shift) {
+      Object.assign(el.style, { left: `${r.x}px`, top: `${r.y + shift}px`, width: `${r.w}px`, height: `${r.h}px` });
+      const img = el.querySelector("img");
+      Object.assign(img.style, { left: `${-r.x}px`, top: `${-r.y}px` });
+    }
+
+    _answer() {
+      // 답이 한 낱말씩 흘러나오고, 고른 영역 중 답이 가리키는 부분만 또렷하게 남는다
+      let i = 0;
+      this.$answer.innerHTML = ANSWER_HTML.split("<br>").map((line) =>
+        line.replace(/(<b>)?([^<\s]+)(<\/b>)?/g, (m, b1, w, b2) => {
+          const word = `<span class="sf-w" style="--i:${i++}">${w}</span>`;
+          return (b1 || "") + word + (b2 || "");
+        })
+      ).join("<br>");
+      this.$askInput.value = ""; this._syncAsk();
+      this._setFeat("answered");
+    }
+
+    _saveSelection() {
+      this._clearFeatTimers();
+      this.$sf.querySelectorAll("input").forEach((x) => x.blur());
+      this._setFeat("memo-saved");
+      this.$appLayer.classList.add("is-saved");
+      this._later(() => { this.$appLayer.classList.remove("is-saved"); this._setFeat(null); this.setPhase("idle"); }, 1500);
+    }
+
+    _toast(text, ms = 1900) {
+      this.$toast.textContent = text;
+      this.$toast.classList.add("is-show");
+      window.clearTimeout(this._toastTimer);
+      this._toastTimer = window.setTimeout(() => this.$toast.classList.remove("is-show"), ms);
     }
 
     _applyConfigStyles() {
@@ -596,13 +1179,16 @@
       const aClamped = clamp(a, 0, 1);
       const p = clamp(this.pull, 0, 1);
       const splashVis = clamp((p - 0.14) / 0.86, 0, 1);
+      // 활성화만 된 상태(안 당김)에서는 기본 화면 그대로 + 스팟 점만 뜬다.
+      // 테두리 글로우·축소·포켓 같은 효과는 실제로 당기기 시작할 때부터 서서히 살아난다.
+      const fx = aClamped * clamp(p / 0.3, 0, 1);
 
-      this.style.setProperty("--act", aClamped.toFixed(4));
+      this.style.setProperty("--act", fx.toFixed(4));
       this.style.setProperty("--pull", p.toFixed(4));
       this.style.setProperty("--splash", splashVis.toFixed(4));
 
       // 앱 스크린 안쪽 축소 + 당기기 시 좌측 이동·블러·페이드아웃
-      const baseScale = lerp(1, this.config.inwardScale, a);
+      const baseScale = lerp(1, this.config.inwardScale, fx);
       const pullScale = lerp(baseScale, 0.84, Math.pow(p, 0.92));
       const pullShiftX = -p * 116; // 논리 px (안쪽/왼쪽으로 끌려감)
       const pullBlur = Math.pow(p, 1.15) * this.config.exitBlur;
@@ -614,22 +1200,22 @@
 
       // 위아래 외곽 광학 왜곡 강도 실시간 반영 (활성화 시 살아나고 당기면 증폭)
       if (this.$displaceMap) {
-        const dispScale = this.config.rimDistort * clamp(aClamped + p * 0.85, 0, 1.6);
+        const dispScale = this.config.rimDistort * clamp(fx + p * 0.85, 0, 1.6);
         this.$displaceMap.setAttribute("scale", dispScale.toFixed(2));
       }
 
       // 우측 스팟 포켓: 화면 밖에서 차오르듯 봉긋하게 부풀어 오름 + 당길수록 깊게 신장
       const depth = this.config.pocketDepth;
-      const pocketProgress = clamp(a * 0.92 + p * 1.1, 0, 2.2);
-      const pkTranslateX = lerp(52, -p * 54, clamp(a, 0, 1.1));
+      const pocketProgress = clamp(fx * 0.92 + p * 1.1, 0, 2.2);
+      const pkTranslateX = lerp(52, -p * 54, fx);
       const pkScaleX = (0.18 + pocketProgress * 0.88 * depth);
-      const pkScaleY = 0.86 + clamp(a, 0, 1) * 0.14 + p * 0.24;
-      const pkOpacity = clamp(a * 1.15 * (1 - Math.max(0, p - 0.55) / 0.45), 0, 1);
+      const pkScaleY = 0.86 + fx * 0.14 + p * 0.24;
+      const pkOpacity = clamp(fx * 1.15 * (1 - Math.max(0, p - 0.55) / 0.45), 0, 1);
       this.$pocketSvg.style.transform = `translate3d(calc(${pkTranslateX.toFixed(2)} * var(--eu)), -50%, 0) scale(${pkScaleX.toFixed(3)}, ${pkScaleY.toFixed(3)})`;
       this.$pocketSvg.style.opacity = pkOpacity.toFixed(4);
 
       // 스팟 오브 위치: 당길수록 손가락 따라 왼쪽 이동 후 블러리하게 페이드아웃
-      const orbShiftX = -aClamped * 4 - p * 145;
+      const orbShiftX = -p * 145;
       const orbOpacity = clamp(1 - Math.max(0, p - 0.45) / 0.45, 0, 1);
       this.$spotHit.style.transform = `translate3d(calc(${orbShiftX.toFixed(2)} * var(--eu)), -50%, 0)`;
       this.$spotHit.style.opacity = orbOpacity.toFixed(4);
@@ -851,6 +1437,9 @@
         bubbles: true,
         detail: {
           phase: this.phase,
+          menu: this.menuOpen ? MENU_OPTS[this.menuIdx] : null,
+          feat: this.feat,
+          shadowing: this.shadowing,
           act: this.act,
           pull: this.pull,
           snapIndex: this.snapIndex,
@@ -862,6 +1451,8 @@
 
     // === Public Studio API ===
     setPhase(nextPhase) {
+      if (this.menuOpen) { this.menuOpen = false; this.$appLayer?.classList.remove("is-menu"); }
+      if (this.feat && this.feat !== "memo-saved" && this.$appLayer) { this._clearFeatTimers(); this.feat = null; this.$appLayer.classList.remove("is-feat"); delete this.$appLayer.dataset.feat; }
       this.phase = nextPhase;
       if (nextPhase === "idle") {
         this._stopScan();

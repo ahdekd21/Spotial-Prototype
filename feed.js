@@ -151,7 +151,7 @@
   };
 
   deck.append(flow);
-  window.SpotialFeedLive?.hydrate(flow, ctxEl);
+  const hydratePromise = Promise.resolve(window.SpotialFeedLive?.hydrate(flow, ctxEl));
   flow.setPinchSurface(screen); // Full처럼 화면 어디서나 벌리고 오므린다.
   function applyUnit(config) {
     if (!config) return;
@@ -989,8 +989,15 @@
         swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
       }
 
-      // 1) 핸들 Smart Animate 역전환 (Full 모서리 → Summary 카드 모서리). Source View에서 돌아올 때와 같다.
-      handles.move(false, SOURCE_HANDLE.ms, undefined, SOURCE_HANDLE.ease);
+      // 1) 핸들 Smart Animate 역전환 (SourceView/Full 모서리 → Summary 카드 모서리).
+      //    핸들이 실제로 이동한 상태일 때만 역모핑하고, 착지 프레임에 맞춰 카드 핸들로 깔끔히 인계한다.
+      if (handles.atFull()) {
+        handles.move(false, SOURCE_HANDLE.ms, () => {
+          screen.classList.remove("is-full-morphing");
+        }, SOURCE_HANDLE.ease);
+      } else {
+        screen.classList.remove("is-full-morphing");
+      }
 
       // 2) Full 콘텐츠가 순차 블러 퇴장하는 동안 340ms부터 Summary·맥락칩이 순차 블러 복귀
       fullMorphTimers.push(
@@ -1151,10 +1158,118 @@
     openOverlay("vibe", "full-app/dist/index.html?open#/vibe");
   });
 
-  // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복 + Full 백그라운드 프리로드
+  // 초기 폰트·에셋 레이아웃 준비 + 스포셜라이징 핸드오프 순차 생성 연출
   const bootCurtain = document.getElementById("boot-curtain");
-  if (bootCurtain) {
-    Promise.allSettled([document.fonts.ready]).then(() => {
+  const isStagedEntry = new URLSearchParams(location.search).get("staged") === "1";
+  let entrancePlayed = false;
+
+  function playSequentialFeedEntrance() {
+    if (entrancePlayed) return;
+    entrancePlayed = true;
+    screen.classList.remove("is-staged");
+    if (bootCurtain && bootCurtain.isConnected) bootCurtain.remove();
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const activeUnit = flow.cardNodes?.[flow.activeIndex]?.unit || flow.querySelector("spotial-card");
+
+    if (reduced) {
+      if (typeof ctxEl?.replay === "function") ctxEl.replay();
+      if (typeof activeUnit?.replayGeneration === "function") activeUnit.replayGeneration();
+      if (typeof flow.replayHandleIntro === "function") flow.replayHandleIntro();
+      window.setTimeout(preloadFullFrame, 450);
+      return;
+    }
+
+    const easeOut = "cubic-bezier(0.2, 0.78, 0.2, 1)";
+
+    const edgeEl = screen.querySelector(":scope > .edge-wrap");
+    if (edgeEl) {
+      edgeEl.animate(
+        [
+          { opacity: 0.72, transform: "translate3d(0, 14px, 0)" },
+          { opacity: 1, transform: "translate3d(0, 0, 0)" }
+        ],
+        { duration: 520, easing: easeOut, fill: "backwards" }
+      );
+    }
+    if (ctxEl) {
+      ctxEl.animate(
+        [
+          { opacity: 0, filter: "blur(10px)", translate: "0px 10px" },
+          { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
+        ],
+        { duration: 420, easing: easeOut, fill: "backwards" }
+      );
+      if (typeof ctxEl.replay === "function") ctxEl.replay();
+    }
+
+    const cardWraps = Array.from(flow.querySelectorAll(".scf-card-wrap")).sort((a, b) => {
+      const za = Number(getComputedStyle(a).zIndex) || 0;
+      const zb = Number(getComputedStyle(b).zIndex) || 0;
+      return zb - za;
+    });
+    cardWraps.forEach((wrap, idx) => {
+      wrap.animate(
+        [
+          { opacity: 0, filter: "blur(18px) brightness(0.45)", scale: "0.91", translate: "0px 26px" },
+          { opacity: 1, filter: "blur(0px) brightness(1)", scale: "1", translate: "0px 0px" }
+        ],
+        {
+          delay: 110 + idx * 95,
+          duration: 580,
+          easing: easeOut,
+          fill: "backwards"
+        }
+      );
+    });
+    if (activeUnit && typeof activeUnit.replayGeneration === "function") {
+      activeUnit.seekGeneration?.(0);
+      window.setTimeout(() => activeUnit.replayGeneration(), 120);
+    }
+
+    if (typeof flow.replayHandleIntro === "function") {
+      window.setTimeout(() => flow.replayHandleIntro(), 270);
+    }
+
+    const floorGlow = screen.querySelector(".feed-glow");
+    if (floorGlow) {
+      floorGlow.animate(
+        [
+          { opacity: 0, translate: "0px 20px" },
+          { opacity: 1, translate: "0px 0px" }
+        ],
+        { delay: 320, duration: 640, easing: easeOut, fill: "backwards" }
+      );
+    }
+    const sfInput = screen.querySelector(".sf-input");
+    if (sfInput) {
+      sfInput.animate(
+        [
+          { opacity: 0, filter: "blur(10px)", translate: "0px 18px" },
+          { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
+        ],
+        { delay: 360, duration: 520, easing: easeOut, fill: "backwards" }
+      );
+    }
+
+    window.setTimeout(preloadFullFrame, 1000);
+  }
+
+  if (isStagedEntry) {
+    screen.classList.add("is-staged");
+    window.addEventListener("message", e => {
+      if (e.data?.type === "spotial-feed-enter") {
+        playSequentialFeedEntrance();
+      }
+    });
+    Promise.allSettled([document.fonts.ready, hydratePromise]).then(() => {
+      if (bootCurtain && bootCurtain.isConnected) bootCurtain.remove();
+      try {
+        window.parent?.postMessage({ type: "spotial-feed-staged" }, location.origin);
+      } catch {}
+    });
+  } else if (bootCurtain) {
+    Promise.allSettled([document.fonts.ready, hydratePromise]).then(() => {
       window.setTimeout(() => {
         requestAnimationFrame(() => {
           bootCurtain.classList.add("is-ready");

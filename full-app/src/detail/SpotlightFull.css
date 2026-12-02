@@ -1193,11 +1193,12 @@ html[data-keyboard] .sf-glow::after {
     calc(212 * var(--u)) calc(28 * var(--u)) calc(100% - 822 * var(--u)) calc(28 * var(--u)) round calc(54 * var(--u))
   );
   z-index: 4;
-  animation: sf-original-open 420ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  animation: sf-original-open 520ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  will-change: clip-path, opacity, filter;
 }
 
 .sf-original.sf-original-closing {
-  animation: sf-original-close 420ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+  animation: sf-original-close 460ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
   pointer-events: none;
 }
 
@@ -1205,26 +1206,34 @@ html[data-keyboard] .sf-glow::after {
   from {
     clip-path: var(--card);
     opacity: 0;
+    filter: blur(26px) brightness(0.86);
   }
-  18% {
+  22% {
     opacity: 1;
+    filter: blur(20px) brightness(0.92);
   }
   to {
     clip-path: inset(0 0 0 0 round 0);
+    opacity: 1;
+    filter: blur(0px) brightness(1);
   }
 }
 
-/* 카드 크기까지 접힌 뒤에 옅어져, 아래의 Source View로 넘어간다. */
+/* 카드 크기까지 접히는 동안 하드블러를 깔아 비율 차이를 자연스럽게 감춘 뒤 Source View로 넘어간다. */
 @keyframes sf-original-close {
   from {
     clip-path: inset(0 0 0 0 round 0);
-  }
-  70% {
     opacity: 1;
+    filter: blur(0px) brightness(1);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(18px) brightness(0.9);
   }
   to {
     clip-path: var(--card);
     opacity: 0;
+    filter: blur(26px) brightness(0.84);
   }
 }
 

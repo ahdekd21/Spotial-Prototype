@@ -61,6 +61,8 @@ body{display:grid;place-items:center}
 /* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
 .transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}
+/* 핸들이 .transition-handles에서 Smart Animate 이동 중인 동안 카드 내부의 잔여 글로우/핸들이 겹쳐 뜨지 않도록 차단 */
+.phone.is-full-morphing .scf-handle-layer,.phone.is-full-open .scf-handle-layer{opacity:0!important}
 
 /* 입력하는 동안의 입력 행은 Full과 같다(SpotlightFull.css): 키보드가 없으면 x35~406에서 4.5 아래,
    키보드 위에서는 아이폰의 입력 보조 막대와 같은 너비(좌우 20pt)로 막대 바로 위에 앉는다. */
@@ -144,6 +146,13 @@ html[data-keyboard] .phone .feed-glow{opacity:0}
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}
+.phone.is-staged > spotial-context,
+.phone.is-staged #deck,
+.phone.is-staged .sf-bar,
+.phone.is-staged .feed-glow{
+  opacity:0;
+  pointer-events:none;
+}
 @media(max-width:540px),(pointer:coarse){
   :root,html,body{background:#000}
   html,body{height:100%;min-height:100lvh}

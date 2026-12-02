@@ -24,7 +24,7 @@ import { emerge, recede, surface, VIBE_EXIT_MS, VIBE_GLOW_MS } from './vibeTrans
 const CLOSE_MS = 280; // 위에 열린 화면이 흐려지며 닫히는 시간(CSS의 sf-close)
 const MORPH_MS = 600; // 그 밖의 화면에서 입력창 폭이 바뀌는 시간
 const RETURN_MS = 1200; // 타일들이 떠오르고 글이 자리 잡기까지. 그동안 옅어진 Source View를 남겨 둔다.
-const ORIGINAL_CLOSE_MS = 420; // 원본 화면이 카드로 접히는 시간(CSS의 sf-original-close)
+const ORIGINAL_CLOSE_MS = 460; // 원본 화면이 카드로 접히는 시간(CSS의 sf-original-close)
 // 벌려서 열 수 있는 것(Full의 타일, 상단 이미지, Screenshots)
 const OPENABLE = ['.sf-hit', '.sf-hero-hit', '.sf-cell-summary button']
   .map((it) => `.sf:not(.sf-source):not(.sf-original) ${it}`)

@@ -1,3 +1,21 @@
+/* === Self-contained reset for Pill .asset-form (simulator feed.html does not load studio.css) === */
+.asset-form,
+.asset-form *,
+.asset-form *::before,
+.asset-form *::after{
+  box-sizing:border-box;
+}
+.asset-form p,
+.asset-form h1,
+.asset-form h2,
+.asset-form h3,
+.asset-form ul,
+.asset-form ol,
+.asset-form li{
+  margin:0;
+  padding:0;
+}
+
 /* === Pill Base: Card-tinted translucent white + directional lime (#CEFF5B) radial glow === */
 .asset-form .sp-pill{
   position:relative;

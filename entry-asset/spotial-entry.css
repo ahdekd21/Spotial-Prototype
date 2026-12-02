@@ -758,7 +758,9 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 .sf section > *{position:absolute}
 .se-app-layer[data-feat="memo"] .sf-memo,
 .se-app-layer[data-feat="shadow-setup"] .sf-shadow,
-.se-app-layer[data-feat="shadow-panel"] .sf-panel{visibility:visible;pointer-events:auto}
+.se-app-layer[data-feat="shadow-panel"] .sf-panel,
+.se-app-layer[data-feat="select"] .sf-select,
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask{visibility:visible;pointer-events:auto}
 
 /* 기능 화면 뒤의 앱: 메뉴처럼 위아래를 검게 누른다 (단계마다 검정 양이 다르다) */
 .se-app-layer.is-feat .se-app-frame::after{opacity:1}
@@ -855,7 +857,13 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 .sf-chip-glass{color:#fff;background:linear-gradient(90deg,rgba(125,125,125,.5),rgba(125,125,125,.5)),linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.5))}
 .sf-chip-glass.sf-late{opacity:0;max-width:0;padding-inline:0;overflow:hidden;transition:all 520ms var(--ease) 900ms}
 .se-app-layer[data-feat="shadow-panel"] .sf-late{opacity:1;max-width:110px;padding-inline:14px;box-shadow:0 0 16px rgba(206,255,91,.24)}
-.sf-panel-bottom{left:37px;top:775px;width:367px;display:grid;gap:16px;translate:0 30px}
+.sf-panel-bottom{left:37px;top:697px;width:367px;display:grid;gap:16px;translate:0 30px}
+.sf-end{height:44px;margin-top:16px;border:0;border-radius:22px;background:rgba(119,119,119,.5);color:#fff;font:400 14px/1 Outfit,sans-serif;letter-spacing:-.5px;cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.sf-end:active{scale:.98}
+.sf-chip-dim,.sf-chip-lime{display:grid;place-items:center;height:36px;padding:7px 14px 9px;border-radius:18px;font:500 16px/1 Outfit,sans-serif;letter-spacing:-.64px;white-space:nowrap;box-sizing:border-box;color:#fff}
+.sf-chip-dim{background:rgba(160,160,160,.55)}
+.sf-chip-lime{background:linear-gradient(90deg,rgba(168,214,98,.78),rgba(150,200,90,.7));box-shadow:inset 0 0 0 1px rgba(214,255,150,.35)}
 .sf-panel-row .sf-field input::placeholder{opacity:.5}
 .sf-panel-row .sf-field{flex:0 0 314px;box-sizing:border-box}
 .sf-panel-row .sf-btn{width:46px;height:46px;margin-left:2px}
@@ -865,3 +873,55 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 .sf-actions button:active{scale:.96;opacity:1}
 .sf-actions button[aria-pressed="true"]{opacity:1;box-shadow:inset 0 0 0 1.2px #ceff5b;color:#ceff5b}
 .sf button:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}
+
+/* 섀도잉 중 앱 = 사파리 페이지. 패널 뒤는 흐리게 */
+.se-app-layer[data-feat="shadow-panel"] .se-app-shot{filter:blur(calc(3 * var(--eu))) brightness(.92)}
+
+/* ── Shadowing › Select (322:793): 탭하거나 드래그해서 영역 고르기 ── */
+.se-app-layer[data-feat="select"] .sf-black{opacity:1;background:rgba(170,196,128,.24)}
+.sf-select{cursor:crosshair;touch-action:none}
+.sf-select .sf-title b{font-weight:700}
+.sf-select-close,.sf-ask-close{left:372px;top:53px}
+.sf-select-close svg,.sf-ask-close svg{width:12.44px;height:12.44px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.sf-region{border:0;padding:0;border-radius:12px;cursor:pointer;
+  background:rgba(236,248,214,.34);box-shadow:inset 0 0 0 1px rgba(206,255,91,.28);
+  opacity:0;scale:.98;transition:opacity 320ms var(--ease),scale 420ms var(--ease),background 180ms,box-shadow 180ms}
+.sf-region:hover{background:rgba(240,255,214,.5);box-shadow:inset 0 0 0 1.5px rgba(195,255,56,.8)}
+.sf-region:active{scale:.985}
+.se-app-layer[data-feat="select"] .sf-region{opacity:1;scale:1}
+.se-app-layer[data-feat="select"] .sf-region[data-i="1"]{transition-delay:50ms}
+.se-app-layer[data-feat="select"] .sf-region[data-i="2"]{transition-delay:100ms}
+.sf-select.is-dragging .sf-region{opacity:.35}
+.sf-drag{border-radius:10px;border:1.5px solid #c3ff38;background:rgba(255,255,255,.22);box-shadow:0 0 16px rgba(206,255,91,.35);opacity:0;pointer-events:none}
+.sf-select.is-dragging .sf-drag{opacity:1}
+.sf-select > .sf-title,.sf-select > .sf-round{opacity:0;transition:opacity 300ms var(--ease)}
+.se-app-layer[data-feat="select"] .sf-select > .sf-title,.se-app-layer[data-feat="select"] .sf-select > .sf-round{opacity:1}
+
+/* ── 고른 영역 (322:818): 페이지가 올라와 영역이 위에 앉고, 나머지는 흐리고 어둡게 ── */
+.se-app-shot{transition:filter 380ms cubic-bezier(.22,.8,.24,1),transform 520ms cubic-bezier(.22,.8,.24,1)}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .se-app-shot{
+  transform:translate3d(0,calc(var(--sel-shift,0) * var(--eu)),0);filter:blur(calc(5 * var(--eu))) brightness(.78)}
+.se-app-layer[data-feat="answered"] .se-app-shot{filter:blur(calc(6 * var(--eu))) brightness(.62)}
+.sf-crop{overflow:hidden;border-radius:6px;background:#fff;opacity:0;transition:opacity 360ms var(--ease),scale 420ms var(--ease)}
+.sf-crop img{position:absolute;width:440px;height:956px;max-width:none}
+.sf-br{position:absolute;width:30px;height:30px;border:2.5px solid #707070;pointer-events:none}
+.sf-br-tl{left:5px;top:5px;border-right:0;border-bottom:0;border-top-left-radius:4px}
+.sf-br-br{right:5px;bottom:5px;border-left:0;border-top:0;border-bottom-right-radius:4px}
+.sf-crop-sel{scale:.97}
+.se-app-layer[data-feat="selected"] .sf-crop-sel{opacity:1;scale:1}
+/* 답 (322:819): 고른 영역은 흐려지고, 답이 가리키는 부분만 또렷하게 + 라임 괄호 */
+.sf-crop-focus{border-radius:10px;scale:.96;box-shadow:0 0 24px rgba(0,0,0,.18)}
+.sf-crop-focus .sf-br{border-color:#c3ff38;width:32px;height:32px}
+.se-app-layer[data-feat="answered"] .sf-crop-focus{opacity:1;scale:1;transition-delay:520ms}
+.sf-answer{left:28px;top:118px;width:330px;margin:0;color:#fff;font:400 16px/21.5px Outfit,sans-serif;letter-spacing:-.64px}
+.sf-answer b{font-weight:700}
+.sf-w{opacity:0;filter:blur(3px);animation:sf-word 360ms var(--ease) both;animation-delay:calc(260ms + var(--i) * 70ms)}
+@keyframes sf-word{to{opacity:1;filter:none}}
+.sf-ask-row{left:30px;top:577.6px;width:379.31px}
+.sf-ask > :is(.sf-title,.sf-round,.sf-ask-row){opacity:0;transition:opacity 300ms var(--ease)}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask > :is(.sf-title,.sf-round,.sf-ask-row){opacity:1}
+.se-app-layer:is([data-feat="selected"],[data-feat="answered"]) .sf-ask .sf-kbd{translate:0 0}
+.se-app-layer[data-feat="answered"] .sf-black{opacity:.12}
+/* 입력창 포커스·탭이 바깥 틀을 스크롤해 화면이 밀리지 않도록 (hidden은 코드로 스크롤될 수 있다) */
+spotial-entry,spotial-entry .se-stage{overflow:clip}
+.sf{overflow:clip}

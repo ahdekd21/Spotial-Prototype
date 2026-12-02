@@ -143,6 +143,18 @@
 
   // 스팟 메뉴 (Figma 296:1624): 항목 가운데 y는 440 × 956 좌표
   const MENU_OPTS = ["ask", "shadow", "memo"];
+  // Shadowing · Select (Figma 322:820 / 322:821): 섀도잉 중인 사파리 페이지와 고를 수 있는 정보 영역 (440 × 956 좌표)
+  const SAFARI_SHOT = "entry-asset/feat/safari-tog.png";
+  const SELECT_REGIONS = [
+    { x: 17, y: 110, w: 405, h: 88 },   // Refer to our TOG Rating Guide…
+    { x: 17, y: 223, w: 405, h: 429 },  // Nursery Temp 차트
+    { x: 17, y: 745, w: 369, h: 163 }   // How to Check if Your Baby…
+  ];
+  const SELECT_TOP = 116;                              // 고른 영역이 올라와 앉는 높이
+  const SELECT_MAX_H = 440;
+  const ANSWER_FOCUS = { x: 141, y: 474, w: 280, h: 100 }; // 답에서 짚어 주는 부분 (3.0 TOG 줄)
+  const ASK_SAMPLE = "How should I prepare starting next month?";
+  const ANSWER_HTML = "Temperatures will <b>drop significantly,</b><br>so I’d recommend having at least<br><b>three outfits ready.</b>";
   const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
   const MENU_LABEL = { ask: "Ask to Spotial", shadow: "Shadowing", memo: "Quick Memo" };
   const MENU_OPT_Y = [537.67, 600.41, 663.13];
@@ -540,16 +552,15 @@
               <!-- 02 Shadowing 패널: 섀도잉 중 스팟을 다시 당기면 (296:2039) -->
               <section class="sf-panel" aria-label="Spotial shadowing panel">
                 <p class="sf-title"><b>spotial</b> shadowing</p>
-                <button type="button" class="sf-round sf-panel-close" aria-label="Stop shadowing"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
                 <div class="sf-chips">
                   <div class="sf-chip-row">
                     <span class="sf-axis">At</span>
-                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-white">Home</span><span class="sf-chip-white">18 : 12</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
-                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-glass">Instagram</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-white">Home</span><span class="sf-chip-dim">09:52</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-lime">Safari</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
                   </div>
                   <div class="sf-chip-row">
                     <span class="sf-axis">FOR</span>
-                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-glass">Visit Places</span><span class="sf-chip-glass sf-late">Planning</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-lime">Baby Winter Clothing</span><span class="sf-chip-lime sf-late">Shopping List</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
                   </div>
                 </div>
                 <div class="sf-panel-bottom">
@@ -562,7 +573,33 @@
                     <button type="button" data-act="select">Select</button>
                     <button type="button" data-act="extend">Extend</button>
                   </div>
+                  <button type="button" class="sf-end">End Shadowing</button>
                 </div>
+              </section>
+
+              <!-- 02 Shadowing › Select: 정보 영역을 탭하거나 드래그해서 고른다 (322:793) -->
+              <section class="sf-select" aria-label="Select an area">
+                <p class="sf-title"><b>Select an area</b> or <b>drag</b> to select.</p>
+                <button type="button" class="sf-round sf-select-close" aria-label="Cancel select"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+                ${SELECT_REGIONS.map((r, i) => `<button type="button" class="sf-region" data-i="${i}" aria-label="Select area ${i + 1}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></button>`).join("")}
+                <span class="sf-drag" aria-hidden="true"></span>
+              </section>
+
+              <!-- 고른 영역 + 질문/메모 → 답 (322:818 → 322:819) -->
+              <section class="sf-ask" aria-label="Ask about the selected area">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <button type="button" class="sf-round sf-ask-close" aria-label="Save and close"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+                <div class="sf-crop sf-crop-sel"><img src="${SAFARI_SHOT}" alt=""><i class="sf-br sf-br-tl"></i><i class="sf-br sf-br-br"></i></div>
+                <div class="sf-crop sf-crop-focus"><img src="${SAFARI_SHOT}" alt=""><i class="sf-br sf-br-tl"></i><i class="sf-br sf-br-br"></i></div>
+                <p class="sf-answer" aria-live="polite"></p>
+                <form class="sf-row sf-ask-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-ask-input" placeholder="Ask Spotial anything..." aria-label="Ask Spotial anything" enterkeyhint="send"></label>
+                  <button type="submit" class="sf-btn" aria-label="Send">
+                    <img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt="">
+                    <svg class="sf-i-send" viewBox="0 0 24 24"><path d="M3.5 11.6 20.3 4 13.9 20.6l-2.3-6.9z"/></svg>
+                  </button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample question"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
               </section>
             </div>
             <p class="se-toast" role="status" aria-live="polite"></p>
@@ -968,20 +1005,21 @@
         if (!this.$shadowInput.value.trim()) this.$shadowInput.value = SHADOW_SAMPLE;
         this.$shadowInput.blur();
         this.shadowing = true;
+        this._swapShot(SAFARI_SHOT);
         this._setFeat(null);
         this.setPhase("idle");
-        this._toast("Shadowing 시작 · 스팟을 다시 당기면 패널이 열려요", 2600);
       });
-      sf.querySelector(".sf-panel-close").addEventListener("click", () => {
+      sf.querySelector(".sf-end").addEventListener("click", () => {
         this.shadowing = false;
+        this._swapShot(this.screenshotUrl);
         this._closeFeat();
-        this._toast("Shadowing 종료");
       });
+      this._bindSelect(typer);
       sf.querySelectorAll(".sf-actions button").forEach((b) => b.addEventListener("click", () => {
         const act = b.dataset.act;
         if (act === "memo") return this._openFeat("memo");
+        if (act === "select") return this._openFeat("select");
         sf.querySelectorAll(".sf-actions button").forEach((x) => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true")));
-        this._toast(act === "select" ? "Select · 저장할 부분을 화면에서 골라요" : "Extend · 섀도잉 시간을 30분 늘렸어요");
       }));
       // 기능 화면의 빈 곳을 탭하면 닫힌다 (섀도잉은 계속)
       sf.querySelectorAll(".sf-memo, .sf-shadow, .sf-panel").forEach((sec) => sec.addEventListener("click", (e) => {
@@ -990,6 +1028,121 @@
       this.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.feat && this.feat !== "memo-saved") this._closeFeat();
       });
+    }
+
+    // 앱 스크린샷 바꾸기 (섀도잉 중에는 사파리 페이지)
+    _swapShot(url) {
+      const safe = url.startsWith("blob:") || url.startsWith("data:") ? url : encodeURI(url);
+      if (this.$appShot) this.$appShot.src = safe;
+      this.$rimWarps?.forEach((el) => { el.style.backgroundImage = `url('${safe}')`; });
+    }
+
+    // ── Shadowing › Select: 영역 고르기 → 질문·메모 → 답과 함께 저장 ──
+    _bindSelect(typer) {
+      const sf = this.$sf;
+      const sel = sf.querySelector(".sf-select");
+      const drag = sf.querySelector(".sf-drag");
+      this.$askInput = sf.querySelector(".sf-ask-input");
+      this.$answer = sf.querySelector(".sf-answer");
+      const askForm = sf.querySelector(".sf-ask-row");
+      const syncAsk = () => askForm.classList.toggle("has-text", this.$askInput.value.trim().length > 0);
+      this.$askInput.addEventListener("input", syncAsk);
+      sf.querySelector(".sf-ask .sf-kbd").addEventListener("click", typer(this.$askInput, ASK_SAMPLE));
+      this._syncAsk = syncAsk;
+
+      // .sf 안의 440 × 956 좌표로 바꾼다
+      const toLocal = (e) => {
+        const r = sf.getBoundingClientRect();
+        const k = r.width / 440 || 1;
+        return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+      };
+      let start = null, moved = false;
+      sel.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".sf-round")) return;
+        e.preventDefault();
+        sel.setPointerCapture(e.pointerId);
+        start = toLocal(e); moved = false;
+        start.region = e.target.closest(".sf-region");
+      });
+      sel.addEventListener("pointermove", (e) => {
+        if (!start) return;
+        const p = toLocal(e);
+        if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < 8) return;
+        moved = true;
+        sel.classList.add("is-dragging");
+        const x = Math.max(0, Math.min(start.x, p.x)), y = Math.max(0, Math.min(start.y, p.y));
+        const w = Math.min(440, Math.max(start.x, p.x)) - x, h = Math.min(956, Math.max(start.y, p.y)) - y;
+        Object.assign(drag.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+        this._dragRect = { x, y, w, h };
+      });
+      const end = (e) => {
+        if (!start) return;
+        try { sel.releasePointerCapture(e.pointerId); } catch {}
+        sel.classList.remove("is-dragging");
+        const region = start.region;
+        start = null;
+        if (moved && this._dragRect && this._dragRect.w > 24 && this._dragRect.h > 24) return this._selectArea(this._dragRect);
+        if (!moved && region) return this._selectArea(SELECT_REGIONS[Number(region.dataset.i)]);
+      };
+      sel.addEventListener("pointerup", end);
+      sel.addEventListener("pointercancel", end);
+      sf.querySelector(".sf-select-close").addEventListener("click", () => this._openFeat("shadow-panel"));
+
+      askForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$askInput.value.trim()) return typer(this.$askInput, ASK_SAMPLE)();
+        this.$askInput.blur();
+        this._answer();
+      });
+      // ✕: 고른 영역을 질문·답(메모)과 함께 저장하고 섀도잉으로 돌아간다
+      sf.querySelector(".sf-ask-close").addEventListener("click", () => this._saveSelection());
+    }
+
+    _selectArea(rect) {
+      const r = { ...rect, h: Math.min(rect.h, SELECT_MAX_H) };
+      this.selRect = r;
+      const shift = Math.max(-420, Math.min(30, SELECT_TOP - r.y));
+      this.style.setProperty("--sel-shift", String(shift));
+      this._placeCrop(this.$sf.querySelector(".sf-crop-sel"), r, shift);
+      // 답에서 짚어 줄 부분: 3.0 TOG 줄과 겹치면 그 줄, 아니면 고른 영역 가운데
+      const f = ANSWER_FOCUS;
+      const ix = Math.max(r.x, f.x), iy = Math.max(r.y, f.y);
+      const iw = Math.min(r.x + r.w, f.x + f.w) - ix, ih = Math.min(r.y + r.h, f.y + f.h) - iy;
+      const focus = iw > f.w * 0.5 && ih > f.h * 0.5
+        ? { x: ix, y: iy, w: iw, h: ih }
+        : { x: r.x + r.w * 0.2, y: r.y + r.h * 0.25, w: r.w * 0.6, h: r.h * 0.5 };
+      this._placeCrop(this.$sf.querySelector(".sf-crop-focus"), focus, shift);
+      this.$askInput.value = ""; this._syncAsk();
+      this.$answer.innerHTML = "";
+      this._openFeat("selected");
+      if (!TOUCH) this._later(() => this.$askInput.focus({ preventScroll: true }), 420);
+    }
+
+    _placeCrop(el, r, shift) {
+      Object.assign(el.style, { left: `${r.x}px`, top: `${r.y + shift}px`, width: `${r.w}px`, height: `${r.h}px` });
+      const img = el.querySelector("img");
+      Object.assign(img.style, { left: `${-r.x}px`, top: `${-r.y}px` });
+    }
+
+    _answer() {
+      // 답이 한 낱말씩 흘러나오고, 고른 영역 중 답이 가리키는 부분만 또렷하게 남는다
+      let i = 0;
+      this.$answer.innerHTML = ANSWER_HTML.split("<br>").map((line) =>
+        line.replace(/(<b>)?([^<\s]+)(<\/b>)?/g, (m, b1, w, b2) => {
+          const word = `<span class="sf-w" style="--i:${i++}">${w}</span>`;
+          return (b1 || "") + word + (b2 || "");
+        })
+      ).join("<br>");
+      this.$askInput.value = ""; this._syncAsk();
+      this._setFeat("answered");
+    }
+
+    _saveSelection() {
+      this._clearFeatTimers();
+      this.$sf.querySelectorAll("input").forEach((x) => x.blur());
+      this._setFeat("memo-saved");
+      this.$appLayer.classList.add("is-saved");
+      this._later(() => { this.$appLayer.classList.remove("is-saved"); this._setFeat(null); this.setPhase("idle"); }, 1500);
     }
 
     _toast(text, ms = 1900) {

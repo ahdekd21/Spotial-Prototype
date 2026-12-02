@@ -32,42 +32,42 @@
     "   - contextText.speech: MUST fill EXACTLY 3 lines (~88-106 English chars or ~48-60 Korean chars total, NO extra lines) covering (1) current activity/situation, (2) why this card was grouped for one purpose, (3) what to check first, plus 2-3 exact highlight phrases."
   ].join("\n");
 
-  // Spotlight별 엄격한 2줄 카드 요약(마진 내 꽉 찬 2줄) & 3줄 맥락전달 서사(정확히 3줄 분량)
+  // Spotlight별 엄격한 2줄 카드 요약(마진 내 꽉 찬 2줄, ~52-64자) & 3줄 맥락전달 서사(정확히 3줄 분량)
   const SPOTLIGHT_NARRATIVES = {
     sp_bondi: {
-      summaryCopy: "Headed to [[!Bondi]] with 4 coastal stops ready. Start with [[Mia’s walk tip]] before noon.",
-      speech: "You were checking the Bondi route. We grouped your walk guide, pool, and brunch into one day—start with Mia’s tip.",
+      summaryCopy: "Near [[!Bondi]] with 4 coastal stops. Start [[Coastal Walk]] early.",
+      speech: "Checking the Bondi route now. We grouped your walk, pool, and brunch into one day—start with Mia’s tip.",
       highlights: ["Bondi route", "into one day", "Mia’s tip"]
     },
     sp_eat: {
-      summaryCopy: "Near [[!Crown St]] and still open late tonight. [[Margherita]] is Jordan’s top dinner pick.",
-      speech: "You’re near Crown St looking for dinner. We bundled your friends’ pizza picks for tonight—check Jordan’s note first.",
+      summaryCopy: "Near [[!Crown St]] open late tonight. [[Margherita]] is Jordan’s pick.",
+      speech: "Near Crown St looking for dinner. Friends’ pizza picks are bundled for tonight—check Jordan’s note first.",
       highlights: ["Crown St", "for tonight", "Jordan’s note"]
     },
     sp_harbour: {
-      summaryCopy: "By [[!Harbour]] right before golden hour. Catch [[ferry & lookout]] stops in one smooth loop.",
-      speech: "Mapping the harbourfront this afternoon. Your ferry times and viewpoints are grouped—check the lookout before sunset.",
+      summaryCopy: "By [[!Harbour]] before golden hour. Catch [[ferry & view]] in one loop.",
+      speech: "Mapping the harbourfront today. Your ferry times and viewpoints are grouped—hit the lookout before sunset.",
       highlights: ["harbourfront", "ferry times", "before sunset"]
     },
     sp_quay: {
-      summaryCopy: "At [[!Circular Quay]] for art and drinks tonight. Check [[gallery hours]] before booking.",
-      speech: "Browsing Circular Quay reels just now. We paired your gallery saves with nearby dining—check closing hours first.",
+      summaryCopy: "At [[!Circular Quay]] for art & drinks. Check [[gallery hours]] first.",
+      speech: "Browsing Circular Quay reels now. We paired your gallery saves with nearby dining—check closing hours first.",
       highlights: ["Circular Quay", "gallery saves", "closing hours"]
     },
     sp_kit: {
-      summaryCopy: "Packing for [[!Sydney]] with your gear list ready. Compare [[film & adapter]] before checkout.",
-      speech: "Comparing travel gear just now. Your saved products and packing notes are in one checklist—check film and adapters.",
-      highlights: ["travel gear", "one checklist", "film and adapters"]
+      summaryCopy: "Packing for [[!Sydney]] gear list. Compare [[film & adapter]] today.",
+      speech: "Comparing travel gear just now. Saved products and packing notes are in one list—check film and adapters.",
+      highlights: ["travel gear", "one list", "film and adapters"]
     },
     sp_prep: {
-      summaryCopy: "Before [[!Sydney]] with flight and hotel synced. Confirm [[check-in time]] and transit pass.",
-      speech: "Getting ready for your Sydney stay. Flight, hotel, and arrival reminders are grouped—confirm your check-in window.",
-      highlights: ["Sydney stay", "arrival reminders", "check-in window"]
+      summaryCopy: "Before [[!Sydney]] flight & hotel synced. Check [[check-in time]] now.",
+      speech: "Getting ready for your Sydney stay. Flight, hotel, and arrival notes are grouped—confirm check-in time.",
+      highlights: ["Sydney stay", "arrival notes", "check-in time"]
     },
     sp_jordan: {
-      summaryCopy: "From [[!Jordan]] with local spots saved nearby. Try [[Crown St picks]] while you’re close.",
-      speech: "Catching up on Jordan’s Messages. Every spot and dish he recommended is bundled here—start with his Crown St pick.",
-      highlights: ["Jordan’s Messages", "bundled here", "Crown St pick"]
+      summaryCopy: "From [[!Jordan]] local picks nearby. Try [[Crown St spots]] tonight.",
+      speech: "Catching up on Jordan’s Messages. Every spot and dish he sent is bundled here—start with Crown St.",
+      highlights: ["Jordan’s Messages", "bundled here", "Crown St"]
     }
   };
 

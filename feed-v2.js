@@ -660,6 +660,16 @@
     openFullOverlay(spotId, e.detail || null);
   });
 
+  flow.addEventListener("spotial-item-tap", e => {
+    const d = e.detail || {};
+    const spotId = cardToSpotlightId(d.card || flow.cards[flow.activeIndex] || flow.cards[0]);
+    if (d.itemType === "media" || d.itemType === "media-add") {
+      openFullOverlay(spotId, { gallery: "hero", saveId: d.saveId || undefined });
+    } else if (d.itemType === "widget" && d.saveId) {
+      openFullOverlay(spotId, { source: d.saveId });
+    }
+  });
+
   window.addEventListener("message", e => {
     const msg = e.data;
     if (!msg || typeof msg !== "object") return;

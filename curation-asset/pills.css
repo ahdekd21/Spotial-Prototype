@@ -15,6 +15,13 @@
   backdrop-filter:blur(12.5px);
 }
 
+/* Live 3D Feed 안에서는 3D 레이어 위 backdrop-filter 프레임버퍼 리드백 렉을 제거하고 반투명 틴트·글로우로 동일 질감 유지 */
+spotial-card[embedded] .asset-form .sp-pill{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background-color:rgba(var(--pill-card-rgb,238,255,221),0.30);
+}
+
 /* Circular platform badge (41x40 dark glass circle + crisp white SVG icon) */
 .sp-platform-badge{
   flex:none;

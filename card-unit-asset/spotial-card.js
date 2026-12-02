@@ -767,7 +767,7 @@
         if (!this.hasAttribute("embedded")) return;
 
         // 상단 원형 이미지 모음 탭 → Full 상단 이미지 갤러리(누른 이미지와 동일한 saveId)로 직행
-        const mediaEl = e.target.closest(".sc-media-pill");
+        const mediaEl = e.target.closest(".sc-media-item");
         if (mediaEl && mediaEl.dataset.mediaSaveId) {
           e.stopPropagation();
           this.dispatchEvent(
@@ -1288,6 +1288,7 @@
       //    - data-pill-enter="sf" (feed-v2): SpotlightFull(.sf-cell / @keyframes sf-enter, 450ms, 80ms stagger, cubic-bezier(0.2,0.7,0.2,1))과 100% 동일한 기술적 구현!
       //    - 기본 모드 (기존 feed.html 보존): 기존 스크럽 연동 블러 전환 유지
       this.summaryWidgetsEl.style.pointerEvents = ec > 0.55 ? "auto" : "none";
+      this.summaryWidgetsEl.style.visibility = ec > 0.02 ? "visible" : "hidden";
       const useSfEnter = this.getAttribute("data-pill-enter") === "sf";
       if (useSfEnter) {
         const shouldShow = ec > 0.14;

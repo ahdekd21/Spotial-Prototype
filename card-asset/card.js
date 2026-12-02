@@ -1099,24 +1099,38 @@
             if (hit && this.stackEl.contains(hit)) {
               const index = Number(hit.dataset.index);
               if (index === this.activeIndex) {
-                // 카드 내부 터치로 확장하지 않고, 개별 미디어/위젯 Pill 터치만 감지해 서비스 이동 훅 제공
-                const itemEl = topEl?.closest(".sc-media-item, .sc-media-plus, .sc-widget");
-                if (itemEl) {
-                  itemEl.classList.add("is-tapped");
-                  window.setTimeout(() => itemEl.classList.remove("is-tapped"), 180);
-                  const itemType = itemEl.classList.contains("sc-media-plus")
-                    ? "media-add"
-                    : itemEl.classList.contains("sc-media-item")
-                      ? "media"
-                      : "widget";
-                  const itemIndex = Number(itemEl.dataset.media ?? itemEl.dataset.w ?? -1);
-                  const label = (itemEl.textContent || "").trim();
-                  this.dispatchEvent(
-                    new CustomEvent("spotial-item-tap", {
-                      bubbles: true,
-                      detail: { card: this.cards[index], cardIndex: index, itemType, itemIndex, label }
-                    })
-                  );
+                // 1) 하단 새로고침(↻) 버튼 탭 → 미노출 Pill 조합으로 교체 + 생성 재생
+                const refreshBtn = topEl?.closest('[data-action="refresh"]');
+                if (refreshBtn) {
+                  const unit = hit.querySelector("spotial-card");
+                  refreshBtn.classList.remove("spinning");
+                  void refreshBtn.offsetWidth;
+                  refreshBtn.classList.add("spinning");
+                  if (unit) {
+                    unit.dispatchEvent(new CustomEvent("spotial-card-refresh", { bubbles: true, composed: true, detail: { unit } }));
+                    if (typeof unit.replayGeneration === "function") unit.replayGeneration();
+                  }
+                } else if (!topEl?.closest(".sp-clover-dot, .sp-text-dot")) {
+                  // 2) 개별 미디어(.sc-media-item) / 위젯 Pill(.sc-widget) 탭 감지
+                  const itemEl = topEl?.closest(".sc-media-item, .sc-media-plus, .sc-widget");
+                  if (itemEl) {
+                    itemEl.classList.add("is-tapped");
+                    window.setTimeout(() => itemEl.classList.remove("is-tapped"), 180);
+                    const itemType = itemEl.classList.contains("sc-media-plus")
+                      ? "media-add"
+                      : itemEl.classList.contains("sc-media-item")
+                        ? "media"
+                        : "widget";
+                    const itemIndex = Number(itemEl.dataset.media ?? itemEl.dataset.w ?? -1);
+                    const saveId = itemEl.dataset.mediaSaveId || itemEl.dataset.saveId || "";
+                    const label = (itemEl.textContent || "").trim();
+                    this.dispatchEvent(
+                      new CustomEvent("spotial-item-tap", {
+                        bubbles: true,
+                        detail: { card: this.cards[index], cardIndex: index, itemType, itemIndex, label, saveId }
+                      })
+                    );
+                  }
                 }
               } else if (!this.expanded) {
                 this.scrollToCard(index);

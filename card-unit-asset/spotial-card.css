@@ -371,6 +371,7 @@ spotial-card .sc-feed-summary {
 
 spotial-card .sc-summary-copy {
   position: relative;
+  display: block;
   margin: 0;
   max-width: 100%;
   color: rgba(255, 255, 255, 0.85);
@@ -380,9 +381,6 @@ spotial-card .sc-summary-copy {
   text-align: left;
   overflow-wrap: break-word;
   word-break: keep-all;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
   max-height: 58px;
 }

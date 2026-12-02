@@ -211,8 +211,10 @@
           }
         }
         if (typeof unit.applyPalette === "function") unit.applyPalette();
-        if (typeof unit.measureDynamicMetrics === "function") unit.measureDynamicMetrics();
-        if (typeof unit.render === "function") unit.render();
+        if (!unit.dormant) {
+          if (typeof unit.measureDynamicMetrics === "function") unit.measureDynamicMetrics();
+          if (typeof unit.render === "function") unit.render();
+        }
       });
 
       // 카드 하단 새로고침(↻) 클릭 시 미노출 Pill 조합으로 교체

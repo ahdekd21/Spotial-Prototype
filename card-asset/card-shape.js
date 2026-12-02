@@ -114,6 +114,9 @@
     uv: a.uv.map((v, i) => lerp(v, b.uv[i], t))
   });
 
+  // 위로 넘어간 카드가 눕는 모양 (피그마 254:137): 윗변의 폭과, 아래로 벌어지는 양.
+  const PAST = Object.freeze({ w: 328.6, flare: 5.15 });
+
   /** d는 활성 카드에서 몇 번째인지(1 = 1번 대기). */
   function slatAt(d, card = { w: 384, h: 406, r: 56 }) {
     if (d <= 0) return cardShape(card.w, card.h, card.r);
@@ -123,9 +126,8 @@
     return mix(SLATS[i], SLATS[i + 1], d - Math.floor(d));
   }
 
-  /** 외곽선의 path. shift만큼 옆으로 옮긴다. br은 아래 모서리의 둥글기다. */
-  function outline(s, shift = 0) {
-    const n = v => v.toFixed(2);
+  /** 위쪽 두 모서리의 점들. 왼쪽은 옆 변에서 윗변으로, 오른쪽은 윗변에서 옆 변으로. */
+  function corners(s) {
     const len = Math.hypot(s.inset, s.h) || 1;
     const left = [];
     for (let i = 0; i < 10; i++) {
@@ -133,8 +135,24 @@
       const v = s.uv[i * 2 + 1] * s.reach;
       left.push([(u * s.inset) / len + v, (u * s.h) / len]);
     }
-    const right = [...left].reverse().map(([x, y]) => [s.w - x, y]);
-    const at = ([x, y]) => `${n(x + shift)} ${n(y)}`;
+    return { left, right: [...left].reverse().map(([x, y]) => [s.w - x, y]) };
+  }
+
+  /** s의 윗선보다 위만 남기는 path. 아래에서 올라오는 카드가 지나가는 카드를 가릴 때 쓴다. */
+  function above(s, shift = 0, drop = 0) {
+    const { left, right } = corners(s);
+    const at = ([x, y]) => `${(x + shift).toFixed(2)} ${(y + drop).toFixed(2)}`;
+    const curves = p => [1, 4, 7].map(i => `C ${at(p[i])} ${at(p[i + 1])} ${at(p[i + 2])}`).join(" ");
+    const side = (left[0][1] + drop).toFixed(2); // 모서리가 옆 변에 닿는 높이
+    return `M -200 ${side} L ${at(left[0])} ${curves(left)} L ${at(right[0])} ${curves(right)} ` +
+      `L 600 ${side} L 600 -600 L -200 -600 Z`;
+  }
+
+  /** 외곽선의 path. shift만큼 옆으로, drop만큼 아래로 옮긴다. br은 아래 모서리의 둥글기다. */
+  function outline(s, shift = 0, drop = 0) {
+    const n = v => v.toFixed(2);
+    const { left, right } = corners(s);
+    const at = ([x, y]) => `${n(x + shift)} ${n(y + drop)}`;
     const curves = p => [1, 4, 7].map(i => `C ${at(p[i])} ${at(p[i + 1])} ${at(p[i + 2])}`).join(" ");
     const top = `M ${at(left[0])} ${curves(left)} L ${at(right[0])} ${curves(right)}`;
     const rx = s.w - s.inset;
@@ -226,6 +244,48 @@
     return { draw, target };
   }
 
+  /** 지나간 카드의 판. 위에서 아래로 짙어지고, 위는 흐리며 아래는 또렷하다. 짙어지는 구간은 카드 위의 fade까지다. */
+  function createPast(host, fade = 172) {
+    const layers = [["soft", 8], ["sharp", 2]].map(([name, blur]) => {
+      const box = document.createElement("div");
+      box.className = "scf-slat-layer";
+      const svg = el("svg", { class: "scf-slat-svg", "aria-hidden": "true" });
+      const id = `scf-past-${++serial}`;
+      const defs = el("defs", {}, svg);
+      const fill = el("linearGradient", { id: `${id}-fill`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 0, y2: fade }, defs);
+      el("stop", { offset: 0, "stop-color": "#707070", "stop-opacity": 0.29 }, fill);
+      el("stop", { offset: 1, "stop-color": "#a8a8a8", "stop-opacity": 0.84 }, fill);
+      const body = el("path", { fill: `url(#${id}-fill)` }, svg);
+      box.style.filter = `blur(${blur}px)`;
+      box.append(svg);
+      host.append(box);
+      return { name, box, svg, body };
+    });
+    let key = "";
+
+    function draw(s) {
+      const d = outline(s);
+      if (key === d) return;
+      key = d;
+      const height = s.h + BLEED * 2;
+      const at = y => (((BLEED + y) / height) * 100).toFixed(1) + "%";
+      for (const part of layers) {
+        part.svg.setAttribute("width", s.w.toFixed(2));
+        part.svg.setAttribute("height", s.h.toFixed(2));
+        part.box.style.width = (s.w + BLEED * 2).toFixed(2) + "px";
+        part.box.style.height = height.toFixed(2) + "px";
+        part.box.style.transform = `translate(${(s.x - BLEED).toFixed(2)}px, ${-BLEED}px)`;
+        part.body.setAttribute("d", d);
+        const mask = part.name === "soft"
+          ? `linear-gradient(to bottom, #000 ${at(fade * 0.25)}, transparent ${at(fade * 0.8)})`
+          : `linear-gradient(to bottom, transparent ${at(fade * 0.2)}, #000 ${at(fade * 0.75)})`;
+        part.box.style.maskImage = part.box.style.webkitMaskImage = mask;
+      }
+    }
+
+    return { draw };
+  }
+
   window.SpotialCardShape = Object.freeze({ squircleCorner, offsetCorner });
-  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, slatAt, mix, outline, create, clamp });
+  window.SpotialWaitSlat = Object.freeze({ SLATS, PEEK, PAST, slatAt, mix, outline, above, create, createPast, clamp });
 })();

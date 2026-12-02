@@ -943,6 +943,7 @@
     loadDatabase,
     auditDatabase,
     verifyAuditImages,
+    hydrateBundle,
     getEntryPresetBundles,
     buildCompactDbIndex,
     curateLocally,

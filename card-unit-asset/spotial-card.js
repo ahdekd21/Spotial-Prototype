@@ -170,7 +170,10 @@
     scale: [0.86, 0.93],
     lift: 16, // 아래에서 올라오는 거리(px)
     ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-    leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)"
+    leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)",
+    // 정해 준 박자(beats)로 띄울 때: 짧고, 살짝 넘쳤다가 앉는다("툭").
+    beatDuration: [380, 430],
+    beatEase: "cubic-bezier(0.2, 0.8, 0.25, 1.16)"
   };
   const between = ([min, max]) => min + (max - min) * Math.random();
 
@@ -281,6 +284,7 @@
             <div class="sc-media-item" data-media="1"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="2"><span class="sc-media-label"></span></div>
             <div class="sc-media-item" data-media="3"><span class="sc-media-label"></span></div>
+            <div class="sc-media-bone" aria-hidden="true"></div>
             <div class="sc-media-plus" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M10 3.2V16.8M3.2 10H16.8" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
@@ -387,6 +391,7 @@
       this.chipSource2 = this.querySelector('[data-chip="source2"]');
       this.chipIntent = this.querySelector('[data-chip="intent"]');
       this.mediaEls = [0, 1, 2, 3].map(i => this.querySelector(`[data-media="${i}"]`));
+      this.mediaBoneEl = this.querySelector(".sc-media-bone");
       this.mediaPlusEl = this.querySelector(".sc-media-plus");
       this.feedSummaryEl = this.querySelector(".sc-feed-summary");
       this.summaryCopyEl = this.querySelector(".sc-summary-copy");
@@ -1198,6 +1203,15 @@
       }
 
       const showPlus = totalMedia > 4;
+      // 그림 자리의 스켈레톤은 원들이 합쳐진 한 덩어리다. 마지막 그림이 다 나타날 때 걷힌다.
+      if (this.mediaBoneEl) {
+        const lastVisible = mediaConfigs.filter(c => c.show).at(-1) || mediaConfigs[mediaConfigs.length - 1];
+        const lastStart = pillHoldFrac + (lastVisible?.stagger ?? 0);
+        const mediaBone = g >= 0.996 ? 0 : 1 - smoothstep(0, 1, clamp((g - lastStart) / 0.36));
+        this.mediaBoneEl.style.transform = `translate3d(${mediaConfigs[0].x}px, ${mediaY.toFixed(2)}px, 0)`;
+        this.mediaBoneEl.style.opacity = mediaBone.toFixed(3);
+      }
+
       const plusScale = 1 + Math.max(0, e - 1) * 0.25;
       this.mediaPlusEl.style.display = showPlus ? "" : "none";
       this.mediaPlusEl.style.transform = `translate3d(322.5px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
@@ -1325,12 +1339,13 @@
       return [...this.widgetEls, ...this.footerBarEl.querySelectorAll(".sc-footer-btn")];
     }
 
-    setSurfaced(shown, animate, delay) {
+    // beats: 부분마다 떠오를 때(ms). 없으면 SURFACE의 범위에서 무작위로 고른다.
+    setSurfaced(shown, animate, beats) {
       this.surfaced = shown;
       const parts = this.surfaceParts();
       const moving = animate && !this.reduced.matches;
       const middle = CARD_W / 2;
-      parts.forEach(el => {
+      parts.forEach((el, index) => {
         // 지금 보이는 모습에서 출발하도록, 값을 읽은 다음 이전 움직임을 지운다.
         const now = moving ? getComputedStyle(el) : null;
         const from = now && { opacity: now.opacity, filter: now.filter, scale: now.scale, translate: now.translate };
@@ -1348,18 +1363,18 @@
           ? [far, { opacity: 0.45, filter: "blur(7px) brightness(0.68)", offset: 0.3 }, near]
           : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
         el.surfacing = el.animate(frames, {
-          delay: between(delay ?? timing.delay),
-          duration: between(timing.duration),
-          easing: shown ? SURFACE.ease : SURFACE.leaveEase,
+          delay: Array.isArray(beats) ? (beats[index] ?? beats[beats.length - 1] ?? 0) : between(beats ?? timing.delay),
+          duration: between(Array.isArray(beats) ? SURFACE.beatDuration : timing.duration),
+          easing: Array.isArray(beats) ? SURFACE.beatEase : shown ? SURFACE.ease : SURFACE.leaveEase,
           fill: "backwards"
         });
       });
     }
 
     // 다른 화면에서 카드로 돌아올 때, 알약들을 다시 띄운다.
-    resurface(delay) {
+    resurface(beats) {
       if (this.getAttribute("data-pill-enter") === "sf") return;
-      this.setSurfaced(true, true, delay);
+      this.setSurfaced(true, true, beats);
     }
 
     emitFrame() {

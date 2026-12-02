@@ -2,7 +2,7 @@
 :root{color-scheme:dark;font-family:SpotialFamiljen,system-ui,sans-serif;background:#191a18;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{display:grid;place-items:center}
-.phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px)}
+.phone{width:402px;height:874px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));border-radius:56px;overflow:hidden;isolation:isolate;background:#000;color:#fff;--u:calc(var(--art-scale,0.9136) * 1px);touch-action:none}
 .edge,.edge-wrap,.floor{position:absolute;pointer-events:none}
 /* 좌상단의 빛(feed-edge.js가 캔버스로 그린다): 가장자리는 또렷하고 봉우리(y=167.72)로 갈수록 흐려지며 연기처럼 번진다. 봉우리 끝이 맥락전달 하단 행 중심선(var(--safe-top)+95.65*var(--u))과 가로 가운데 정렬 */
 .edge-wrap{
@@ -52,42 +52,35 @@ body{display:grid;place-items:center}
 /* 바닥의 흰 빛. Full(SpotlightFull.css의 .sf-glow)과 같은 그림·자리·브리딩이며, Feed·Summary·Full에서 계속 켜져 있다.
    그림은 full-app/src/feedGlow.ts가 넣는다. --lift는 키보드가 올라온 높이.
    카드 더미의 검은 바닥 그늘(.scf-bottom-glow) 위, 입력창과 Full 화면 아래에 놓는다. */
-.feed-glow{position:absolute;left:calc(var(--art-left,0px) - 100.41 * var(--u));bottom:calc(var(--lift,0px) - 65 * var(--u));width:calc(640.82 * var(--u));height:calc(249.33 * var(--u));z-index:4;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%;animation:feed-drift 9s ease-in-out infinite;will-change:transform;transition:bottom 400ms cubic-bezier(.22,.8,.24,1)}
+.feed-glow{position:absolute;left:calc(var(--art-left,0px) - 100.41 * var(--u));bottom:calc(var(--lift,0px) - 65 * var(--u));width:calc(640.82 * var(--u));height:calc(249.33 * var(--u));z-index:4;background-size:100% 100%;pointer-events:none;transform-origin:50% 100%;animation:feed-drift 9s ease-in-out infinite;will-change:transform;transition:bottom 400ms cubic-bezier(.22,.8,.24,1),opacity 400ms cubic-bezier(.22,.8,.24,1) 90ms}
 .feed-glow::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 1px);height:var(--lift,0px);background:var(--glow-tail) 0 0 / 100% 100%;transition:height 400ms cubic-bezier(.22,.8,.24,1)}
 @keyframes feed-drift{0%,100%{transform:translate(0,0) scale(1,1)}30%{transform:translate(calc(44 * var(--u)),calc(-6 * var(--u))) scale(1.02,1.12)}65%{transform:translate(calc(-38 * var(--u)),calc(4 * var(--u))) scale(1.05,.92)}}
 @media (prefers-reduced-motion:reduce){.feed-glow{animation:none}}
 .phone .scf-gesture-pill{display:none}
 
-/* 키보드 활성화 시 배경에 부드러운 블러·페이드아웃 스크림을 깔아 입력 포커스를 정돈 */
-.kb-scrim{
-  position:absolute;
-  inset:0;
-  z-index:6;
-  background:linear-gradient(to bottom,rgb(0 0 0 / 28%) 0%,rgb(0 0 0 / 50%) 56%,rgb(0 0 0 / 76%) 100%);
-  -webkit-backdrop-filter:blur(11px);
-  backdrop-filter:blur(11px);
-  opacity:0;
-  pointer-events:none;
-  transition:opacity 320ms cubic-bezier(.22,.8,.24,1);
-}
-.phone.is-typing .kb-scrim,
-html[data-keyboard] .phone .kb-scrim{opacity:1;pointer-events:auto}
-.phone.is-typing > spotial-context,
-.phone.is-typing > .edge-wrap,
-.phone.is-typing #deck,
-html[data-keyboard] .phone > spotial-context,
-html[data-keyboard] .phone > .edge-wrap,
-html[data-keyboard] .phone #deck{opacity:.64}
-
 /* Summary ⇄ Full 핸들 Smart Animate 전용 최상단 SVG 레이어 */
 .transition-handles{position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;overflow:visible}
 .transition-handles path{fill:none;stroke:#ffffff;stroke-linecap:round;stroke-linejoin:round}
+
+/* 입력하는 동안의 입력 행은 Full과 같다(SpotlightFull.css): 키보드가 없으면 x35~406에서 4.5 아래,
+   키보드 위에서는 아이폰의 입력 보조 막대와 같은 너비(좌우 20pt)로 막대 바로 위에 앉는다. */
+.phone.is-typing .sf-input{left:calc(var(--art-left,0px) + 35 * var(--u));width:calc(371 * var(--u));bottom:calc(max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px)) - 4.5 * var(--u))}
+html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 4px)}
+html[data-keyboard] .phone.is-typing .sf-input{left:20px;width:calc(100% - 40px)}
+html[data-keyboard] .phone.is-typing .sf-field{width:calc(100% - 54 * var(--u))}
+.feed-input-handles{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;fill:none;stroke-linecap:round;overflow:hidden}
+.phone.is-full-open .feed-input-handles{opacity:0}
+/* 키보드 뒤의 어두운 그라디언트(피그마 260:1487, feedShade.ts). 바닥의 흰 빛은 그동안 거둔다.
+   그림의 y391이 키보드 윗선이다(높이 818 가운데 아래 427은 키보드 뒤). */
+.feed-kb-shade{position:absolute;left:0;width:100%;height:calc(818 * var(--u));bottom:calc(var(--keyboard,0px) - 427 * var(--u));z-index:6;pointer-events:none;background-size:100% 100%;opacity:0;transition:opacity 400ms cubic-bezier(.22,.8,.24,1) 90ms,bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}
+html[data-keyboard] .feed-kb-shade{opacity:1}
+html[data-keyboard] .phone .feed-glow{opacity:0}
 
 /* Full 스크린(SpotlightFull.css .sf-bar/.sf-input + SendMark.css + VibeTalk.css SwapText)과 100% 동일한 하단 입력·음성 에셋 */
 .phone .sf-bar{position:absolute;inset:0;z-index:8;pointer-events:none;color:#fff;font-family:SpotialFamiljen,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .phone.is-full-morphing .sf-bar{z-index:32}
 .phone.is-full-open .sf-bar{opacity:0;pointer-events:none}
-.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto;transition:bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}
+.phone .sf-input{position:absolute;left:calc(var(--art-left,0px) + 30 * var(--u));bottom:max(calc(35 * var(--u)),calc(var(--safe-bottom) + 4px));width:calc(379 * var(--u));display:flex;align-items:flex-end;justify-content:flex-end;gap:calc(8 * var(--u));margin:0;pointer-events:auto;transition:bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms,left 400ms cubic-bezier(.22,.8,.24,1) 90ms,width 400ms cubic-bezier(.22,.8,.24,1) 90ms}
 .phone .sf-field{position:relative;flex:none;width:calc(317 * var(--u));height:calc(46 * var(--u));border-radius:calc(22.81 * var(--u));background:rgb(255 255 255 / 70%);-webkit-backdrop-filter:blur(calc(6.4 * var(--u)));backdrop-filter:blur(calc(6.4 * var(--u)));font-size:calc(15 * var(--u));font-weight:500;letter-spacing:-.03em;transition:width 600ms cubic-bezier(.25,.75,.15,1)}
 .phone .sf-field input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 calc(14 * var(--u)) 0 calc(16.59 * var(--u));border:0;outline:0;border-radius:inherit;background:transparent;color:#212224;font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}
 .phone .sf-field input::-webkit-search-cancel-button{display:none}
@@ -115,7 +108,7 @@ html[data-keyboard] .phone #deck{opacity:.64}
   to{opacity:0;transform:translateY(-.85em);filter:blur(10px);color:#6a9fd4}
 }
 
-.results{position:absolute;z-index:7;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
+.results{position:absolute;z-index:7;bottom:94px;left:31px;right:31px;max-height:245px;overflow:auto;touch-action:pan-y;background:#242625;color:white;border:1px solid #fff3;border-radius:24px;padding:16px 18px}
 .results p{margin:0 22px 4px 0;font-size:14px}
 .results button{cursor:pointer;border:0;background:transparent;color:inherit;font:inherit}
 .dismiss{position:absolute;right:10px;top:6px;font-size:24px!important}
@@ -133,14 +126,16 @@ html[data-keyboard] .phone #deck{opacity:.64}
 #full-overlay.is-open{
   opacity:1;
 }
+/* 바이브토크의 창은 흐림·크기 전환 없이 그대로 놓는다. 나타나고 걷히는 모션은 창 안(.sf-vibe)이 맡는다. */
+#vibe-overlay{filter:none;transform:none;transition:none}
 /* 카드가 갈라지며 들어올 때에는 Full이 카드와 같은 모습에서 시작하므로 바로 보인다. */
 #full-overlay.is-split{transition:none}
-/* 타일이 모여 카드가 될 때, 글과 칩이 놓일 자리의 뼈대(full-app의 .sf-bones와 같은 모양) */
+/* 타일이 모여 카드가 될 때, 글이 놓일 자리의 뼈대(full-app의 .sf-bones와 같은 모양). 바탕을 밝히는 옅은 흰색이라 카드의 색을 따른다. */
 .sc-bones{position:absolute;inset:0;z-index:20;pointer-events:none}
-.sc-bones i{--bone:linear-gradient(90deg,rgb(33 34 36 / 40%),rgb(127 130 138 / 40%));position:absolute;border-radius:5px;opacity:0;background:linear-gradient(100deg,transparent 35%,rgb(255 255 255 / 10%) 50%,transparent 65%) 0 0 / 220% 100% no-repeat,var(--bone);animation:bone-shine 1.5s linear infinite}
-.sc-bones i[data-small]{--bone:linear-gradient(rgb(33 34 36 / 20%),rgb(33 34 36 / 20%));border-radius:3px}
-.sc-bones i[data-round]{--bone:linear-gradient(90deg,rgb(33 34 36 / 50%),rgb(127 130 138 / 50%));border-radius:999px}
-@keyframes bone-shine{from{background-position:130% 0,0 0}to{background-position:-90% 0,0 0}}
+.sc-bones i{position:absolute;border-radius:5px;background:linear-gradient(90deg,rgb(255 255 255 / 30%),rgb(255 255 255 / 40%))}
+.sc-bones i[data-small]{border-radius:3px;background:rgb(255 255 255 / 20%)}
+/* 모이는 동안 카드 더미를 한 층으로 올려 두어, 드러날 때 다시 그리지 않는다. */
+.phone.is-merging #deck{will-change:opacity}
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}
@@ -152,6 +147,5 @@ html[data-keyboard] .phone #deck{opacity:.64}
 
 @media (max-width:540px),(pointer:coarse){
   .phone .sf-field input{font-size:max(16px,calc(15 * var(--u)))}
-  html[data-keyboard] .phone .sf-input{bottom:calc(var(--keyboard) + 8 * var(--u))}
   .phone .sf-field input[data-parked]{opacity:0!important}
 }

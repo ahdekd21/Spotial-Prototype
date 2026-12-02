@@ -21,6 +21,21 @@
   const CARD_SMOOTHING = 0.6; // spotial-card.js의 카드 모서리와 같은 값
   const PAD_X = 28;
   const ACTIVE_TOP = 32;
+  // 한 장을 넘기는 손가락의 거리(스테이지 좌표가 아닌 화면 px)
+  const DRAG_STEP_FEED = 180;
+  const DRAG_STEP_SUMMARY = 260;
+  // 펼친 Summary는 한 번에 한 장이다. 이만큼 끌었거나(px), 짧게라도 빠르게 튕기면(px/ms, 최소 px) 넘어간다.
+  const SUMMARY_SWIPE = Object.freeze({ distance: 90, flick: 0.5, flickDistance: 24, rest: 100, overdrag: 0.12 });
+  // 트랙패드는 한 번 쓸어도 관성으로 한참 이어진다. 그 전체를 한 번으로 센다.
+  // step: 넘기는 데 필요한 누적, quiet: 이만큼 조용하면 새 동작.
+  // 관성 중에 다시 쓸면: 넘긴 지 rearm 뒤부터 본 가장 약한 힘의 rise배 + bump를 넘을 때 새 동작
+  const SUMMARY_WHEEL = Object.freeze({ step: 40, quiet: 160, rearm: 350, rise: 2, bump: 12 });
+  // 위로 넘어가는 카드만 따르는 스프링의 시간 배율. 올라오는 카드는 그대로 두고, 나가는 카드는 95%까지 400 → 600.
+  const TRAIL_PACE = 0.65;
+  // 나가는 카드의 글·그림·알약이 다 걷히는 진행(올라오는 카드 기준)
+  const LEAVE_CONTENT = 0.25;
+  // 지나간 카드가 올라가 서는 자리(카드 윗선 기준, 피그마 254:137)
+  const PAST_TOP = -97;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // 6단 스텝 Progressive Blur 비율 곡선 (카드 에셋 레퍼런스/3d.html 동일)
@@ -37,6 +52,16 @@
   const SLOT_SHORT = ["1번 활성", "2번 대기1", "3번 대기2", "4번 대기3"];
 
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+  // w×h 상자를 윗변 top, 아랫변 bottom, 높이 height의 가운데 정렬 사다리꼴로 눕히는 변환(왼쪽 위 기준).
+  const tiltTransform = (w, h, top, bottom, height) => {
+    const k = top / bottom;
+    const left = (w - top) / 2;
+    const a = top / w;
+    const b = (((w - bottom) / 2) * k - left) / h;
+    const e = (height * k) / h;
+    const g = (k - 1) / h;
+    return `matrix3d(${a.toFixed(6)},0,0,0, ${b.toFixed(6)},${e.toFixed(6)},0,${g.toFixed(8)}, 0,0,1,0, ${left.toFixed(3)},0,0,1)`;
+  };
   const lerp = (a, b, t) => a + (b - a) * t;
   const mod = (n, m) => ((n % m) + m) % m;
 
@@ -505,6 +530,8 @@
     scrollPos = 0;
     scrollTarget = 0;
     scrollVel = 0;
+    trailPos = 0; // 위로 넘어가는 카드가 따르는, 조금 뒤처진 위치
+    trailVel = 0;
     expandProgress = 0;
     expandTarget = 0;
     expandAnim = null;
@@ -514,8 +541,13 @@
 
     // Pointer / Pinch / Wheel gesture state
     activePointers = new Map();
+    pinchPointers = new Map(); // 핀치를 받는 면에 닿은 손가락들
+    pinchSurface = null;
+    pinchOff = null;
+    pinchedAt = 0; // 핀치가 끝난 때. 직후에 손가락을 떼며 생기는 누름은 버린다.
     gesture = null;
     lastWheelAt = 0;
+    wheelRun = { sum: 0, locked: false, steppedAt: 0, floor: Infinity, at: 0 };
     wheelPinchTimer = 0;
     gesturePillTimer = 0;
     rafId = 0;
@@ -544,6 +576,7 @@
         this.handleIntro = 1;
         this.expandProgress = this.expandTarget;
         this.scrollPos = Math.round(this.scrollTarget);
+        this.trailPos = this.scrollPos;
         this.render();
       }
     };
@@ -726,7 +759,11 @@
         bgBlurSheet.className = "scf-bgblur-sheet";
         const bgBlurSteps = [];
 
-        wrap.append(el, plbGroup);
+        const pastGroup = document.createElement("div");
+        pastGroup.className = "scf-past-group";
+        const past = window.SpotialWaitSlat.createPast(pastGroup);
+
+        wrap.append(pastGroup, el, plbGroup);
         this.stackEl.append(wrap);
 
         // Card click: action buttons or clicking a waiting card scrolls it into Slot 1
@@ -748,7 +785,7 @@
           }
           if (this.gesture?.moved) return;
           const rel = this.getRelativeOffset(index, this.scrollTarget);
-          if (Math.abs(rel) > 0.15 && this.expandProgress < 0.2) {
+          if (Math.abs(rel) > 0.15) {
             this.scrollBySteps(Math.round(rel));
           }
         });
@@ -767,6 +804,8 @@
           waitSlat,
           plbGroup,
           slat,
+          pastGroup,
+          past,
           bgBlurSheet,
           bgBlurSteps,
           pblurStack,
@@ -946,11 +985,7 @@
           e.stopPropagation();
           btn.setPointerCapture(e.pointerId);
           this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-          if (this.activePointers.size === 2) {
-            this.beginPinchGesture();
-            return;
-          }
+          if (this.pinchPointers.size >= 2) return; // 두 번째 손가락은 핀치다.
 
           this.expandAnim = null;
           this.dataset.draggingHandle = "true";
@@ -981,20 +1016,12 @@
         btn.addEventListener("pointermove", e => {
           if (!this.activePointers.has(e.pointerId)) return;
           this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (this.gesture?.type === "pinch") {
-            this.updatePinchGesture();
-            return;
-          }
           if (this.gesture?.type !== "handle" || this.gesture.pointerId !== e.pointerId) return;
           this.updateHandleDrag(e);
         });
 
         const endHandle = e => {
           this.activePointers.delete(e.pointerId);
-          if (this.gesture?.type === "pinch") {
-            if (this.activePointers.size < 2) this.endPinchGesture();
-            return;
-          }
           if (this.gesture?.type !== "handle" || this.gesture.pointerId !== e.pointerId) return;
           const g = this.gesture;
           this.gesture = null;
@@ -1026,10 +1053,7 @@
         this.viewport.setPointerCapture(e.pointerId);
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-        if (this.activePointers.size === 2) {
-          this.beginPinchGesture();
-          return;
-        }
+        if (this.pinchPointers.size >= 2) return; // 두 번째 손가락은 핀치다.
 
         this.viewport.classList.add("is-dragging");
         this.gesture = {
@@ -1038,6 +1062,7 @@
           startY: e.clientY,
           lastY: e.clientY,
           startScroll: this.scrollPos,
+          baseCard: Math.round(this.scrollTarget),
           lastTime: performance.now(),
           dragVelocityY: 0,
           moved: false
@@ -1048,11 +1073,6 @@
       this.viewport.addEventListener("pointermove", e => {
         if (!this.activePointers.has(e.pointerId)) return;
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-        if (this.gesture?.type === "pinch") {
-          this.updatePinchGesture();
-          return;
-        }
 
         if (this.gesture?.type === "scroll" && this.gesture.pointerId === e.pointerId) {
           const now = performance.now();
@@ -1066,14 +1086,16 @@
 
           if (Math.abs(dyTotal) > 6) this.gesture.moved = true;
 
-          if (this.expandProgress > 0.15) {
-            if (Math.abs(dyTotal) > 24) {
-              this.showGesturePill("핸들 또는 핀치아웃으로 접은 뒤 스크롤하세요");
+          // 펼친 카드는 한 장의 거리가 길어, 손가락을 더 움직여야 한 장이 넘어간다.
+          const stepPx = lerp(DRAG_STEP_FEED, DRAG_STEP_SUMMARY, this.expandProgress);
+          let nextProgress = this.gesture.startScroll - dyTotal / stepPx;
+          // 펼친 카드는 한 장 너머로 끌면 거의 따라오지 않는다.
+          if (this.expanded) {
+            const off = nextProgress - this.gesture.baseCard;
+            if (Math.abs(off) > 1) {
+              nextProgress = this.gesture.baseCard + Math.sign(off) * (1 + (Math.abs(off) - 1) * SUMMARY_SWIPE.overdrag);
             }
-            return;
           }
-
-          let nextProgress = this.gesture.startScroll - dyTotal / 180;
           if (!this.options.infiniteLoop) {
             const maxIdx = this.cards.length - 1;
             if (nextProgress < 0) nextProgress *= 0.28;
@@ -1086,10 +1108,6 @@
 
       const endViewportPointer = e => {
         this.activePointers.delete(e.pointerId);
-        if (this.gesture?.type === "pinch") {
-          if (this.activePointers.size < 2) this.endPinchGesture();
-          return;
-        }
         if (this.gesture?.type === "scroll" && this.gesture.pointerId === e.pointerId) {
           const g = this.gesture;
           this.viewport.classList.remove("is-dragging");
@@ -1132,7 +1150,7 @@
                     );
                   }
                 }
-              } else if (!this.expanded) {
+              } else {
                 this.scrollToCard(index);
               }
             }
@@ -1141,9 +1159,11 @@
             this.viewport.releasePointerCapture(e.pointerId);
           } catch (_) {}
 
-          if (g.moved && this.expandProgress <= 0.15) {
+          if (g.moved) {
             const flickBoost = -g.dragVelocityY * 0.4;
             let snapped = Math.round(this.scrollPos + flickBoost);
+            // 펼친 Summary는 읽는 화면이라 세게 넘겨도 한 장씩만 간다.
+            if (this.expanded) snapped = g.baseCard + this.summarySwipeStep(g);
             if (!this.options.infiniteLoop) {
               snapped = clamp(snapped, 0, this.cards.length - 1);
             }
@@ -1165,36 +1185,10 @@
         "wheel",
         e => {
           e.preventDefault();
-          const isPinch = e.ctrlKey || e.metaKey;
-          if (isPinch) {
-            this.expandAnim = null;
-            const delta = -e.deltaY * 0.0085;
-            // 트랙패드의 벌리기는 잘게 나뉘어 오므로 모아서 본다.
-            if (this.expandProgress >= 0.98 && delta > 0) {
-              this.fullPinch = (this.fullPinch || 0) + delta;
-              clearTimeout(this.fullPinchTimer);
-              this.fullPinchTimer = setTimeout(() => (this.fullPinch = 0), 200);
-              if (this.fullPinch > 0.25) {
-                this.fullPinch = 0;
-                this.requestFull();
-              }
-              return;
-            }
-            this.expandProgress = clamp(this.expandProgress + delta);
-            this.expandTarget = this.expandProgress;
-            this.dataset.draggingHandle = "true";
-            this.showGesturePill(delta >= 0 ? "핀치줌 · 카드 펼치는 중" : "핀치아웃 · 카드 접는 중");
+          if (e.ctrlKey || e.metaKey) return; // 핀치(ctrl+휠)는 핀치를 받는 면에서 처리한다.
 
-            clearTimeout(this.wheelPinchTimer);
-            this.wheelPinchTimer = setTimeout(() => {
-              this.dataset.draggingHandle = "false";
-              this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
-            }, 130);
-            return;
-          }
-
-          if (this.expandProgress > 0.2) {
-            this.showGesturePill("핀치(Ctrl+휠) 또는 핸들로 카드를 접어주세요");
+          if (this.expanded) {
+            this.summaryWheel(e);
             return;
           }
 
@@ -1207,18 +1201,68 @@
         { passive: false }
       );
 
+      this.setPinchSurface(this.pinchSurface || this.viewport);
+    }
+
+    // 핀치를 받는 면. Feed에서는 화면 전체라, 카드 밖(머리글, 대기 카드, 입력창 둘레)에서도 벌리고 오므릴 수 있다.
+    setPinchSurface(surface) {
+      this.pinchOff?.();
+      this.pinchSurface = surface;
+      const off = [];
+      const on = (type, listener, options) => {
+        surface.addEventListener(type, listener, options);
+        off.push(() => surface.removeEventListener(type, listener, options));
+      };
+      this.pinchOff = () => off.forEach(remove => remove());
+
+      // 손가락은 가장 먼저 받는다(capture). 핸들처럼 알림을 멈추는 곳에 닿아도 센다.
+      const early = { capture: true };
+      on("pointerdown", e => {
+        if (this.paused) return;
+        if (e.isPrimary) this.pinchPointers.clear(); // 첫 손가락이면 남은 기록은 놓친 것이다.
+        this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.pinchPointers.size === 2) this.beginPinchGesture();
+      }, early);
+      on("pointermove", e => {
+        if (!this.pinchPointers.has(e.pointerId)) return;
+        this.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.gesture?.type === "pinch") this.updatePinchGesture();
+      }, early);
+      const lift = e => {
+        if (!this.pinchPointers.delete(e.pointerId)) return;
+        if (this.pinchPointers.size >= 2) return;
+        if (this.gesture?.type === "pinch") {
+          this.pinchedAt = performance.now();
+          this.endPinchGesture();
+        }
+      };
+      on("pointerup", lift, early);
+      on("pointercancel", lift, early);
+      on("click", e => {
+        if (performance.now() - this.pinchedAt > 400) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }, early);
+
+      on("wheel", e => {
+        if (!(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        if (!this.paused) this.wheelPinch(e);
+      }, { passive: false });
+
       // Safari native trackpad / touch gesture events
       let safariStartExpand = 0;
-      this.viewport.addEventListener("gesturestart", e => {
+      on("gesturestart", e => {
         e.preventDefault();
+        if (this.paused) return;
         safariStartExpand = this.expandProgress;
         this.gestureEntered = false;
         this.expandAnim = null;
         this.dataset.draggingHandle = "true";
       });
-      this.viewport.addEventListener("gesturechange", e => {
+      on("gesturechange", e => {
         e.preventDefault();
-        if (this.gestureEntered) return;
+        if (this.paused || this.gestureEntered) return;
         // 펼친 카드를 더 벌리면 Full로(앱의 핀치와 같은 1.25배, full-app/src/detail/pinch.ts)
         if (safariStartExpand >= 0.9 && e.scale >= 1.25) {
           this.gestureEntered = true;
@@ -1229,12 +1273,39 @@
         this.expandTarget = this.expandProgress;
         this.showGesturePill(e.scale >= 1 ? "핀치줌 · 펼치는 중" : "핀치아웃 · 접는 중");
       });
-      this.viewport.addEventListener("gestureend", e => {
+      on("gestureend", e => {
         e.preventDefault();
-        if (this.gestureEntered) return;
+        if (this.paused || this.gestureEntered) return;
         this.dataset.draggingHandle = "false";
         this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
       });
+    }
+
+    // 트랙패드의 핀치(ctrl+휠)
+    wheelPinch(e) {
+      this.expandAnim = null;
+      const delta = -e.deltaY * 0.0085;
+      // 트랙패드의 벌리기는 잘게 나뉘어 오므로 모아서 본다.
+      if (this.expandProgress >= 0.98 && delta > 0) {
+        this.fullPinch = (this.fullPinch || 0) + delta;
+        clearTimeout(this.fullPinchTimer);
+        this.fullPinchTimer = setTimeout(() => (this.fullPinch = 0), 200);
+        if (this.fullPinch > 0.25) {
+          this.fullPinch = 0;
+          this.requestFull();
+        }
+        return;
+      }
+      this.expandProgress = clamp(this.expandProgress + delta);
+      this.expandTarget = this.expandProgress;
+      this.dataset.draggingHandle = "true";
+      this.showGesturePill(delta >= 0 ? "핀치줌 · 카드 펼치는 중" : "핀치아웃 · 카드 접는 중");
+
+      clearTimeout(this.wheelPinchTimer);
+      this.wheelPinchTimer = setTimeout(() => {
+        this.dataset.draggingHandle = "false";
+        this.animateExpandTo(this.expandProgress >= 0.45 ? 1 : 0);
+      }, 130);
     }
 
     updateHandleDrag(e) {
@@ -1267,10 +1338,12 @@
     }
 
     beginPinchGesture() {
-      const pts = [...this.activePointers.values()];
+      const pts = [...this.pinchPointers.values()];
       if (pts.length < 2) return;
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       this.expandAnim = null;
+      // 한 손가락으로 끌던 중이면 보던 카드로 되돌린다.
+      if (this.gesture?.type === "scroll") this.scrollTarget = this.gesture.baseCard;
       this.viewport.classList.remove("is-dragging");
       this.dataset.draggingHandle = "true";
       this.gesture = {
@@ -1282,7 +1355,7 @@
     }
 
     updatePinchGesture() {
-      const pts = [...this.activePointers.values()];
+      const pts = [...this.pinchPointers.values()];
       if (pts.length < 2 || !this.gesture) return;
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const deltaPx = dist - this.gesture.startDist;
@@ -1392,8 +1465,41 @@
       );
     }
 
+    // 놓았을 때 넘길 장수(-1, 0, 1). 반대로 튕기며 놓으면 제자리다.
+    summarySwipeStep(g) {
+      const dy = g.lastY - g.startY;
+      // 멈췄다가 놓으면 마지막 속도는 세지 않는다.
+      const velocity = performance.now() - g.lastTime > SUMMARY_SWIPE.rest ? 0 : g.dragVelocityY;
+      if (Math.abs(velocity) >= SUMMARY_SWIPE.flick && Math.abs(dy) >= SUMMARY_SWIPE.flickDistance) {
+        return Math.sign(velocity) === Math.sign(dy) ? -Math.sign(dy) : 0;
+      }
+      return Math.abs(dy) >= SUMMARY_SWIPE.distance ? -Math.sign(dy) : 0;
+    }
+
+    summaryWheel(e) {
+      const run = this.wheelRun;
+      const now = performance.now();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const size = Math.abs(delta);
+      const quiet = now - run.at > SUMMARY_WHEEL.quiet;
+      const fading = run.locked && now - run.steppedAt > SUMMARY_WHEEL.rearm;
+      const pushedAgain = fading && size > run.floor * SUMMARY_WHEEL.rise + SUMMARY_WHEEL.bump;
+      run.at = now;
+      if (fading) run.floor = Math.min(run.floor, size);
+      if (quiet || pushedAgain) {
+        run.sum = 0;
+        run.locked = false;
+      }
+      if (run.locked) return;
+      run.sum += delta;
+      if (Math.abs(run.sum) < SUMMARY_WHEEL.step) return;
+      run.locked = true;
+      run.steppedAt = now;
+      run.floor = Infinity;
+      this.scrollBySteps(Math.sign(run.sum));
+    }
+
     scrollBySteps(delta) {
-      if (this.expandProgress > 0.1) this.setExpanded(false);
       let next = Math.round(this.scrollTarget) + delta;
       if (!this.options.infiniteLoop) {
         next = clamp(next, 0, this.cards.length - 1);
@@ -1402,7 +1508,6 @@
     }
 
     scrollToCard(index) {
-      if (this.expandProgress > 0.1) this.setExpanded(false);
       const n = this.cards.length;
       if (!this.options.infiniteLoop) {
         this.scrollTarget = clamp(index, 0, n - 1);
@@ -1512,6 +1617,7 @@
         const norm = this.activeIndex;
         this.scrollTarget = norm;
         this.scrollPos = norm;
+        this.trailPos = norm;
         this.scrollVel = 0;
       }
       this.applyOptions();
@@ -1640,6 +1746,24 @@
           }
         }
 
+        // 손으로 끄는 동안에는 손가락을 그대로 따르고, 놓은 뒤에는 같은 스프링을 느리게 따라간다.
+        if (this.gesture?.type === "scroll") {
+          this.trailPos = this.scrollPos;
+          this.trailVel = 0;
+        } else {
+          const behind = this.scrollTarget - this.trailPos;
+          if (Math.abs(behind) >= 0.0004 || Math.abs(this.trailVel) >= 0.0004) {
+            const step = dtSec * TRAIL_PACE;
+            this.trailVel += ((behind * this.spring.stiffness - this.trailVel * this.spring.damping) / this.spring.mass) * step;
+            this.trailPos += this.trailVel * step;
+            moving = true;
+            if (Math.abs(this.scrollTarget - this.trailPos) < 0.0004 && Math.abs(this.trailVel) < 0.0004) {
+              this.trailPos = this.scrollTarget;
+              this.trailVel = 0;
+            }
+          }
+        }
+
         // Fast handle dissolve when scrolling begins (velocity or drag or offset > 0.03)
         const scrollActive =
           (this.gesture?.type === "scroll" && this.gesture.moved) ||
@@ -1698,6 +1822,49 @@
       this.rafId = requestAnimationFrame(tick);
     }
 
+    // d는 활성 자리에서 몇 번째인지(0 = 활성, 1 = 첫 대기, 음수 = 위로 빠져나간 카드). 카드의 위쪽 위치를 준다.
+    cardTop(d, exp) {
+      if (d < 0) return ACTIVE_TOP + PAST_TOP * (1 - Math.pow(1 - clamp(-d / 0.8), 2));
+      const rest = this.sampleSlotAt(d).y;
+      // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 그 뒤의 카드는 아래로 빠져 있다가 넘길 때 그 자리로 올라온다.
+      const peekTop = ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y;
+      const open = d <= 1 ? lerp(ACTIVE_TOP, peekTop, d) : lerp(rest + 220, peekTop, clamp(2 - d));
+      return lerp(rest, open, exp);
+    }
+
+    // 위로 넘어가는 카드의 한 순간. up은 올라오는 카드의 진행, u는 그보다 느린 나가는 카드의 진행(0 활성 → 1 다 넘어감).
+    // 카드는 둥근 모서리를 지킨 채 위로 가며 눕고, 올라오는 카드가 아래부터 가린다.
+    pastPose(up, u, exp) {
+      const { PAST } = window.SpotialWaitSlat;
+      const full = lerp(CARD_H_FEED, CARD_H_SUMMARY, exp);
+      const top = this.cardTop(-u, exp) - ACTIVE_TOP;
+      const t = clamp(u / 0.45); // 눕는 것은 글이 남아 있는 동안 눈에 보이게 앞에서 끝낸다
+      const tilt = t * t * (3 - 2 * t);
+      return {
+        top,
+        full,
+        nextTop: up < 1 ? this.cardTop(1 - up, exp) - ACTIVE_TOP : 0,
+        height: full * lerp(1, PAST.w / CARD_W, tilt),
+        wTop: lerp(CARD_W, PAST.w, tilt),
+        wBottom: lerp(CARD_W, PAST.w + 2 * PAST.flare, tilt),
+        contentAlpha: clamp(1 - up / LEAVE_CONTENT),
+        cardAlpha: clamp(1 - (u - 0.35) / 0.4), // 색이 걷히며 같은 모양의 회색 판으로 바뀐다
+        slabAlpha: clamp((u - 0.4) / 0.35) * clamp((1 - u) / 0.14)
+      };
+    }
+
+    // 대기 자리(d > 0)의 외곽선. 펼친 상태에서는 첫 대기가 Summary 아래의 판(PEEK)이고, 올라오며 Summary 카드의 모양이 된다.
+    waitShape(d, exp) {
+      const { SLATS, PEEK, slatAt, mix } = window.SpotialWaitSlat;
+      if (d < 1) {
+        const front = slatAt(0, { w: CARD_W, h: lerp(CARD_H_FEED, CARD_H_SUMMARY, exp), r: CARD_R });
+        return mix(front, mix(SLATS[0], PEEK, exp), d);
+      }
+      const shape = slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R });
+      const peek = exp * clamp(2 - d);
+      return peek > 0.001 ? mix(shape, PEEK, peek) : shape;
+    }
+
     // ------------------------------------------------------------------
     // Core 3D Accordion Renderer (Per-Slot Interpolation + Zero-Overlap + 6-Step Blur + Bottom Fade)
     // ------------------------------------------------------------------
@@ -1714,6 +1881,7 @@
           content,
           plbGroup,
           slat,
+          pastGroup,
           bottomFade,
           grainDisperse,
           grainStipple,
@@ -1725,8 +1893,10 @@
 
         const d = this.getRelativeOffset(i, this.scrollPos);
         const isActiveCard = Math.abs(d) < 0.5;
-        const localExp = isActiveCard ? exp : 0;
-        const cardH = isActiveCard ? activeH : CARD_H_FEED;
+        // 활성 자리를 드나드는 카드는 펼친 정도를 함께 가진다. 그래야 넘기는 동안 높이가 튀지 않는다.
+        // 위로 넘어간 카드는 뒤처져 남아 있는 동안에도 펼친 높이를 지킨다.
+        const cardExp = d < 0.999 ? exp : 0;
+        const cardH = lerp(CARD_H_FEED, CARD_H_SUMMARY, cardExp);
 
         let y = ACTIVE_TOP;
         let rotX = 0;
@@ -1734,6 +1904,7 @@
         let zIndex = 30;
         let yCut = cardH;
         let outlineShape = null;
+        let pose = null; // 위로 넘어가는 카드(d < 0)의 모양
         let fadeStart = 100;
         let fadeEnd = 100;
         let dimAmount = 0;
@@ -1742,9 +1913,7 @@
 
         if (d >= 0) {
           const sample = this.sampleSlotAt(d);
-          // 펼치면 1번 대기 카드는 Summary 아래에 남고(피그마), 나머지는 아래로 빠진다.
-          const first = isActiveCard ? 0 : clamp(1 - Math.abs(d - 1) * 2);
-          y = isActiveCard ? sample.y : sample.y + exp * lerp(220, ACTIVE_TOP + window.SpotialWaitSlat.PEEK.y - sample.y, first);
+          y = this.cardTop(d, exp);
           rotX = -sample.angle;
           fadeStart = sample.fadeStart;
           fadeEnd = sample.fadeEnd;
@@ -1752,7 +1921,7 @@
           saturation = sample.saturation;
 
           // 올라오는 중인 카드는 눕히지 않고, 대기 판과 같은 외곽선으로 자른다.
-          outlineShape = d > 0.002 ? window.SpotialWaitSlat.slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R }) : null;
+          outlineShape = d > 0.002 ? this.waitShape(d, exp) : null;
           rotX = 0;
           yCut = outlineShape ? Math.min(cardH, outlineShape.h) : cardH;
 
@@ -1765,33 +1934,32 @@
             opacity = 0;
           }
 
-          // 활성 카드 펼침 시 대기 카드들은 부드럽게 아래로 페이드아웃
-          if (!isActiveCard) {
-            opacity *= lerp(clamp(1 - exp * 1.75, 0, 1), 1, first);
-          }
+          // 활성 카드 펼침 시 첫 대기 뒤의 카드들은 부드럽게 아래로 페이드아웃
+          opacity *= lerp(clamp(1 - exp * 1.75, 0, 1), 1, clamp(2 - d));
 
           const depthRimFade = clamp(1 - Math.max(0, d - 1) * 0.38, 0.1, 1);
-          rimOpacity = (isActiveCard ? clamp(sample.angle / 30, 0, 1) * (1 - localExp) : clamp(sample.angle / 30, 0, 1)) * depthRimFade;
+          rimOpacity = clamp(sample.angle / 30, 0, 1) * (1 - cardExp) * depthRimFade;
           // 카드 사이 2D Background Blur 시트(zIndex + 1)를 끼워 넣기 위해 슬롯 간 z-index 간격을 10씩 확보!
           zIndex = Math.max(2, 40 - Math.round(d * 10));
 
           el.style.transformOrigin = "50% 0%";
           el.style.pointerEvents = opacity > 0.05 ? "auto" : "none";
         } else {
-          // 위로 빠져나가는 이전 카드 (d < 0)
+          // 위로 넘어가는 이전 카드 (d < 0): 날아가지 않고 판이 되어 다음 카드 뒤로 들어간다.
           const up = Math.abs(d);
-          // 올라오는 카드와 늘 gap12만큼 떨어져 함께 올라간다. 모서리가 겹치지 않는다.
-          y = ACTIVE_TOP - up * (CARD_H_FEED + this.spacing.gap12);
-          rotX = Math.min(1.1, up) * 26;
-          opacity = clamp(1 - up * 1.4, 0, 1) * (isActiveCard ? 1 : clamp(1 - exp * 1.75, 0, 1));
+          const lag = this.reduced.matches ? 0 : Math.max(0, this.scrollPos - this.trailPos);
+          const u = clamp(up - lag, 0, up);
+          pose = this.pastPose(up, u, exp);
+          y = ACTIVE_TOP + pose.top;
+          opacity = u < 0.995 ? 1 : 0;
           fadeStart = 100;
           dimAmount = Math.min(45, up * 42);
           saturation = lerp(this.slots[0].saturation, 60, clamp(up, 0, 1));
           yCut = cardH;
           rimOpacity = 0;
-          zIndex = Math.max(1, 32 - Math.round(up * 8));
+          zIndex = 25; // 올라오는 카드(30 이상)의 아래
 
-          el.style.transformOrigin = "50% 100%";
+          el.style.transformOrigin = "0 0";
           el.style.pointerEvents = up > 0.45 ? "none" : "auto";
         }
 
@@ -1804,6 +1972,7 @@
 
         if (opacity <= 0.005) {
           wrap.style.visibility = "hidden";
+          node.pastGroup.style.visibility = "hidden";
           if (node.unit && typeof node.unit.setDormant === "function") node.unit.setDormant(true);
           continue;
         }
@@ -1821,11 +1990,11 @@
 
         // 2. 카드 본체 3D 회전 (쫀득한 스크롤 속도 연동 탄성 틸트 포함) & Zero-Overlap Clip-Path
         // 속도 기울임은 대기 판과 겹치기 전(d ≤ 0.15)까지만. 판은 눕지 않는다.
-        const lean = d > 0 ? clamp(1 - d / 0.15) : 1;
+        const lean = d > 0 ? clamp(1 - d / 0.15) : pose ? 0 : 1;
         const velLean = isActiveCard && exp < 0.05 ? clamp(this.scrollVel * 2.2, -7, 7) * lean : 0;
         const finalRotX = rotX + velLean;
         const waitBlend = d > 0 ? clamp((d - 0.08) / 0.52, 0, 1) : 0;
-        const elAlpha = 1 - waitBlend;
+        const elAlpha = pose ? pose.cardAlpha : 1 - waitBlend;
 
         if (elAlpha <= 0.01) {
           el.style.visibility = "hidden";
@@ -1833,7 +2002,9 @@
         } else {
           el.style.visibility = "visible";
           el.style.opacity = elAlpha.toFixed(3);
-          el.style.transform = `rotateX(${finalRotX.toFixed(2)}deg)`;
+          el.style.transform = pose
+            ? tiltTransform(CARD_W, cardH, pose.wTop, pose.wBottom, pose.height)
+            : `rotateX(${finalRotX.toFixed(2)}deg)`;
           if (outlineShape) {
             const clipVal = `path('${window.SpotialWaitSlat.outline(outlineShape, outlineShape.x)}')`;
             el.style.clipPath = clipVal;
@@ -1850,18 +2021,41 @@
           }
         }
 
+        // 나가는 카드의 글·그림·알약은 먼저 걷힌다.
+        if (node.unit) {
+          const leave = pose ? pose.contentAlpha : 1;
+          node.unit.toggleAttribute("data-leaving", leave < 0.999);
+          if (leave < 0.999) node.unit.style.setProperty("--sc-leave", leave.toFixed(3));
+        }
+
+        // 지나가는 카드: 올라오는 카드의 윗선 위만 남겨 아래부터 가려지게 한다. 판은 카드와 같은 모양으로 눕는다.
+        let cover = "none";
+        if (pose) {
+          const next = this.waitShape(clamp(1 + d), exp);
+          cover = `path('${window.SpotialWaitSlat.above(next, next.x, pose.nextTop - pose.top)}')`;
+        }
+        if (wrap.style.clipPath !== cover) {
+          wrap.style.clipPath = cover;
+          wrap.style.webkitClipPath = cover;
+        }
+        if (pose && pose.slabAlpha > 0.005) {
+          node.pastGroup.style.visibility = "visible";
+          node.pastGroup.style.opacity = pose.slabAlpha.toFixed(3);
+          node.pastGroup.style.transform = tiltTransform(CARD_W, pose.full, pose.wTop, pose.wBottom, pose.height);
+          node.past.draw(window.SpotialWaitSlat.slatAt(0, { w: CARD_W, h: pose.full, r: CARD_R }));
+        } else {
+          node.pastGroup.style.visibility = "hidden";
+        }
+
         // 3. 대기 카드(2·3·4번): 자리 사이를 넘어갈 때는 외곽선·흐림·투명도를 함께 섞는다
         if (waitBlend > 0.005) {
-          const { slatAt, mix, PEEK } = window.SpotialWaitSlat;
-          let shape = slatAt(d, { w: CARD_W, h: CARD_H_FEED, r: CARD_R });
-          const peek = clamp(exp) * clamp(1 - Math.abs(d - 1) * 2);
-          if (peek > 0.001) shape = mix(shape, PEEK, peek);
+          const shape = this.waitShape(d, exp);
           plbGroup.style.visibility = "visible";
           plbGroup.style.opacity = (waitBlend * shape.opacity).toFixed(3);
           // 위 테두리는 1번 대기에만 있다.
-          node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - peek));
-          // 접힌 상태에서 다 자리 잡은 대기 카드만 누를 수 있다.
-          node.slat.target(shape, d > 0.55 && d < 3.4 && exp < 0.1);
+          node.slat.draw(shape, clamp(1 - Math.abs(d - 1) * 2) * (1 - exp));
+          // 다 자리 잡은 대기 카드만 누를 수 있다. 펼친 상태에서는 아래에 남은 첫 대기뿐이다.
+          node.slat.target(shape, d > 0.55 && d < 3.4 && (exp < 0.1 || (exp > 0.9 && d < 1.2)));
         } else {
           plbGroup.style.visibility = "hidden";
           plbGroup.style.opacity = "0";
@@ -1914,19 +2108,19 @@
         }
 
         // 8. Morph between collapsed (406px) & expanded (610px) PNG/SVG/Live GUI
-        node.liveCard.style.setProperty("--expand", localExp.toFixed(4));
-        if (node.unit?.shellEl && node.unit.expandValue !== clamp(localExp)) node.unit.seekExpand(localExp);
+        node.liveCard.style.setProperty("--expand", cardExp.toFixed(4));
+        if (node.unit?.shellEl && node.unit.expandValue !== clamp(cardExp)) node.unit.seekExpand(cardExp);
         if (node.unit) node.unit.inert = !isActiveCard;
         if (node.assetCollapsed && node.assetExpanded) {
           content.style.background =
             `radial-gradient(151% 77% at 51.5% 81.5%, color-mix(in srgb, ${node.card.theme} 60%, transparent) 0%, #baff71 100%), #000`;
-          const expAlpha = clamp(localExp * 1.35);
-          const colAlpha = clamp(1 - Math.max(0, localExp - 0.16) / 0.56);
+          const expAlpha = clamp(cardExp * 1.35);
+          const colAlpha = clamp(1 - Math.max(0, cardExp - 0.16) / 0.56);
           node.assetCollapsed.style.opacity = colAlpha.toFixed(3);
           node.assetExpanded.style.opacity = expAlpha.toFixed(3);
-          node.assetExpanded.style.transform = `translateY(${((1 - localExp) * -8).toFixed(2)}px)`;
+          node.assetExpanded.style.transform = `translateY(${((1 - cardExp) * -8).toFixed(2)}px)`;
           node.assetActions.style.opacity = expAlpha.toFixed(3);
-          node.assetActions.style.pointerEvents = localExp > 0.6 ? "auto" : "none";
+          node.assetActions.style.pointerEvents = cardExp > 0.6 ? "auto" : "none";
         }
       }
 
@@ -1948,10 +2142,7 @@
 
       const activeRel = this.getRelativeOffset(this.activeIndex, this.scrollPos);
       const scrollPresence = clamp(1 - Math.abs(activeRel) * 2.2);
-      const activeY =
-        activeRel >= 0
-          ? this.sampleSlotAt(activeRel).y
-          : ACTIVE_TOP - Math.abs(activeRel) * (CARD_H_FEED + this.spacing.gap12);
+      const activeY = this.cardTop(activeRel, exp);
 
       const ox = PAD_X;
       const oy = scrollPresence > 0 ? activeY : ACTIVE_TOP;

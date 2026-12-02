@@ -27,5 +27,13 @@ export type MatchInput = {
 };
 
 export type MatchResult =
-  | { status: 'matched'; cardId: string; keywords: string[]; query_en: string }
+  | {
+      status: 'matched';
+      cardId: string;
+      keywords: string[];
+      query_en: string;
+      transcript?: string;
+      highlightPhrases?: string[];
+      bundles?: unknown[];
+    }
   | { status: 'clarify'; cardId: null; keywords: string[]; query_en: null };

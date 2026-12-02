@@ -10,7 +10,7 @@ import { Floor } from './Floor';
 import { Greeting } from './Greeting';
 import { introTiming } from './greetingTiming';
 import { LONG_QUERIES } from './longQueries';
-import { matchUtterance, rankCandidates } from './match';
+import { matchUtterance } from './match';
 import { Notice } from './Notice';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -42,9 +42,6 @@ const CHIP_INTERVAL_MS = 140;
 const SETTLE_MS = 800; // 마지막 칩 뒤 칩만 남기 시작하기까지
 const HANDOFF_MS = 3200; // 마지막 칩 뒤 결과를 넘기기까지
 
-// 못 알아들었을 때 비슷한 후보가 모자라면 채우는 예시 질문(사양 12장 순서).
-const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_05'];
-
 // CSS에서 쓰는 값: 칩의 입자 질감과 인트로에서 로고가 뜨는 때.
 const STYLE = {
   '--vt-noise': noiseImage(),
@@ -53,7 +50,6 @@ const STYLE = {
 } as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
-const NOT_UNDERSTOOD = "I didn't quite catch that. Try again, type it out, or try asking...";
 
 function errorNotice(reason: string) {
   if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
@@ -66,6 +62,86 @@ function errorNotice(reason: string) {
 // 전사 오류를 가를 때 쓴다: 마이크가 어디까지 받았는지.
 type Heard = 'nothing' | 'audio' | 'sound' | 'speech';
 type Session = { recognition: SpeechRecognitionLike; transcript: string; stopping: boolean; heard: Heard };
+type AudioRecorderSession = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; cancelled: boolean };
+
+const COMPACT_SAVES = data.saves.map((s) => ({
+  id: s.id,
+  title: s.title,
+  kind: s.kind,
+  sourceApp: s.sourceApp,
+  body: (s.body || '').slice(0, 140),
+  quote: (s.quote || '').slice(0, 100),
+  intents: s.intents || [],
+}));
+
+const COMPACT_SPOTLIGHTS = data.spotlights.map((sp) => ({
+  id: sp.id,
+  title: sp.title,
+  intents: sp.intents,
+  saveIds: sp.saveIds,
+}));
+
+function fallbackTranslateKoToEn(ko: string): { en: string; phrases: string[]; cardId: string } {
+  const q = ko.trim().toLowerCase();
+  if (/배고|음식|맛집|피자|식당|저녁|먹|hungry|food|pizza|dinner|eat/.test(q)) {
+    return { en: "I'm hungry — what food spots are nearby?", phrases: ['food spots', 'nearby'], cardId: 'gq_01' };
+  }
+  if (/유튜브|영상|브런치|youtube|video|brunch/.test(q)) {
+    return { en: 'Is the YouTube brunch spot worth visiting tomorrow?', phrases: ['YouTube brunch', 'tomorrow'], cardId: 'gq_02' };
+  }
+  if (/오늘|갔던|방문|노을|선셋|사진|하버|today|visited|sunset|harbour/.test(q)) {
+    return { en: 'Where were the harbour spots I visited today?', phrases: ['harbour spots', 'today'], cardId: 'gq_04' };
+  }
+  if (/특별|일정|예약|호텔|체크인|비행|schedule|booking|hotel/.test(q)) {
+    return { en: 'Any special bookings or plans for tomorrow?', phrases: ['special bookings', 'tomorrow'], cardId: 'gq_08' };
+  }
+  if (/본다이|바다|해변|산책|bondi|beach|walk/.test(q)) {
+    return { en: 'Show my Bondi coastal walk plan for tomorrow.', phrases: ['Bondi coastal walk', 'tomorrow'], cardId: 'gq_02' };
+  }
+  if (/조던|친구|문자|jordan|message/.test(q)) {
+    return { en: "What spots did Jordan recommend in Messages?", phrases: ['Jordan', 'Messages'], cardId: 'gq_05' };
+  }
+  if (/준비물|쇼핑|선크림|사야|체크|pack|kit|buy/.test(q)) {
+    return { en: 'What items do I still need to pack for tomorrow?', phrases: ['need to pack', 'tomorrow'], cardId: 'gq_07' };
+  }
+  return {
+    en: /[가-힣]/.test(ko) ? `Find my saved spots for "${ko.slice(0, 24)}"` : ko,
+    phrases: ['saved spots'],
+    cardId: 'gq_02',
+  };
+}
+
+async function callGeminiCurate(payload: { history?: string[]; audioBase64?: string; audioMimeType?: string }) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 11000);
+  try {
+    const res = await fetch('/api/curate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        entryKey: 'maps',
+        entryContext: data.entryContexts.maps,
+        history: payload.history || [],
+        audioBase64: payload.audioBase64,
+        audioMimeType: payload.audioMimeType,
+        saves: COMPACT_SAVES,
+        existingSpotlights: COMPACT_SPOTLIGHTS,
+      }),
+    });
+    window.clearTimeout(timeout);
+    if (!res.ok) return null;
+    return (await res.json()) as {
+      transcriptKo?: string;
+      translatedQueryEn?: string;
+      highlightPhrases?: string[];
+      bundles?: unknown[];
+    };
+  } catch {
+    window.clearTimeout(timeout);
+    return null;
+  }
+}
 
 export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [status, setStatus] = useState<Status>('intro');
@@ -82,6 +158,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   const [round, setRound] = useState(0); // 새 질문마다 글자 모션을 처음부터
   const timer = useRef<number | undefined>(undefined);
   const session = useRef<Session | null>(null);
+  const audioSession = useRef<AudioRecorderSession | null>(null);
+  const resolveToken = useRef(0);
   const input = useRef<HTMLInputElement | null>(null);
   const handedOff = useRef(false); // 결과를 onMatch로 넘겼는지
 
@@ -94,9 +172,21 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
   // session을 먼저 비워서, abort 뒤에 늦게 오는 이벤트가 무시되게 한다.
   const closeSession = () => {
     window.clearTimeout(timer.current);
+    resolveToken.current += 1;
     const current = session.current;
     session.current = null;
     current?.recognition.abort();
+    const rec = audioSession.current;
+    audioSession.current = null;
+    if (rec) {
+      rec.cancelled = true;
+      try {
+        if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+      } catch {
+        // ignore
+      }
+      rec.stream.getTracks().forEach((t) => t.stop());
+    }
   };
 
   useEffect(() => closeSession, []);
@@ -160,7 +250,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     setMatched({ ...result, query_en: text });
     setStatus('spotializing');
 
-    const total = querySpans(result.cardId, text).length;
+    const total = querySpans(result.cardId, text, result.highlightPhrases).length;
     const showChip = (count: number) => {
       setChips(count);
       if (count < total) schedule(() => showChip(count + 1), CHIP_INTERVAL_MS);
@@ -177,28 +267,46 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     schedule(() => showChip(1), riseSettleMs(text, queryStep(text)) + FIRST_CHIP_MS);
   };
 
-  const resolve = (transcript: string) => {
-    const result = matchUtterance({ transcript, context, candidates });
+  // 기존 한글 전사 → 영어 번역(spotializing) 플로우를 100% 유지하면서,
+  // 하드코딩 사전(match.ts)에 없는 모든 자유 발화("배고파." 등)도 Gemini(/api/curate)로 실시간 번역·큐레이션!
+  const resolve = (transcript: string, preloaded?: { translatedQueryEn?: string; highlightPhrases?: string[]; bundles?: unknown[] }) => {
+    const token = ++resolveToken.current;
+    const localMatch = matchUtterance({ transcript, context, candidates });
     setStatus('thinking');
     setSpoken(transcript);
 
-    schedule(() => {
-      if (result.status === 'matched') {
-        setLeaving(true);
-        return schedule(() => spotialize(result), LEAVE_MS);
-      }
-      const ranked = rankCandidates(transcript, candidates).filter((entry) => entry.score > 0);
-      console.warn('[vibe] match_failure', {
+    const run = async () => {
+      const minWait = new Promise((r) => window.setTimeout(r, THINKING_MS));
+      const apiPromise = preloaded ? Promise.resolve(preloaded) : callGeminiCurate({ history: [transcript] });
+      const [apiRes] = await Promise.all([apiPromise, minWait]);
+      if (resolveToken.current !== token) return;
+
+      const fb = fallbackTranslateKoToEn(transcript);
+      const queryEn =
+        (apiRes?.translatedQueryEn && apiRes.translatedQueryEn.trim()) ||
+        (localMatch.status === 'matched' ? localMatch.query_en : fb.en);
+      const highlightPhrases =
+        Array.isArray(apiRes?.highlightPhrases) && apiRes.highlightPhrases.length
+          ? apiRes.highlightPhrases
+          : localMatch.status === 'matched'
+            ? undefined
+            : fb.phrases;
+      const cardId = localMatch.status === 'matched' ? localMatch.cardId : fb.cardId;
+      const result: Matched = {
+        status: 'matched',
+        cardId,
+        keywords: localMatch.keywords,
+        query_en: queryEn,
         transcript,
-        ranked: ranked.slice(0, 3).map((entry) => ({ id: entry.candidate.id, score: entry.score })),
-      });
-      const examples = candidates.filter((candidate) => EXAMPLE_IDS.includes(candidate.id));
-      const picks = new Set([...ranked.map((entry) => entry.candidate), ...examples]);
-      setSuggestions([...picks].slice(0, 3));
-      setSpoken('');
-      setNotice(NOT_UNDERSTOOD);
-      setStatus('clarify');
-    }, THINKING_MS);
+        highlightPhrases,
+        bundles: Array.isArray(apiRes?.bundles) ? apiRes.bundles : undefined,
+      };
+
+      setLeaving(true);
+      schedule(() => spotialize(result, queryEn), LEAVE_MS);
+    };
+
+    void run();
   };
 
   const finishListening = () => {
@@ -210,12 +318,75 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     resolve(transcript);
   };
 
+  const stopAudioFallback = () => {
+    const rec = audioSession.current;
+    if (!rec) return;
+    window.clearTimeout(timer.current);
+    try {
+      if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+    } catch {
+      // ignore
+    }
+  };
+
   const stopListening = () => {
+    if (audioSession.current) {
+      stopAudioFallback();
+      return;
+    }
     const current = session.current;
     if (!current || current.stopping) return;
     current.stopping = true;
     schedule(finishListening, STOP_GRACE_MS);
     current.recognition.stop();
+  };
+
+  // SpeechRecognition이 차단/미지원인 브라우저·iframe에서도 동작하는 Gemini 멀티모달 오디오 전사 폴백
+  const startAudioFallback = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      return failTranscription('unsupported');
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const recSession: AudioRecorderSession = { recorder, stream, chunks: [], cancelled: false };
+      audioSession.current = recSession;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recSession.chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (audioSession.current === recSession) audioSession.current = null;
+        if (recSession.cancelled) return;
+        const blob = new Blob(recSession.chunks, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size < 400) return failTranscription('no-speech');
+        setStatus('thinking');
+        setSpoken('음성을 해석하고 있습니다…');
+        const base64 = await new Promise<string>((resolveB64) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const raw = String(reader.result || '');
+            resolveB64(raw.includes(',') ? raw.split(',')[1] : raw);
+          };
+          reader.onerror = () => resolveB64('');
+          reader.readAsDataURL(blob);
+        });
+        if (!base64) return failTranscription('no-speech');
+        const apiRes = await callGeminiCurate({ audioBase64: base64, audioMimeType: blob.type || 'audio/webm' });
+        if (!apiRes?.transcriptKo && !apiRes?.translatedQueryEn) return failTranscription('no-speech');
+        const ko = (apiRes.transcriptKo || apiRes.translatedQueryEn || '').trim();
+        resolve(ko, apiRes);
+      };
+
+      setStatus('listening');
+      recorder.start();
+      schedule(stopAudioFallback, 6000);
+    } catch (err) {
+      const name = err instanceof Error ? err.name : 'not-allowed';
+      failTranscription(name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture');
+    }
   };
 
   // iOS Safari는 사용자 탭 안에서 동기로 start()를 불러야 한다.
@@ -224,7 +395,10 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     input.current?.blur();
 
     const Recognition = getSpeechRecognition();
-    if (!Recognition) return failTranscription('unsupported');
+    if (!Recognition) {
+      void startAudioFallback();
+      return;
+    }
 
     const recognition = new Recognition();
     recognition.lang = 'ko-KR';
@@ -259,8 +433,14 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     };
     recognition.onerror = ({ error }) => {
       if (!isCurrent()) return;
-      if (current.transcript.trim() || current.stopping) finishListening();
-      else failTranscription(error);
+      if (current.transcript.trim() || current.stopping) {
+        finishListening();
+      } else if (error === 'service-not-allowed' || error === 'network' || error === 'not-allowed') {
+        closeSession();
+        void startAudioFallback();
+      } else {
+        failTranscription(error);
+      }
     };
     recognition.onend = () => {
       if (isCurrent()) finishListening();
@@ -271,8 +451,9 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     waitForResponse();
     try {
       recognition.start();
-    } catch (error) {
-      failTranscription(error instanceof Error ? error.name : 'start-failed');
+    } catch {
+      closeSession();
+      void startAudioFallback();
     }
   };
 
@@ -347,7 +528,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
           <QueryText
             key={`query-${round}`}
             text={matched.query_en}
-            spans={querySpans(matched.cardId, matched.query_en)}
+            spans={querySpans(matched.cardId, matched.query_en, matched.highlightPhrases)}
             chips={chips}
             settled={settled}
           />

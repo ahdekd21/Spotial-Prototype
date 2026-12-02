@@ -16,11 +16,26 @@ const CHIP_PHRASES: Record<string, string[]> = {
 };
 
 // 화면에 나오는 순서(위에서 아래)가 곧 칩이 생기는 순서다.
-export function querySpans(cardId: string, query: string): Span[] {
+export function querySpans(cardId: string, query: string, customPhrases?: string[]): Span[] {
   const long = LONG_QUERIES[cardId];
-  const phrases = long?.text === query ? long.chips : CHIP_PHRASES[cardId];
-  return (phrases ?? [])
-    .map((phrase) => ({ start: query.indexOf(phrase), end: query.indexOf(phrase) + phrase.length }))
-    .filter((span) => span.start >= 0)
+  const phrases =
+    Array.isArray(customPhrases) && customPhrases.length
+      ? customPhrases
+      : long?.text === query
+        ? long.chips
+        : CHIP_PHRASES[cardId];
+  const lower = query.toLowerCase();
+  const spans = (phrases ?? [])
+    .map((phrase) => {
+      const idx = lower.indexOf(String(phrase || '').toLowerCase());
+      return { start: idx, end: idx + String(phrase || '').length };
+    })
+    .filter((span) => span.start >= 0 && span.end > span.start)
     .sort((a, b) => a.start - b.start);
+  if (spans.length) return spans;
+  // 동적 번역 문장에서 지정 구절이 어긋나면 핵심 단어 1~2개를 자동 하이라이트
+  const words = [...query.matchAll(/[A-Za-z0-9']{4,}/g)];
+  if (!words.length) return [];
+  const picks = words.length > 2 ? [words[0], words[words.length - 1]] : words.slice(0, 2);
+  return picks.map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
 }

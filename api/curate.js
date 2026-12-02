@@ -4,6 +4,9 @@
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
+    transcriptKo: { type: "STRING" },
+    translatedQueryEn: { type: "STRING" },
+    highlightPhrases: { type: "ARRAY", items: { type: "STRING" } },
     bundles: {
       type: "ARRAY",
       items: {
@@ -93,6 +96,8 @@ const DEFAULT_SYSTEM_PROMPT = [
   "- Write card.summaryCopy as a single flowing paragraph (~54-68 chars total, NO forced \\n) that fills EXACTLY 2 full lines inside the card margin, embedding 2 short inline highlight tokens [[!accent]] and [[chip]] (e.g., 'Headed to [[!Bondi]] with 4 coastal stops ready. Start with [[Mia’s walk tip]] before noon.').",
   "- Write context.text.speech as a tight 3-line narrative (~88-106 English chars or ~48-60 Korean chars total, NO overflow past 3 lines) covering: (1) what the user was doing right now, (2) why these saves were grouped for one clear purpose, and (3) what to check first, with 2-3 exact highlight phrases in context.text.highlights.",
   "- Match the user's language (Korean or English) naturally in generated reason/context.text.speech if helpful, while keeping short crisp card titles/chips legible in Spotial's UI.",
+  "- Always set transcriptKo to the user's latest Korean/source utterance (or transcribe the attached audio accurately in Korean if audio is provided).",
+  "- Always set translatedQueryEn to a crisp, natural English translation of the user's latest utterance (6-12 words, e.g., 'I\\'m hungry — what food spots are nearby?'), and set highlightPhrases to 1-3 exact substrings inside translatedQueryEn for Spotializing chips.",
   "- Choose a fitting hex theme color from: #E3361C, #3CA4CA, #0011FF, #F08FA8, #F2A93B, #8A7CFF."
 ].join("\n");
 
@@ -139,6 +144,16 @@ module.exports = async function handler(req, res) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 14000);
 
+    const userParts = [{ text: JSON.stringify(userPayload) }];
+    if (typeof body.audioBase64 === "string" && body.audioBase64.trim()) {
+      userParts.unshift({
+        inlineData: {
+          mimeType: typeof body.audioMimeType === "string" && body.audioMimeType ? body.audioMimeType : "audio/webm",
+          data: body.audioBase64.trim()
+        }
+      });
+    }
+
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -150,7 +165,7 @@ module.exports = async function handler(req, res) {
         contents: [
           {
             role: "user",
-            parts: [{ text: JSON.stringify(userPayload) }]
+            parts: userParts
           }
         ],
         generationConfig: {
@@ -196,6 +211,9 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       model,
+      transcriptKo: typeof parsed.transcriptKo === "string" ? parsed.transcriptKo : "",
+      translatedQueryEn: typeof parsed.translatedQueryEn === "string" ? parsed.translatedQueryEn : "",
+      highlightPhrases: Array.isArray(parsed.highlightPhrases) ? parsed.highlightPhrases.map(String) : [],
       bundles: sanitized
     });
   } catch (err) {

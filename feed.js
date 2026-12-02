@@ -152,6 +152,7 @@
 
   deck.append(flow);
   window.SpotialFeedLive?.hydrate(flow, ctxEl);
+  flow.setPinchSurface(screen); // Full처럼 화면 어디서나 벌리고 오므린다.
   function applyUnit(config) {
     if (!config) return;
     for (const {unit,card} of flow.cardNodes) {
@@ -306,20 +307,6 @@
     status.textContent = seen.size ? "Matching saved cards" : "No saved cards match this search.";
     results.hidden = false;
   }
-  const kbScrim = document.querySelector(".kb-scrim");
-  input.addEventListener("focus", () => {
-    screen.classList.add("is-typing");
-  });
-  input.addEventListener("blur", () => {
-    screen.classList.remove("is-typing");
-  });
-  if (kbScrim) {
-    kbScrim.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      input.blur();
-      hideResults();
-    });
-  }
   input.addEventListener("input", () => { syncInput(); hideResults(); });
   form.addEventListener("submit", event => { event.preventDefault(); search(); });
   results.querySelector(".dismiss").addEventListener("click", hideResults);
@@ -356,6 +343,17 @@
 
   function playFeedDepthTransition(away, kind = "vibe") {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    // 바이브토크는 Full과 같은 깊이 전환을 쓴다(full-app의 feedVibe.ts).
+    const depth = kind === "vibe" && window.spotialVibeDepth;
+    if (depth) {
+      if (away) {
+        recedingAnims = depth.recede();
+      } else {
+        depth.emerge(recedingAnims);
+        recedingAnims = [];
+      }
+      return recedingAnims;
+    }
     const selector = kind === "full" ? RECEDE_PARTS_FULL : RECEDE_PARTS_VIBE;
     const sRect = screen.getBoundingClientRect();
     const parts = Array.from(document.querySelectorAll(selector)).filter(el => {
@@ -473,10 +471,12 @@
       ctxEls.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" },
-              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" }
-            ],
+            split
+              ? [{ opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: "0px -16px" }]
+              : [
+                  { opacity: 1, filter: "blur(0px)", translate: "0px 0px" },
+                  { opacity: 0, filter: "blur(14px)", translate: "0px -16px" }
+                ],
             { delay: idx * 50, duration: 540, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
           )
         );
@@ -485,10 +485,7 @@
       cardParts.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 1, filter: "blur(0px)" },
-              { opacity: 0, filter: "blur(12px)" }
-            ],
+            split ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(12px)" }],
             split
               ? { delay: idx * 6, duration: SPLIT_AT_MS - 40, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
               : { delay: 40 + idx * 32, duration: 480, easing: "cubic-bezier(0.35, 0, 0.65, 1)", fill: "forwards" }
@@ -518,10 +515,12 @@
       ctxEls.forEach((el, idx) => {
         summaryTransAnims.push(
           el.animate(
-            [
-              { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
-              { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
-            ],
+            split
+              ? [{ opacity: 0, translate: "0px -16px" }, { opacity: 1, translate: "0px 0px" }]
+              : [
+                  { opacity: 0, filter: "blur(14px)", translate: "0px -16px" },
+                  { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
+                ],
             { delay: (split ? 220 : 420) + idx * 60, duration: 640, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
           )
         );
@@ -565,7 +564,7 @@
   // Full이 새 타일을 놓은 바로 그때 부른다. 카드의 배경을 알려 주고 카드를 숨겨, 같은 프레임에서 바꿔 끼운다.
   const activeShell = () => flow.cardNodes?.[flow.activeIndex]?.wrap?.querySelector(".sc-shell");
 
-  // 카드의 자리와 배경 층을 Full의 좌표로 알려 준다.
+  // 카드의 자리를 Full의 좌표로 알려 준다. 배경은 Full이 같은 그라디언트로 그린다.
   function snapshotCard(shell) {
     const frame = fullFrame.getBoundingClientRect();
     const factor = frame.width / fullFrame.clientWidth || 1; // 데스크톱 미리보기의 배율
@@ -576,18 +575,8 @@
       width: rect.width / factor,
       height: rect.height / factor
     };
-    const layers = [".sc-bg-radial", ".sc-bg-panel-blur", ".sc-bg-panel-solid"].map(name => {
-      const el = shell.querySelector(name);
-      const style = getComputedStyle(el);
-      return {
-        left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
-        radius: style.borderRadius, background: style.backgroundImage, filter: style.filter,
-        size: style.backgroundSize, position: style.backgroundPosition, repeat: style.backgroundRepeat,
-        opacity: style.opacity, mask: style.maskImage || style.webkitMaskImage || "none"
-      };
-    });
     const radius = (parseFloat(getComputedStyle(shell).borderRadius) || 0) * (box.width / shell.offsetWidth);
-    return { box, width: shell.offsetWidth, height: shell.offsetHeight, radius, layers };
+    return { box, width: shell.offsetWidth, height: shell.offsetHeight, radius };
   }
 
   window.takeFeedCard = () => {
@@ -615,42 +604,41 @@
   let merging = false;
   let revealedAt = 0; // 모이는 타일 위로 카드를 올리기 시작한 때(0이면 아직)
   let deckHold = null;
-  const REVEAL_MS = 240; // 타일 위로 카드가 겹쳐 올라오는 시간
+  const REVEAL_MS = 160; // 위에 있는 Full의 조각이 걷히며 카드가 드러나는 시간
 
   function closeFullByMerge() {
     if (activeOverlay !== "full" || merging) return;
     merging = true;
     revealedAt = 0;
     clearFullMorphTimers();
-    screen.classList.add("is-merging"); // Full을 카드 더미 아래에 둔다.
+    screen.classList.add("is-merging");
     flow.setExpanded(true, true);
     screen.classList.remove("is-full-open");
     screen.classList.add("is-full-morphing");
     if (!input.value) swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
-    // 카드의 배경은 모이는 타일들이 만든다. 다 모일 때까지 Feed의 카드는 숨겨 둔다.
-    const shell = activeShell();
-    if (shell) {
-      shell.style.visibility = "hidden";
-      takenShell = shell;
-    }
+    // 갈라져 들어갈 때 숨긴 카드 바탕을 되돌린다.
+    if (takenShell) takenShell.style.visibility = "";
+    takenShell = null;
     playSummaryFullChoreography(false, true);
-    // 카드 더미는 타일이 거의 모일 때까지 숨겨 둔다.
-    deckHold = deck.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
+    // 카드의 배경은 위에 있는 Full의 조각들이 만든다. 조각이 거의 모일 때까지 카드 더미는 안 보이게 둔다.
+    // 0이 아니라 0.001인 것은, 아이폰이 완전히 투명한 층을 그려 두지 않아 드러나는 순간 비어 보이지 않게 하려는 것이다.
+    deckHold = deck.animate([{ opacity: 0.001 }, { opacity: 0.001 }], { duration: 1, fill: "forwards" });
     summaryTransAnims.push(deckHold);
     // Full이 알려 주지 못해도 카드가 돌아오게 한다.
     fullMorphTimers.push(window.setTimeout(finishMerge, 1200));
   }
 
-  // 타일이 거의 모였을 때: 같은 카드를 그 위에 겹쳐 올리고, 카드의 글과 알약이 바로 떠오른다.
+  // 타일이 거의 모였을 때: 아래에 카드를 놓고 위의 Full을 걷으며, 카드의 글과 알약이 바로 떠오른다.
+  // 겹치는 순서(z-index)는 바꾸지 않는다. 아래의 카드를 빠르게 채우고 위의 Full은 늦게 걷어야, 틈이 갑자기 메워지지도 어두워지지도 않는다.
   function revealMergedCard() {
     if (!merging || revealedAt) return;
     revealedAt = performance.now();
-    if (takenShell) takenShell.style.visibility = "";
-    takenShell = null;
-    summaryTransAnims.push(
-      deck.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REVEAL_MS, easing: "ease-out", fill: "forwards" })
-    );
+    deckHold?.cancel();
     riseCardParts();
+    summaryTransAnims.push(
+      deck.animate([{ opacity: 0.001 }, { opacity: 1 }], { duration: 100, easing: "ease-out", fill: "forwards" }),
+      fullOverlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL_MS, easing: "ease-in", fill: "forwards" })
+    );
   }
 
   // 타일이 다 모인 뒤: 카드가 다 올라와 있으면 Full을 걷고 마무리한다.
@@ -672,11 +660,10 @@
         screen.classList.remove("is-full-morphing", "is-merging");
         for (const a of summaryTransAnims) a.cancel();
         summaryTransAnims = [];
+        clearCardBones();
         flow.cardNodes?.[flow.activeIndex]?.wrap
           ?.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group")
           .forEach(repaint);
-        cardBones?.remove();
-        cardBones = null;
         fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
         activeOverlay = null;
         if (typeof flow.setPaused === "function") flow.setPaused(false);
@@ -684,65 +671,62 @@
     );
   }
 
-  // 카드의 글과 칩이 놓일 자리의 뼈대(스켈레톤). 글이 떠오르는 동안 걷힌다(full-app의 bones.ts와 같은 모양).
-  let cardBones = null;
-  function showCardBones(wrap) {
-    const shell = wrap.querySelector(".sc-shell");
-    const box = shell?.getBoundingClientRect();
-    if (!box?.width) return;
-    cardBones?.remove();
-    cardBones = document.createElement("div");
-    cardBones.className = "sc-bones";
+  // --- 모인 카드 위로: 알약은 흐린 수면 아래에서 "툭, 툭투두두둑" 떠오르고, 분류칩은 먼저, 글은 뼈대 자리에 뒤따른다 ---
+  const RISE = {
+    beat: [0, 130, 192, 230, 260, 284, 306], // 알약과 단추가 떠오르는 때. 첫 박 뒤에 쉬고, 이어서 몰아친다.
+    jitter: 14,
+    chip: [20, 170], // 분류칩
+    media: [60, 170], // 겹쳐 쌓인 이미지 묶음
+    title: [330, 390], // 제목이 뼈대를 걷고 나타나는 때
+    text: 250, // 알약이 떠오르기 시작한 뒤, 그 안의 글이 나타나는 때
+    swap: 200, // 뼈대가 글로 바뀌는 시간
+    ease: "cubic-bezier(0.2, 0.7, 0.2, 1)"
+  };
+  const between = ([min, max]) => min + Math.random() * (max - min);
+
+  // 글 자리의 뼈대(full-app의 bones.ts와 같은 모양). host 안에 붙여 함께 움직이게 하고,
+  // delay가 되면 뼈대는 걷히고 글이 나타난다.
+  let cardBones = [];
+  function boneSwap(el, host, delay, small) {
+    const box = host.getBoundingClientRect();
+    if (!box.width) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = [];
+    for (const r of range.getClientRects()) {
+      if (!r.width || !r.height) continue;
+      const middle = r.top + r.height / 2;
+      const line = lines.find(it => middle > it.top && middle < it.bottom);
+      if (!line) lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      else {
+        line.left = Math.min(line.left, r.left);
+        line.right = Math.max(line.right, r.right);
+        line.top = Math.min(line.top, r.top);
+        line.bottom = Math.max(line.bottom, r.bottom);
+      }
+    }
+    const scale = box.width / host.offsetWidth || 1; // 좁은 폰에서 카드가 줄어든 배율
+    const size = (parseFloat(getComputedStyle(el).fontSize) || 16) * scale;
+    const pitch = lines.length > 1 ? lines[1].top - lines[0].top : Infinity;
+    const tall = Math.min(size * 1.02, pitch - 2); // 글자를 살짝 덮는 높이
+    const layer = document.createElement("div");
+    layer.className = "sc-bones";
     const share = (value, whole) => `${(value / whole) * 100}%`;
-    let order = 0;
-    const scale = box.width / shell.offsetWidth || 1; // 좁은 폰에서 카드가 줄어든 배율
-    // 막대는 글자를 살짝 덮는 높이다(full-app의 barHeight와 같은 규칙).
-    const add = (rect, round, tall, small) => {
-      if (rect.width < 4 || rect.height < 4) return;
-      const height = round ? rect.height : tall;
+    for (const line of lines) {
       const bone = document.createElement("i");
-      if (round) bone.dataset.round = "";
-      else if (small) bone.dataset.small = "";
-      bone.style.left = share(rect.left - box.left, box.width);
-      bone.style.top = share(rect.top + (rect.height - height) / 2 - box.top, box.height);
-      bone.style.width = share(rect.width, box.width);
-      bone.style.height = share(height, box.height);
-      cardBones.append(bone);
-      const hold = 220 + Math.min(order++, 10) * 28;
-      bone.animate(
-        [{ opacity: 0 }, { opacity: 1, offset: 90 / (hold + 220) }, { opacity: 1, offset: hold / (hold + 220) }, { opacity: 0 }],
-        { duration: hold + 220, fill: "forwards" }
-      );
-    };
-    for (const chip of wrap.querySelectorAll(".sc-chips-row .sc-chip")) {
-      if (chip.style.display !== "none") add(chip.getBoundingClientRect(), true);
+      if (small) bone.dataset.small = "";
+      bone.style.left = share(line.left - box.left, box.width);
+      bone.style.top = share((line.top + line.bottom - tall) / 2 - box.top, box.height);
+      bone.style.width = share(line.right - line.left, box.width);
+      bone.style.height = share(tall, box.height);
+      layer.append(bone);
     }
-    const texts = ".sc-headline-summary, .sc-w-title, .sc-w-meta, .sc-w-quote, .sc-w-action, [data-bind='distance'], .sp-note-label, .sp-note-body, .sp-cal-title, .sp-action-line, .sp-map-title, .sp-text-title, .sp-text-body";
-    for (const el of wrap.querySelectorAll(texts)) {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const lines = [];
-      for (const r of range.getClientRects()) {
-        if (!r.width || !r.height) continue;
-        const middle = r.top + r.height / 2;
-        const line = lines.find(it => middle > it.top && middle < it.bottom);
-        if (!line) lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-        else {
-          line.left = Math.min(line.left, r.left);
-          line.right = Math.max(line.right, r.right);
-          line.top = Math.min(line.top, r.top);
-          line.bottom = Math.max(line.bottom, r.bottom);
-        }
-      }
-      const size = (parseFloat(getComputedStyle(el).fontSize) || 16) * scale;
-      const pitch = lines.length > 1 ? lines[1].top - lines[0].top : Infinity;
-      const tall = Math.min(size * 1.02, pitch - 2);
-      for (const line of lines) {
-        const rect = { left: line.left, top: line.top, width: line.right - line.left, height: line.bottom - line.top };
-        add(rect, false, tall, el.matches(".sc-w-meta"));
-      }
-    }
-    shell.append(cardBones);
+    host.append(layer);
+    cardBones.push(layer);
+    summaryTransAnims.push(
+      layer.animate([{ opacity: 1 }, { opacity: 0 }], { delay, duration: RISE.swap, fill: "both" }),
+      el.animate([{ color: "transparent", textShadow: "0 0 0 transparent" }, {}], { delay, duration: RISE.swap, fill: "backwards" })
+    );
   }
 
   // 흐림과 투명에서 올라온 층이 화면에 다시 그려지지 않는 일이 있어, 한 프레임 건드려 그리게 한다.
@@ -751,21 +735,55 @@
     requestAnimationFrame(() => requestAnimationFrame(() => (el.style.translate = "")));
   }
 
+  // 투명하고 조금 아래에서 올라온다. 흐림을 쓰지 않는 것(칩, 이미지 묶음).
+  function riseSoft(el, delay, from) {
+    const rise = el.animate([from, {}], { delay, duration: 360, easing: RISE.ease, fill: "backwards" });
+    rise.addEventListener("finish", () => repaint(el));
+    summaryTransAnims.push(rise);
+  }
+
+  function clearCardBones() {
+    for (const layer of cardBones) layer.remove();
+    cardBones = [];
+  }
+
   function riseCardParts() {
     const wrap = flow.cardNodes?.[flow.activeIndex]?.wrap;
     if (!wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    showCardBones(wrap); // 글이 올라오기 전에 자리를 먼저 보인다.
-    // 겹쳐 쌓인 이미지들은 한 덩어리(sc-media-group)로 떠오른다. 따로 떠오르면 서로 비쳐 보인다.
-    const parts = wrap.querySelectorAll(".sc-headline-wrap, .sc-chips-row, .sc-media-group");
-    for (const el of parts) {
-      const rise = el.animate(
-        [{ opacity: 0, filter: "blur(10px) brightness(0.6)" }, { opacity: 0.5, filter: "blur(5px) brightness(0.75)", offset: 0.35 }, {}],
-        { delay: 160 + Math.random() * 140, duration: 380 + Math.random() * 100, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" }
-      );
-      rise.addEventListener("finish", () => repaint(el));
-      summaryTransAnims.push(rise);
+    clearCardBones();
+    const unit = wrap.querySelector("spotial-card");
+    const shell = wrap.querySelector(".sc-shell");
+
+    // 글의 자리는 아무것도 움직이기 전에 잰다.
+    const title = wrap.querySelector(".sc-headline-summary");
+    if (title) boneSwap(title, shell, between(RISE.title), false);
+
+    // 알약과 단추의 박자를 섞어 나눠 준다.
+    const parts = unit?.surfaceParts?.() || [];
+    // 앞의 박은 큰 알약이 맡고, 작은 단추(↙, 다시 만들기)는 몰아치는 끝에 얹는다.
+    const shuffled = list => list.sort(() => Math.random() - 0.5);
+    const all = parts.map((_, i) => i);
+    const pill = i => parts[i].classList.contains("sc-widget");
+    const order = [...shuffled(all.filter(pill)), ...shuffled(all.filter(i => !pill(i)))];
+    const beats = [];
+    order.forEach((part, k) => {
+      const beat = RISE.beat[Math.min(k, RISE.beat.length - 1)];
+      beats[part] = beat + (beat ? between([-RISE.jitter, RISE.jitter]) : 0);
+    });
+    parts.forEach((part, i) => {
+      for (const text of part.querySelectorAll(".sc-w-title, .sc-w-meta, .sc-w-quote")) {
+        boneSwap(text, part, beats[i] + RISE.text, text.matches(".sc-w-meta"));
+      }
+    });
+
+    for (const chip of wrap.querySelectorAll(".sc-chips-row .sc-chip")) {
+      if (chip.style.display !== "none") riseSoft(chip, between(RISE.chip), { opacity: 0, translate: "0px 10px", scale: "0.88" });
     }
-    wrap.querySelector("spotial-card")?.resurface?.([150, 320]);
+    // 겹쳐 쌓인 이미지들은 한 덩어리(sc-media-group)로 떠오른다. 따로 떠오르면 서로 비쳐 보인다.
+    const media = wrap.querySelector(".sc-media-group");
+    if (media) riseSoft(media, between(RISE.media), { opacity: 0, translate: "0px 12px" });
+
+    unit?.resurface?.(beats);
   }
 
   function restoreTakenCard() {
@@ -827,7 +845,7 @@
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
     playSummaryFullChoreography(true, split);
 
-    // 2) 핸들 Smart Animate: 카드 직행(openTarget)일 때는 SourceView/Gallery 내부의 중앙 핸들만 쓰고 바깥 Full 핸들은 숨김
+    // 2) 핸들 Smart Animate: 카드 직행(openTarget)일 때는 SourceView/Gallery 내부의 중앙 핸들만 쓰고 바깥 핸들은 숨김
     if (!openTarget) {
       handles.move(true, SOURCE_HANDLE.ms, () => {
         if (activeOverlay !== "full") return;
@@ -893,11 +911,18 @@
     if (typeof flow.setPaused === "function") flow.setPaused(true);
     const overlay = kind === "full" ? fullOverlay : vibeOverlay;
     const frame = kind === "full" ? fullFrame : vibeFrame;
-    const minLeadMs = kind === "vibe" ? 140 : 0;
+    // 바이브토크의 창은 투명하게 시작하므로 읽히는 대로 바로 둔다. 어두워지는 것은 창 안의 모션이 한다.
+    const minLeadMs = 0;
     const openedAt = performance.now();
 
     playFeedDepthTransition(true, kind);
     overlay.hidden = false;
+    // 미리 읽어 둔 바이브토크는 새로 읽지 않고 바로 시작한다.
+    if (kind === "vibe" && vibeWarm && frame.contentWindow) {
+      overlay.classList.add("is-open");
+      frame.contentWindow.postMessage({ type: "spotial-vibe-show" }, location.origin);
+      return;
+    }
     frame.onload = () => {
       if (activeOverlay !== kind) return;
       const remain = Math.max(0, minLeadMs - (performance.now() - openedAt));
@@ -957,26 +982,35 @@
       return;
     }
 
+    // 바이브토크: 창을 먼저 닫고 Feed의 모듈을 불러온다. 창이 덮고 있는 동안의 모션은 아이폰이 그리지 않아,
+    // 다 걷힌 뒤 한 번에 켜진 것처럼 보였다.
     overlay.classList.remove("is-open");
-    playFeedDepthTransition(false, kind);
-    window.setTimeout(() => {
-      overlay.hidden = true;
+    overlay.hidden = true;
+    overlay.style.pointerEvents = "";
+    if (vibeWarm && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: "spotial-vibe-hide" }, location.origin);
+    } else {
       frame.src = "about:blank";
-      activeOverlay = null;
-      if (typeof flow.setPaused === "function") flow.setPaused(false);
-    }, 460);
+      window.setTimeout(warmVibe, 600);
+    }
+    activeOverlay = null;
+    if (typeof flow.setPaused === "function") flow.setPaused(false);
+    playFeedDepthTransition(false, kind);
   }
+
+  // 바이브토크의 창을 미리 읽어 둔다.
+  let vibeWarm = false;
+  function warmVibe() {
+    if (vibeWarm || activeOverlay === "vibe") return;
+    vibeFrame.onload = null;
+    vibeFrame.src = "full-app/dist/index.html#/vibe?standby";
+  }
+  window.setTimeout(warmVibe, 1600);
 
   flow.addEventListener("enter-full", e => {
     e.preventDefault(); // 카드의 화살표는 Full이 열리지 않는 곳(카드 스튜디오)에서만 접는다.
     const spotId = cardToSpotlightId(e.detail?.card);
     openFullOverlay(spotId);
-  });
-
-  flow.addEventListener("spotial-open-target", e => {
-    const activeCard = flow.cards[flow.activeIndex] || flow.cards[0];
-    const spotId = cardToSpotlightId(activeCard);
-    openFullOverlay(spotId, e.detail || null);
   });
 
   flow.addEventListener("spotial-item-tap", e => {
@@ -1017,26 +1051,24 @@
       revealMergedCard();
     } else if (msg.type === "spotial-merged") {
       finishMerge();
+    } else if (msg.type === "spotial-vibe-ready") {
+      if (e.source === vibeFrame.contentWindow) vibeWarm = true;
+    } else if (msg.type === "spotial-vibe-closing") {
+      vibeOverlay.style.pointerEvents = "none";
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {
       closeOverlay("vibe");
-      const targetId = String(msg.cardId || "").toLowerCase();
-      const vibeQueryMap = {
-        gq_01: "아 배고프다, 근처 피자나 음식점 뭐 있지?",
-        gq_02: "내일 본다이 일정이랑 유튜브로 본 브런치 정리해줘",
-        gq_03: "오늘 갔던 하버 노을이랑 사진 스팟 어디였더라?",
-        gq_04: "하버 선셋 페리 시간표 확인",
-        gq_05: "조던이 문자로 추천한 맛집 보여줘",
-        gq_06: "내일 서큘러 키 특별한 일정이나 전시 있었나?",
-        gq_07: "내일 본다이 준비물이랑 체크리스트 확인",
-        gq_08: "유튜브로 봤던 본다이 브런치 갈 만한가?"
-      };
-      const queryText = (typeof msg.query === "string" && msg.query.trim()) || vibeQueryMap[targetId];
+      const queryText = (typeof msg.query === "string" && msg.query.trim()) || (typeof msg.queryEn === "string" && msg.queryEn.trim()) || "";
+      if (Array.isArray(msg.bundles) && msg.bundles.length && window.SpotialFeedLive?.applyExternalBundles) {
+        window.SpotialFeedLive.applyExternalBundles(msg.bundles, queryText);
+        return;
+      }
       if (queryText && window.SpotialFeedLive?.refineContext) {
         window.SpotialFeedLive.refineContext(queryText);
         return;
       }
+      const targetId = String(msg.cardId || "").toLowerCase();
       const vibeKeyword = {
         gq_01: "pizza",
         gq_02: "bondi",
@@ -1068,28 +1100,24 @@
       return;
     }
     hideResults();
-    openOverlay("vibe", "full-app/dist/index.html#/vibe");
+    // 미리 읽기가 끝나기 전에 누르면 새로 읽는다. 주소의 ?open이 없으면 # 뒤만 바뀌어 다시 읽지 않는다.
+    openOverlay("vibe", "full-app/dist/index.html?open#/vibe");
   });
 
   // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복 + Full 백그라운드 프리로드
   const bootCurtain = document.getElementById("boot-curtain");
   if (bootCurtain) {
-    let curtainCleared = false;
-    const clearCurtain = () => {
-      if (curtainCleared) return;
-      curtainCleared = true;
-      requestAnimationFrame(() => {
-        bootCurtain.classList.add("is-ready");
-        window.setTimeout(() => {
-          bootCurtain.remove();
-          preloadFullFrame();
-        }, 380);
-      });
-    };
     Promise.allSettled([document.fonts.ready]).then(() => {
-      window.setTimeout(clearCurtain, 240);
+      window.setTimeout(() => {
+        requestAnimationFrame(() => {
+          bootCurtain.classList.add("is-ready");
+          window.setTimeout(() => {
+            bootCurtain.remove();
+            preloadFullFrame();
+          }, 380);
+        });
+      }, 240);
     });
-    window.setTimeout(clearCurtain, 1200);
   } else {
     window.setTimeout(preloadFullFrame, 450);
   }

@@ -150,7 +150,7 @@
 
     // 상태 동기화
     entry.addEventListener("entry-state", (e) => {
-      const { phase, pull, snapIndex, snapCount, snapChip } = e.detail;
+      const { phase, pull, snapIndex, snapCount, snapChip, menu } = e.detail;
       const pct = Math.round(pull * 100);
       pullScrub.value = String(pct);
       pullPct.textContent = `${pct}%`;
@@ -159,7 +159,10 @@
         btn.setAttribute("aria-pressed", String(k === phase));
       });
 
-      const phaseLabel = phase === "idle"
+      const MENU_NAME = { ask: "Ask to Spotial", shadow: "Shadowing", memo: "Quick Memo" };
+      const phaseLabel = menu
+        ? `② 스팟 메뉴 · ${MENU_NAME[menu]}`
+        : phase === "idle"
         ? "① 앱 화면 (비활성)"
         : phase === "active"
           ? (pull > 0.03 ? `② 당기는 중 · ${pct}%` : "② 스팟 활성화 (외곽 왜곡·포켓)")

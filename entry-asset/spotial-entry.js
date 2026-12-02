@@ -149,6 +149,7 @@
   const MENU_MIN_PULL = 0.06;  // 이만큼 당긴 채 머무르면 메뉴
   const MENU_MAX_PULL = 0.5;   // 이보다 깊게 당기면 메뉴 없이 스플래시로
   const MENU_HOLD_MS = 280;
+  const MENU_OPEN_PX = 22;     // 안쪽으로 이만큼(논리 px)만 당겨도 메뉴가 열린다
 
   class SpotialEntryElement extends HTMLElement {
     constructor() {
@@ -558,8 +559,8 @@
           if (Math.abs(e.clientY - this.menuY0) / unitPx > 14) this.menuSlid = true;
           return;
         }
-        // 살짝 당긴 채 위아래로 밀면 메뉴가 열린다 (끝까지 당기면 메뉴 없이 스플래시)
-        if (Math.abs(dy) > 16 && this.pull < MENU_MAX_PULL) {
+        // 살짝만 당겨도 바로 메뉴가 열린다. 그다음은 위아래로 밀어 고른다 (스플래시는 Ask to Spotial로)
+        if (Math.max(0, dx) / unitPx >= MENU_OPEN_PX || Math.abs(dy) > 16) {
           this._openMenu(e.clientY);
           return;
         }

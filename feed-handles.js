@@ -57,13 +57,31 @@ function createFeedHandles(flow, phone, frame) {
     });
   }
 
+  // Source View의 핸들 자리(카드 모서리). 모양은 full-app의 handlePose가 정하고, 여기서는 같은 좌표를 화면에 맞춰 쓴다.
+  function sourceGeometry() {
+    const pose = frame.contentWindow?.spotialHandlePose;
+    if (!pose) return fullGeometry();
+    const sx = phone.clientWidth / 440;
+    const result = pose(1, phone.clientHeight / sx);
+    return [result.top, result.bottom].map(pts => {
+      const xy = pts.map(([x, y]) => [x * sx, y * sx]);
+      const guide = document.createElementNS(layer.namespaceURI, "path");
+      guide.setAttribute("d", "M" + xy[0] + "C" + xy.slice(1).join(" "));
+      const length = guide.getTotalLength();
+      return { width: result.width * sx, points: Array.from({ length: 33 }, (_, i) => {
+        const p = guide.getPointAtLength(length * i / 32);
+        return [p.x, p.y];
+      }) };
+    });
+  }
+
   // 지금 자리와 갈 자리를 재어 두고, 그 사이를 그리는 함수를 돌려준다(0은 지금, 1은 도착).
   function prepare(toFull) {
     cancelAnimationFrame(raf);
     if (phase === "summary") ordered = flow.handleConfig.clockwiseFlow ? paths : [...paths].reverse();
     const from = ordered.map(geometry);
     phase = "moving";
-    const to = toFull ? fullGeometry() : summaryGeometry();
+    const to = toFull === "source" ? sourceGeometry() : toFull ? fullGeometry() : summaryGeometry();
     layer.setAttribute("viewBox", `0 0 ${phone.clientWidth} ${phone.clientHeight}`);
     layer.append(...ordered);
     ordered.forEach((path, i) => {

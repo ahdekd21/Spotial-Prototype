@@ -64,6 +64,7 @@ export function DetailRoute() {
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
   const [directMode, setDirectMode] = useState(false);
+  const [directSource, setDirectSource] = useState(false); // 카드의 알약에서 Source View로 직행: Feed의 핸들이 모서리로 모핑해 넘어온다
   const pendingOpenTimer = useRef<number>(0);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
   const collapsing = useRef<(Grab & { abort: () => void }) | null>(null); // 타일들이 카드로 모이는 중
@@ -305,6 +306,7 @@ export function DetailRoute() {
         if (target?.gallery === 'hero') {
           // 카드 원형 이미지 직행 전용 모드: 중간 Full을 마운트하지 않고 갤러리만 단독 표시
           setDirectMode(true);
+          setDirectSource(false);
           setHandlesHiddenForMorph(false);
           window.history.replaceState(entry({ gallery: 'hero' }), '');
           setView({ gallery: 'hero' });
@@ -312,12 +314,15 @@ export function DetailRoute() {
         } else if (typeof target?.source === 'string' && target.source) {
           // 카드 Pill 직행 전용 모드: 중간 Full을 마운트하지 않고 SourceView만 단독 표시
           setDirectMode(true);
-          setHandlesHiddenForMorph(false);
+          // Feed가 핸들을 Source View의 모서리까지 옮기고 나면(spotial-handles-landed) 넘겨받는다.
+          setDirectSource(feedPair);
+          setHandlesHiddenForMorph(feedPair);
           window.history.replaceState(entry({ source: target.source }), '');
           setView({ source: target.source });
           setShown({ source: target.source });
         } else {
           setDirectMode(false);
+          setDirectSource(false);
           window.history.replaceState(entry({}), '');
         }
         requestAnimationFrame(() => {
@@ -328,6 +333,7 @@ export function DetailRoute() {
         setHandlesHiddenForMorph(false);
       } else if (msg.type === 'spotial-hide-full') {
         setDirectMode(false);
+        setDirectSource(false);
         setView({});
         setShown(undefined);
         setOriginal(undefined);
@@ -554,8 +560,9 @@ export function DetailRoute() {
       <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
-        feedPair={feedPair && !directMode}
-        landed={directMode ? true : !handlesHiddenForMorph}
+        feedPair={feedPair && (!directMode || directSource)}
+        landed={directMode && !directSource ? true : !handlesHiddenForMorph}
+        snap={directMode}
         mode={
           !directMode && handlesHiddenForMorph && !feedPair
             ? 'hidden'

@@ -114,6 +114,8 @@
     let best = null;
     for (let attempt = 0; attempt < 14; attempt++) {
       const columns = [pick(COLUMN_SPLITS), pick(COLUMN_SPLITS)];
+      // 알약만 여섯 개인 구성은 예쁘지 않아 막는다. 적어도 한 칸은 큰 것이 있어야 한다.
+      if (columns.every(split => split.length === 3)) continue;
       const needLarge = columns.flat().filter(n => n === 2).length;
       const needTall = columns.flat().filter(n => n === 3).length;
       if (needLarge > larges.length || needTall > talls.length || needTall > 1 && Math.random() < 0.7) continue;

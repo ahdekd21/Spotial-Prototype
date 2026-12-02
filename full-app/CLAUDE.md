@@ -145,3 +145,5 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 - 요약 두 줄 칩의 숫자만 Syncopate(`.sc-num`). 글은 Familjen Grotesk.
 - 카드의 이미지·알약을 눌러 갤러리/Source View로 직행할 때(`directOpen`, `playDirectChoreography`): 칩은 위로, 카드 더미는 아래로 스르륵 내려가며 Full 창이 겹쳐 나타난다. 돌아올 때는 같은 길을 거꾸로 간다. 흐림으로 제각각 끊기지 않는다.
 - 모이는 카드의 제목은 드러난 직후 한 번 다시 그린다(`boneSwap`의 repaint). 아이폰에서 제목이 탭해야 보이던 문제의 대비책이며 실기기 확인 전이다.
+- 재생성은 알약만 여섯 개인 구성을 만들지 않는다(두 열이 모두 [1,1,1]이면 다시 뽑는다).
+- 이미지로 직행할 때는 핸들이 움직이지 않는다(`Handles`의 `snap`). 알약에서 Source View로 직행할 때는 Feed의 핸들이 카드 모서리에서 Source View의 모서리로 곧바로 모핑하고(`feed-handles.js`의 `sourceGeometry`, 좌표는 `handlePose` 공유), Source View가 넘겨받는다.

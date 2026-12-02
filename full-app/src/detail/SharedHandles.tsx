@@ -26,6 +26,7 @@ export type HandlesMode = 'full' | 'source' | 'original' | 'images' | 'hidden';
 type Props = {
   feedPair?: boolean;
   landed?: boolean;
+  snap?: boolean; // 핸들을 움직이지 않고 바로 놓는다(카드에서 이미지로 직행)
   mode: HandlesMode;
   theme: string;
   typing?: boolean;
@@ -51,12 +52,23 @@ const FOLLOW_MS = 700; // 입력창이 키보드를 따라 움직이는 동안 �
 const heroEase = cubicBezier(...HERO_BEZIER);
 
 // value를 to까지 옮기며 매 프레임 draw한다. 도중에 방향이 바뀌면 지금 자리에서 다시 출발한다.
-function useProgress(to: number, draw: () => void, timing: (to: number) => { ms: number; ease: (t: number) => number }) {
+function useProgress(
+  to: number,
+  draw: () => void,
+  timing: (to: number) => { ms: number; ease: (t: number) => number },
+  snap = false,
+) {
   const value = useRef(to);
 
   useEffect(() => {
     const from = value.current;
     if (from === to) return;
+    // 카드의 이미지로 곧바로 들어올 때는 핸들이 움직이지 않고 제자리에 놓인다.
+    if (snap) {
+      value.current = to;
+      draw();
+      return;
+    }
     const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const { ms, ease } = timing(to);
     const start = performance.now();
@@ -92,7 +104,7 @@ function inputRow(frame: HTMLElement): Row | null {
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
 export function Handles({
-  mode, theme, typing = false, lines = 1, onBack, onExitFull, onGrab, adopt, feedPair, landed,
+  mode, theme, typing = false, lines = 1, onBack, onExitFull, onGrab, adopt, feedPair, landed, snap = false,
 }: Props) {
   // 화면 전환의 매 프레임에 그리는 함수는 예전 렌더의 것일 수 있어, 지금 값은 ref로 읽는다.
   const active = typing && (mode === 'full' || mode === 'source');
@@ -182,12 +194,18 @@ export function Handles({
     }
   };
 
-  const toSource = useProgress(mode === 'source' ? 1 : 0, draw, () => ({ ms: HANDLE_MS, ease: easeOut }));
+  // 카드에서 곧바로 들어오면(snap) 핸들은 이미 Feed가 옮겨 놓았거나 움직이지 않는다.
+  const toSource = useProgress(mode === 'source' ? 1 : 0, draw, () => ({ ms: HANDLE_MS, ease: easeOut }), snap);
   // 화면(heroTransition)과 같은 시간, 같은 곡선으로 함께 움직인다.
-  const toImages = useProgress(mode === 'images' ? 1 : 0, draw, (to) => ({
-    ms: to ? HERO_OPEN_MS : HERO_CLOSE_MS,
-    ease: heroEase,
-  }));
+  const toImages = useProgress(
+    mode === 'images' ? 1 : 0,
+    draw,
+    (to) => ({
+      ms: to ? HERO_OPEN_MS : HERO_CLOSE_MS,
+      ease: heroEase,
+    }),
+    snap,
+  );
 
   // 시간은 고르게 흐르고, 구간마다의 속도는 handles.ts가 정한다. 시작할 때와 끝낼 때의 길이가 다르다.
   const toInput = useProgress(active ? 1 : 0, draw, (to) => ({
@@ -324,3 +342,6 @@ export function Handles({
     </div>
   );
 }
+
+// Feed가 핸들을 Source View의 자리로 옮길 때 같은 좌표를 쓴다.
+if (window.parent !== window) Object.assign(window, { spotialHandlePose: handlePose });

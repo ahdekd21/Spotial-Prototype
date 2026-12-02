@@ -887,9 +887,13 @@
           landFullHandles();
         }
       }, SOURCE_HANDLE.ease);
-    } else if (typeof handles.hide === "function") {
-      handles.hide();
+    } else if (openTarget.source) {
+      // 알약에서 Source View로: 핸들이 Summary 카드 모서리에서 Source View의 모서리로 곧바로 모핑한다(Full로 갈 때와 같은 시간·곡선).
+      handles.move("source", SOURCE_HANDLE.ms, () => {
+        if (activeOverlay === "full" && fullFrameWarm && fullFrame.contentWindow) landFullHandles();
+      }, SOURCE_HANDLE.ease);
     }
+    // 이미지로 들어갈 때는 핸들을 움직이지 않는다. 카드와 함께 물러나고, 갤러리의 핸들은 제자리에 놓인다.
 
     // 3) 440ms 시점에 투명 배경 Full 스크린 진입 → Hero·타일이 순차 블러 리빌 (전체 ~1.6초)
     fullMorphTimers.push(

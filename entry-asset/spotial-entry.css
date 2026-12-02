@@ -745,3 +745,123 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   -webkit-backdrop-filter:blur(calc(12 * var(--eu)));backdrop-filter:blur(calc(12 * var(--eu)));
   transition:opacity 220ms,transform 300ms cubic-bezier(.22,.8,.24,1)}
 .se-toast.is-show{opacity:1;transform:translate3d(-50%,0,0)}
+
+/* =========================================================================
+   Quick Memo · Shadowing 다음 화면 (Figma 01_On Screen Spot(Quick Memo) · 02_On Screen Spot(Shadowing))
+   .sf 안은 Figma 440 × 956 좌표(px) 그대로 쓰고, 통째로 --eus 배율로 축소한다.
+   ========================================================================= */
+.sf{position:absolute;left:0;top:0;width:440px;height:956px;transform-origin:0 0;transform:scale(var(--eus,1));
+  z-index:29;pointer-events:none;color:#fff;--ease:cubic-bezier(.22,.8,.24,1);
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif}
+.sf > *{position:absolute}
+.sf section{inset:0;visibility:hidden;pointer-events:none}
+.sf section > *{position:absolute}
+.se-app-layer[data-feat="memo"] .sf-memo,
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow,
+.se-app-layer[data-feat="shadow-panel"] .sf-panel{visibility:visible;pointer-events:auto}
+
+/* 기능 화면 뒤의 앱: 메뉴처럼 위아래를 검게 누른다 (단계마다 검정 양이 다르다) */
+.se-app-layer.is-feat .se-app-frame::after{opacity:1}
+.se-app-layer[data-feat="shadow-setup"] .se-app-shot{filter:blur(calc(4 * var(--eu)))}
+.se-app-layer.is-feat .se-spot-hit{opacity:0!important;pointer-events:none;transition:opacity 240ms ease}
+.sf-black{inset:0;background:#000;opacity:0;transition:opacity 380ms var(--ease);pointer-events:none}
+.se-app-layer[data-feat="shadow-setup"] .sf-black{opacity:.3}
+.se-app-layer[data-feat="shadow-panel"] .sf-black{opacity:.18}
+
+/* 공통: 입력 줄 · 키보드 */
+.sf-label{left:20.73px;top:35.26px;margin:0;display:flex;align-items:center;gap:2.07px;font:400 16.592px/1 Outfit,sans-serif;letter-spacing:-.6637px;white-space:nowrap}
+.sf-label img{width:22px;height:22px;margin:-3px -1px}
+.sf-row{display:flex;align-items:center;gap:6px;margin:0}
+.sf-field{flex:1;min-width:0;height:45.627px;border-radius:22.814px;background:rgba(255,255,255,.3);display:flex;align-items:center;padding:0 16.592px;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-field input{width:100%;border:0;background:none;outline:0;padding:0;color:#fff;caret-color:#ceff5b;font:400 14.518px/1.4 Outfit,sans-serif;letter-spacing:-.5807px;-webkit-appearance:none;appearance:none}
+.sf-field input::placeholder{color:#fff;opacity:1}
+.sf-btn{flex:none;width:44.59px;height:44.59px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.3);cursor:pointer;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-btn > *{grid-area:1/1;transition:opacity 200ms,scale 260ms cubic-bezier(.3,1.4,.5,1)}
+.sf-i-spot{width:44px;height:44px}
+.sf-i-send{width:24.9px;height:24.9px;fill:none;stroke:#c3ff38;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0;scale:.4}
+.has-text .sf-i-spot{opacity:0;scale:.4}
+.has-text .sf-i-send{opacity:1;scale:1}
+.sf-kbd{left:18.67px;top:631.52px;width:404.42px;height:314.95px;border:0;padding:0;background:none;cursor:pointer;
+  translate:0 340px;transition:translate 420ms cubic-bezier(.2,.85,.25,1)}
+.sf-kbd img{width:100%;height:100%;display:block}
+.se-app-layer.is-native-kbd .sf-kbd{visibility:hidden}
+
+/* ── 01 Quick Memo ── */
+.sf-memo-row{left:31.4px;top:577.6px;width:379.31px;opacity:0;translate:0 24px;transition:opacity 300ms var(--ease) 60ms,translate 420ms var(--ease) 60ms,scale 420ms var(--ease)}
+.sf-memo .sf-label{opacity:0;translate:-8px 0;transition:opacity 320ms var(--ease) 80ms,translate 320ms var(--ease) 80ms}
+.se-app-layer[data-feat="memo"] :is(.sf-memo-row,.sf-memo .sf-label){opacity:1;translate:0 0}
+.se-app-layer[data-feat="memo"] .sf-memo .sf-kbd{translate:0 0}
+/* 저장: 입력 줄이 오른쪽 스팟으로 빨려 든다 */
+.se-app-layer.is-sending .sf-memo{visibility:visible}
+.se-app-layer.is-sending .sf-memo-row{opacity:0;translate:190px -70px;scale:.2;transition:all 460ms cubic-bezier(.55,0,.75,.25)}
+/* 스팟이 체크로 답한다 (296:1646) */
+.sf-saved{left:403px;top:calc(var(--spot-y,53.2%) - 17px);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(206,255,91,.18);box-shadow:inset 0 0 0 1.6px #c3ff38,0 0 18px rgba(206,255,91,.5);opacity:0;scale:.3;transition:opacity 240ms,scale 300ms}
+.sf-saved svg{width:17px;height:17px;fill:none;stroke:#c3ff38;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20}
+.se-app-layer.is-saved .sf-saved{opacity:1;scale:1;transition:opacity 240ms,scale 480ms cubic-bezier(.3,1.5,.5,1)}
+.se-app-layer.is-saved .sf-saved svg{stroke-dashoffset:0;transition:stroke-dashoffset 420ms 200ms var(--ease)}
+.se-app-layer.is-saved .se-spot-hit{opacity:0!important}
+.se-app-layer.is-saved .sf-black{background:linear-gradient(to left,rgba(206,255,91,.28),rgba(206,255,91,.06) 70%);animation:sf-wash 1500ms var(--ease) both}
+@keyframes sf-wash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+/* ── 02 Shadowing 설정 (296:2260) ── */
+.sf-title{left:28px;top:64px;margin:0;font:400 16px/21px SpotialFamiljen,sans-serif;letter-spacing:-.64px;white-space:nowrap}
+.sf-title b{font-weight:700}
+.sf-round{left:372px;top:53px;width:42.31px;height:42.31px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(119,119,119,.18)}
+.sf-gear svg{width:20px;height:20px;fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linecap:round}
+.sf-panel-close svg{width:12.44px;height:12.44px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.sf-apps{left:0;top:110px;width:440px;height:95px;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.sf-apps img{position:absolute;left:70px;top:-38px;width:301px;height:153px;animation:sf-apps-drift 7s ease-in-out infinite alternate}
+@keyframes sf-apps-drift{from{translate:24px 0}to{translate:-30px 0}}
+.sf-copy{left:0;right:0;top:208px;margin:0;text-align:center;font:400 18px/1.4 Outfit,sans-serif;letter-spacing:-.72px}
+.sf-scope{left:150px;width:140px;top:282px;height:32px;border:0;background:none;color:rgba(255,255,255,.4);font:400 14px/1 Outfit,sans-serif;letter-spacing:-.5px;cursor:pointer}
+.sf-scope[aria-pressed="true"]{color:#c3ff38}
+.sf-shadow-row{left:30px;top:577.6px;width:379.31px}
+.sf-start{flex:none;height:45.627px;padding:0 16px;border:0;border-radius:22.814px;background:rgba(255,255,255,.3);color:#c3ff38;font:500 14.518px/1 Outfit,sans-serif;letter-spacing:-.58px;cursor:pointer;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sf-shadow > :not(.sf-kbd){opacity:0;translate:0 12px;transition:opacity 320ms var(--ease),translate 420ms var(--ease)}
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow > :not(.sf-kbd){opacity:1;translate:0 0}
+.se-app-layer[data-feat="shadow-setup"] .sf-shadow .sf-kbd{translate:0 0}
+.se-app-layer[data-feat="shadow-setup"] .sf-apps{transition-delay:80ms}
+.se-app-layer[data-feat="shadow-setup"] .sf-copy{transition-delay:140ms}
+
+/* ── 02 Shadowing 진행 중: 테두리 라임빛 + 다이내믹 아일랜드 녹화 점 (296:1942 → 296:2008) ── */
+.sf-live{left:0;top:0;width:440px;height:956px;border-radius:50px;opacity:0;pointer-events:none;
+  box-shadow:inset 0 0 0 2px rgba(206,255,91,.75),inset 0 0 22px 4px rgba(206,255,91,.35);transition:opacity 500ms var(--ease)}
+.sf-island{left:157px;top:11px;width:126px;height:37px;border-radius:19px;background:#000;opacity:0;scale:.6;transition:opacity 300ms,scale 500ms cubic-bezier(.3,1.4,.5,1)}
+.sf-island i{position:absolute;left:13px;top:12.5px;width:12px;height:12px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px #ff3b30;animation:sf-rec 1.6s ease-in-out infinite}
+@keyframes sf-rec{50%{opacity:.35}}
+@keyframes sf-live-breathe{50%{box-shadow:inset 0 0 0 2px rgba(206,255,91,.55),inset 0 0 34px 6px rgba(206,255,91,.22)}}
+.se-app-layer.is-shadowing:not([data-feat="shadow-panel"]) .sf-live{opacity:1;animation:sf-live-breathe 3.2s ease-in-out infinite}
+.se-app-layer.is-shadowing:not([data-feat="shadow-panel"]) .sf-island{opacity:1;scale:1}
+/* 섀도잉 중에는 스팟 점이 라임빛이 된다 */
+.se-app-layer.is-shadowing .se-orb-dot path{fill:#c3ff38;fill-opacity:.55;stroke:#ceff5b;stroke-opacity:.6}
+
+/* ── 02 Shadowing 패널 (296:2039) ── */
+.sf-panel > *{opacity:0;transition:opacity 320ms var(--ease),translate 460ms var(--ease)}
+.se-app-layer[data-feat="shadow-panel"] .sf-panel > *{opacity:1;translate:0 0}
+.sf-chips{left:24px;top:125px;display:grid;gap:6px;translate:0 -10px}
+.sf-chip-row{display:flex;align-items:center;gap:10px}
+.sf-axis{display:grid;place-items:center;height:40px;padding:7px 14px 8px;border-radius:20px;background:rgba(0,0,0,.6);font:700 20px/1.2 SpotialSyncopate,sans-serif;letter-spacing:-.8px;box-sizing:border-box}
+.sf-arc{position:relative;display:inline-flex;gap:4px;padding:4px}
+.sf-arc img{position:absolute;width:16px;height:42px}
+.sf-arc-l{left:-1px;top:-1px}
+.sf-arc-r{right:-1px;bottom:-1px}
+.sf-chip-white,.sf-chip-glass{display:grid;place-items:center;height:36px;padding:7px 14px 9px;border-radius:18px;font:500 16px/1 Outfit,sans-serif;letter-spacing:-.64px;white-space:nowrap;box-sizing:border-box}
+.sf-chip-white{background:#fff;color:#000;min-width:72px}
+.sf-chip-glass{color:#fff;background:linear-gradient(90deg,rgba(125,125,125,.5),rgba(125,125,125,.5)),linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.5))}
+.sf-chip-glass.sf-late{opacity:0;max-width:0;padding-inline:0;overflow:hidden;transition:all 520ms var(--ease) 900ms}
+.se-app-layer[data-feat="shadow-panel"] .sf-late{opacity:1;max-width:110px;padding-inline:14px;box-shadow:0 0 16px rgba(206,255,91,.24)}
+.sf-panel-bottom{left:37px;top:775px;width:367px;display:grid;gap:16px;translate:0 30px}
+.sf-panel-row .sf-field input::placeholder{opacity:.5}
+.sf-panel-row .sf-field{flex:0 0 314px;box-sizing:border-box}
+.sf-panel-row .sf-btn{width:46px;height:46px;margin-left:2px}
+.sf-actions{display:flex;gap:8px}
+.sf-actions button{flex:1;height:81px;border:0;border-radius:24px;background:rgba(119,119,119,.5);opacity:.8;color:#fff;font:400 16px/1.4 Outfit,sans-serif;letter-spacing:-.64px;cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity 160ms,scale 200ms}
+.sf-actions button:active{scale:.96;opacity:1}
+.sf-actions button[aria-pressed="true"]{opacity:1;box-shadow:inset 0 0 0 1.2px #ceff5b;color:#ceff5b}
+.sf button:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}

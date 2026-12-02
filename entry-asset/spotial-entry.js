@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_SCREENSHOT = "에셋 png/앱스크린(스포셜 비활성화)_점없음.png"; // 사진에 박혀 있던 점·라임 글로우를 지운 버전
+  const DEFAULT_SCREENSHOT = "entry-asset/feat/app-screen.png"; // 사진에 박혀 있던 점·라임 글로우를 지운 버전 (영문 파일명: 맥에서 올린 한글 파일명은 주소가 깨질 수 있다)
 
   const DEFAULT_CONFIG = {
     inwardScale: 0.968,
@@ -143,6 +143,7 @@
 
   // 스팟 메뉴 (Figma 296:1624): 항목 가운데 y는 440 × 956 좌표
   const MENU_OPTS = ["ask", "shadow", "memo"];
+  const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
   const MENU_LABEL = { ask: "Ask to Spotial", shadow: "Shadowing", memo: "Quick Memo" };
   const MENU_OPT_Y = [537.67, 600.41, 663.13];
   const MENU_STEP = 46;        // 위아래로 이만큼 밀면 한 칸
@@ -263,6 +264,7 @@
         this._ro.observe(this);
       }
       this._bindEvents();
+      this._bindFeatures();
       this._applyConfigStyles();
       this._applyVisuals();
       this._emitState();
@@ -278,7 +280,7 @@
 
     _syncUnit() {
       const w = this.clientWidth;
-      if (w > 0) this.style.setProperty("--eu", `${w / 440}px`);
+      if (w > 0) { this.style.setProperty("--eu", `${w / 440}px`); this.style.setProperty("--eus", String(w / 440)); }
     }
 
     _rectOfTarget(t) {
@@ -501,6 +503,68 @@
               <span class="se-menu-dot" aria-hidden="true"></span>
               <button type="button" class="se-menu-close" aria-label="메뉴 닫기"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
             </div>
+            <!-- Quick Memo · Shadowing 다음 화면 (Figma 01 · 02, 440 × 956 좌표를 --eus로 축소) -->
+            <div class="sf" aria-hidden="false">
+              <div class="sf-black" aria-hidden="true"></div>
+              <div class="sf-live" aria-hidden="true"></div>
+              <div class="sf-island" aria-hidden="true"><i></i></div>
+              <span class="sf-saved" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+
+              <!-- 01 Quick Memo (296:1314 → 296:1515 → 296:1414 → 296:1646) -->
+              <section class="sf-memo" aria-label="Quick Memo">
+                <p class="sf-label"><img src="full-app/src/vibe/assets/spot-mark.svg" alt=""><span>Quick Memo...</span></p>
+                <form class="sf-row sf-memo-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-memo-input" placeholder="Write your context..." aria-label="Write your context" enterkeyhint="send"></label>
+                  <button type="submit" class="sf-btn" aria-label="Save memo">
+                    <img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt="">
+                    <svg class="sf-i-send" viewBox="0 0 24 24"><path d="M3.5 11.6 20.3 4 13.9 20.6l-2.3-6.9z"/></svg>
+                  </button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample memo"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
+              </section>
+
+              <!-- 02 Shadowing 설정 (296:2260) -->
+              <section class="sf-shadow" aria-label="Spotial shadowing">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <button type="button" class="sf-round sf-gear" aria-label="Shadowing settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg></button>
+                <div class="sf-apps" aria-hidden="true"><img src="entry-asset/feat/shadow-apps.png" alt=""></div>
+                <p class="sf-copy">Works across all apps<br>where Spotial has access.</p>
+                <button type="button" class="sf-scope">This app only</button>
+                <form class="sf-row sf-shadow-row" autocomplete="off">
+                  <label class="sf-field"><input type="text" class="sf-shadow-input" placeholder="Tell us what you want to shadow" aria-label="Tell us what you want to shadow" enterkeyhint="go"></label>
+                  <button type="submit" class="sf-start">Start</button>
+                </form>
+                <button type="button" class="sf-kbd" aria-label="Type the sample request"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
+              </section>
+
+              <!-- 02 Shadowing 패널: 섀도잉 중 스팟을 다시 당기면 (296:2039) -->
+              <section class="sf-panel" aria-label="Spotial shadowing panel">
+                <p class="sf-title"><b>spotial</b> shadowing</p>
+                <button type="button" class="sf-round sf-panel-close" aria-label="Stop shadowing"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+                <div class="sf-chips">
+                  <div class="sf-chip-row">
+                    <span class="sf-axis">At</span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-white">Home</span><span class="sf-chip-white">18 : 12</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-glass">Instagram</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                  </div>
+                  <div class="sf-chip-row">
+                    <span class="sf-axis">FOR</span>
+                    <span class="sf-arc"><img class="sf-arc-l" src="context-asset/icons/framing-left.svg" alt=""><span class="sf-chip-glass">Visit Places</span><span class="sf-chip-glass sf-late">Planning</span><img class="sf-arc-r" src="context-asset/icons/framing-right.svg" alt=""></span>
+                  </div>
+                </div>
+                <div class="sf-panel-bottom">
+                  <form class="sf-row sf-panel-row" autocomplete="off" onsubmit="return false">
+                    <label class="sf-field"><input type="text" placeholder="Ask Spotial anything..." aria-label="Ask Spotial anything"></label>
+                    <button type="button" class="sf-btn" aria-label="Talk with Spotial"><img class="sf-i-spot" src="full-app/src/vibe/assets/spot-mark.svg" alt=""></button>
+                  </form>
+                  <div class="sf-actions">
+                    <button type="button" data-act="memo">Add Memo</button>
+                    <button type="button" data-act="select">Select</button>
+                    <button type="button" data-act="extend">Extend</button>
+                  </div>
+                </div>
+              </section>
+            </div>
             <p class="se-toast" role="status" aria-live="polite"></p>
           </section>
         </div>
@@ -539,6 +603,10 @@
       this.$opts = Array.from(this.querySelectorAll(".se-opt"));
       this.$menuClose = this.querySelector(".se-menu-close");
       this.$toast = this.querySelector(".se-toast");
+      this.$sf = this.querySelector(".sf");
+      this.feat = null;        // null | "memo" | "memo-saved" | "shadow-setup" | "shadow-panel"
+      this.shadowing = false;
+      this.featTimers = [];
 
       // 공간 블럭 생성
       this.$blocks = [];
@@ -775,6 +843,14 @@
 
     _openMenu(clientY) {
       window.clearTimeout(this.holdTimer);
+      if (this.feat) return;
+      // 섀도잉 중에는 메뉴 대신 섀도잉 패널이 열린다
+      if (this.shadowing) {
+        this.dragging = false;
+        this.$appLayer.classList.remove("is-dragging");
+        this._openFeat("shadow-panel");
+        return;
+      }
       this.menuOpen = true;
       this.menuY0 = clientY ?? this.dragStartY;
       this.menuIdx0 = 0;
@@ -805,16 +881,122 @@
         window.setTimeout(() => { this._closeMenu(false); this.setPhase("splash"); }, 220);
         return;
       }
-      // Shadowing · Quick Memo의 다음 화면은 아직 이 스튜디오에 없다: 고른 것을 알려 주고 앱으로 돌아온다
-      this._toast(`${MENU_LABEL[opt]} 선택`);
-      window.setTimeout(() => this._closeMenu(true), 360);
+      // Shadowing · Quick Memo: 메뉴를 닫고 이어서 기능 화면으로
+      window.setTimeout(() => {
+        this._closeMenu(false);
+        this._openFeat(opt === "memo" ? "memo" : "shadow-setup");
+      }, 220);
     }
 
-    _toast(text) {
+    // ── Quick Memo · Shadowing 화면 ──
+    _later(fn, ms) { this.featTimers.push(window.setTimeout(fn, ms)); }
+    _clearFeatTimers() { this.featTimers.forEach((t) => window.clearTimeout(t)); this.featTimers = []; }
+
+    _setFeat(name) {
+      this.feat = name;
+      const L = this.$appLayer;
+      L.classList.toggle("is-feat", !!name && name !== "memo-saved");
+      if (name) L.dataset.feat = name; else delete L.dataset.feat;
+      L.classList.toggle("is-shadowing", this.shadowing);
+      this._emitState();
+    }
+
+    _openFeat(name) {
+      this._clearFeatTimers();
+      this.phase = "active";
+      this.actTarget = 1;
+      this.pullTarget = 0;
+      this._ensureLoop();
+      this._setMorph(0);
+      if (name === "memo") { this.$memoInput.value = ""; this._syncMemo(); }
+      if (name === "shadow-setup") this.$shadowInput.value = "";
+      this._setFeat(name);
+      const input = name === "memo" ? this.$memoInput : name === "shadow-setup" ? this.$shadowInput : null;
+      if (input && !TOUCH) this._later(() => input.focus({ preventScroll: true }), 380);
+    }
+
+    _closeFeat() {
+      this._clearFeatTimers();
+      this.$sf.querySelectorAll("input").forEach((i) => i.blur());
+      this._setFeat(null);
+      this.setPhase("idle");
+    }
+
+    _bindFeatures() {
+      const sf = this.$sf;
+      this.$memoInput = sf.querySelector(".sf-memo-input");
+      this.$shadowInput = sf.querySelector(".sf-shadow-input");
+      const memoForm = sf.querySelector(".sf-memo-row");
+      this._syncMemo = () => memoForm.classList.toggle("has-text", this.$memoInput.value.trim().length > 0);
+      this.$memoInput.addEventListener("input", this._syncMemo);
+
+      // 가짜 키보드: 탭할 때마다 예시 문장을 한 낱말씩 친다 (터치 기기에서는 입력창을 눌러 실제 키보드)
+      const typer = (input, sentence) => () => {
+        const words = sentence.split(" ");
+        const have = input.value.trim() ? input.value.trim().split(/\s+/).length : 0;
+        input.value = words.slice(0, Math.min(words.length, have + 1)).join(" ");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      const MEMO_SAMPLE = "Vacanza in Surry Hills. Get the margherita.";
+      const SHADOW_SAMPLE = "Looking for places to visit in Sydney";
+      sf.querySelector(".sf-memo .sf-kbd").addEventListener("click", typer(this.$memoInput, MEMO_SAMPLE));
+      sf.querySelector(".sf-shadow .sf-kbd").addEventListener("click", typer(this.$shadowInput, SHADOW_SAMPLE));
+      sf.querySelectorAll(".sf-field input").forEach((input) => {
+        input.addEventListener("focus", () => { if (TOUCH) this.$appLayer.classList.add("is-native-kbd"); });
+        input.addEventListener("blur", () => this.$appLayer.classList.remove("is-native-kbd"));
+      });
+
+      // 01 Quick Memo 저장: 메모가 스팟으로 빨려 들고, 스팟이 체크로 답한다
+      memoForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$memoInput.value.trim()) return typer(this.$memoInput, MEMO_SAMPLE)();
+        this.$memoInput.blur();
+        this._clearFeatTimers();
+        this._setFeat("memo-saved");
+        this.$appLayer.classList.add("is-sending");
+        this._later(() => this.$appLayer.classList.add("is-saved"), 340);
+        this._later(() => this.$appLayer.classList.remove("is-sending"), 820);
+        this._later(() => { this.$appLayer.classList.remove("is-saved"); this._setFeat(null); this.setPhase("idle"); }, 2100);
+      });
+
+      // 02 Shadowing 시작 → 앱으로 돌아와 테두리 빛 + 녹화 점, 스팟을 다시 당기면 패널
+      sf.querySelector(".sf-scope").addEventListener("click", (e) => {
+        const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      });
+      sf.querySelector(".sf-shadow-row").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!this.$shadowInput.value.trim()) this.$shadowInput.value = SHADOW_SAMPLE;
+        this.$shadowInput.blur();
+        this.shadowing = true;
+        this._setFeat(null);
+        this.setPhase("idle");
+        this._toast("Shadowing 시작 · 스팟을 다시 당기면 패널이 열려요", 2600);
+      });
+      sf.querySelector(".sf-panel-close").addEventListener("click", () => {
+        this.shadowing = false;
+        this._closeFeat();
+        this._toast("Shadowing 종료");
+      });
+      sf.querySelectorAll(".sf-actions button").forEach((b) => b.addEventListener("click", () => {
+        const act = b.dataset.act;
+        if (act === "memo") return this._openFeat("memo");
+        sf.querySelectorAll(".sf-actions button").forEach((x) => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true")));
+        this._toast(act === "select" ? "Select · 저장할 부분을 화면에서 골라요" : "Extend · 섀도잉 시간을 30분 늘렸어요");
+      }));
+      // 기능 화면의 빈 곳을 탭하면 닫힌다 (섀도잉은 계속)
+      sf.querySelectorAll(".sf-memo, .sf-shadow, .sf-panel").forEach((sec) => sec.addEventListener("click", (e) => {
+        if (e.target === sec) this._closeFeat();
+      }));
+      this.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.feat && this.feat !== "memo-saved") this._closeFeat();
+      });
+    }
+
+    _toast(text, ms = 1900) {
       this.$toast.textContent = text;
       this.$toast.classList.add("is-show");
       window.clearTimeout(this._toastTimer);
-      this._toastTimer = window.setTimeout(() => this.$toast.classList.remove("is-show"), 1600);
+      this._toastTimer = window.setTimeout(() => this.$toast.classList.remove("is-show"), ms);
     }
 
     _applyConfigStyles() {
@@ -1103,6 +1285,8 @@
         detail: {
           phase: this.phase,
           menu: this.menuOpen ? MENU_OPTS[this.menuIdx] : null,
+          feat: this.feat,
+          shadowing: this.shadowing,
           act: this.act,
           pull: this.pull,
           snapIndex: this.snapIndex,
@@ -1115,6 +1299,7 @@
     // === Public Studio API ===
     setPhase(nextPhase) {
       if (this.menuOpen) { this.menuOpen = false; this.$appLayer?.classList.remove("is-menu"); }
+      if (this.feat && this.feat !== "memo-saved" && this.$appLayer) { this._clearFeatTimers(); this.feat = null; this.$appLayer.classList.remove("is-feat"); delete this.$appLayer.dataset.feat; }
       this.phase = nextPhase;
       if (nextPhase === "idle") {
         this._stopScan();

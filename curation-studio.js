@@ -276,6 +276,7 @@
         media3Feed: b.card.media3Feed,
         media3Summary: b.card.media3Summary,
         mediaImages: b.card.mediaImages || [],
+        mediaTotalCount: b.card.mediaTotalCount ?? (b.card.mediaImages?.length || 0),
         distance: b.card.distance,
         placeName: b.card.placeName,
         address: b.card.address,

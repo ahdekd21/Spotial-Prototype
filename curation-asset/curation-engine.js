@@ -440,10 +440,12 @@
     const actionSave = orderedSaves.find((s) => (s.actions || []).some((a) => a.type !== "source_view"));
     const primaryAction = actionSave?.actions?.find((a) => a.type !== "source_view");
 
-    // 대표 이미지 3~4장 추출
-    const mediaSaves = orderedSaves.filter((s) => s.image).slice(0, 4);
+    // 대표 이미지 추출 (전체 이미지 보유 개수에 따라 1/2/3/4/5+ 레이아웃 결정)
+    const allMediaSaves = orderedSaves.filter((s) => s.image);
+    const mediaSaves = allMediaSaves.slice(0, 4);
     const mediaLabels = mediaSaves.map((s) => trimText(s.title, 14));
     const mediaImages = mediaSaves.map((s) => resolveAssetUrl(s.image));
+    const mediaTotalCount = allMediaSaves.length;
 
     const titleSummary = rawBundle.card?.titleSummary || rawBundle.title || "Curated Spotlight";
     const titleFeed = rawBundle.card?.titleFeed || formatTwoLineTitle(titleSummary);
@@ -494,6 +496,7 @@
         media3Feed: placeObj ? "Map" : (mediaLabels[3] || "View"),
         media3Summary: placeObj ? "Map" : (mediaLabels[3] || "View"),
         mediaImages,
+        mediaTotalCount,
         distance: rawBundle.card?.distance || (placeObj?.area ? placeObj.area : "Nearby"),
         placeName: textFor("map")?.title || rawBundle.card?.placeName || placeObj?.name || pills[0]?.label || titleSummary,
         address: rawBundle.card?.address || (placeObj?.area ? `• ${placeObj.area}` : `• ${orderedSaves.length} saves`),

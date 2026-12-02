@@ -595,11 +595,14 @@
       this.chipSource1.firstElementChild.textContent = this.content.source1;
       this.chipSource2.firstElementChild.textContent = this.content.source2;
       this.chipIntent.firstElementChild.textContent = this.content.intent;
-      this.mediaEls[0].firstElementChild.textContent = this.content.media0;
-      this.mediaEls[1].firstElementChild.textContent = this.content.media1;
-      this.mediaEls[2].firstElementChild.textContent = this.content.media2;
-      this.mediaEls[3].firstElementChild.textContent =
-        this.expandValue > 0.5 ? this.content.media3Summary : this.content.media3Feed;
+      const setMediaLabel = (idx, text) => {
+        const lbl = this.mediaEls[idx]?.querySelector(".sc-media-label");
+        if (lbl) lbl.textContent = text;
+      };
+      setMediaLabel(0, this.content.media0);
+      setMediaLabel(1, this.content.media1);
+      setMediaLabel(2, this.content.media2);
+      setMediaLabel(3, this.expandValue > 0.5 ? this.content.media3Summary : this.content.media3Feed);
       const mediaImages = Array.isArray(this.content.mediaImages) ? this.content.mediaImages : [];
       this.mediaEls.forEach((mEl, idx) => {
         const src = mediaImages[idx];
@@ -1112,40 +1115,71 @@
         chipGap
       );
 
-      // 4. Media Pills — 신규 컬러베리 A/B/C와 동일하게 4개의 140x140 원형 미디어 균등 겹침!
+      // 4. Media Pills — 보유 이미지 개수(1/2/3/4/5+)에 따라 캡슐 폭·개수·+배지 자동 전환
       const pillHoldFrac = this.genTuning.pillHold / 100;
       const mediaY = lerp(172, 120, e);
+      const hasDynamicMedia = Array.isArray(this.content.mediaImages);
+      const totalMedia = Number.isFinite(this.content.mediaTotalCount)
+        ? this.content.mediaTotalCount
+        : (hasDynamicMedia ? this.content.mediaImages.length : 5);
+      const visibleCount = hasDynamicMedia ? Math.max(1, Math.min(4, totalMedia)) : 4;
 
-      const mediaConfigs = [
-        { x: 18, w: 140, z: 8, baseOp: 1, stagger: 0 },
-        { x: 85, w: 140, z: 9, baseOp: 1, stagger: 0.05 },
-        { x: 155, w: 140, z: 10, baseOp: 1, stagger: 0.10 },
-        { x: 228, w: 140, z: 11, baseOp: 1, stagger: 0.15 }
-      ];
+      const layoutsByCount = {
+        1: [
+          { x: 18, w: 350, z: 8, stagger: 0 }
+        ],
+        2: [
+          { x: 18, w: 140, z: 8, stagger: 0 },
+          { x: 88, w: 280, z: 9, stagger: 0.06 }
+        ],
+        3: [
+          { x: 18, w: 140, z: 8, stagger: 0 },
+          { x: 88, w: 140, z: 9, stagger: 0.05 },
+          { x: 158, w: 210, z: 10, stagger: 0.10 }
+        ],
+        4: [
+          { x: 18, w: 140, z: 8, stagger: 0 },
+          { x: 85, w: 140, z: 9, stagger: 0.05 },
+          { x: 155, w: 140, z: 10, stagger: 0.10 },
+          { x: 228, w: 140, z: 11, stagger: 0.15 }
+        ]
+      };
+      const mediaConfigs = layoutsByCount[visibleCount] || layoutsByCount[4];
 
-      mediaConfigs.forEach((cfg, idx) => {
-        const el = this.mediaEls[idx];
+      this.mediaEls.forEach((el, idx) => {
+        const cfg = mediaConfigs[idx];
+        if (!cfg) {
+          el.style.display = "none";
+          return;
+        }
+        el.style.display = "flex";
         const start = pillHoldFrac + cfg.stagger;
         const p = g >= 0.996 ? 1 : clamp((g - start) / 0.36);
         const reveal = smoothstep(0, 1, p);
         const skel = 1 - reveal;
-        const scaleMorph = idx === 2 ? lerp(0.84, 1, cfg.baseOp) : 1;
 
-        el.style.transform = `translate3d(${cfg.x.toFixed(2)}px, ${mediaY.toFixed(2)}px, 0) scale(${scaleMorph.toFixed(3)})`;
+        el.style.transform = `translate3d(${cfg.x.toFixed(2)}px, ${mediaY.toFixed(2)}px, 0)`;
         el.style.width = cfg.w.toFixed(1) + "px";
         el.style.zIndex = String(cfg.z);
-        el.style.opacity = cfg.baseOp.toFixed(3);
+        el.style.opacity = "1";
         el.style.setProperty("--skeleton", skel.toFixed(3));
         el.style.setProperty("--pill-reveal", reveal.toFixed(3));
-        el.firstElementChild.style.opacity = reveal.toFixed(3);
-        el.firstElementChild.style.filter = reveal > 0.95 ? "" : `blur(${((1 - reveal) * 3).toFixed(2)}px)`;
+        const lbl = el.querySelector(".sc-media-label");
+        if (lbl) {
+          lbl.style.opacity = reveal.toFixed(3);
+          lbl.style.filter = reveal > 0.95 ? "" : `blur(${((1 - reveal) * 3).toFixed(2)}px)`;
+        }
       });
-      this.mediaEls[3].firstElementChild.textContent =
-        ec > 0.52 ? this.content.media3Summary : this.content.media3Feed;
+      const lastLabel = this.mediaEls[3]?.querySelector(".sc-media-label");
+      if (lastLabel) {
+        lastLabel.textContent = ec > 0.52 ? this.content.media3Summary : this.content.media3Feed;
+      }
 
+      const showPlus = totalMedia > 4;
       const plusScale = 1 + Math.max(0, e - 1) * 0.25;
+      this.mediaPlusEl.style.display = showPlus ? "" : "none";
       this.mediaPlusEl.style.transform = `translate3d(322.5px, ${(mediaY + 96).toFixed(2)}px, 0) scale(${plusScale.toFixed(3)})`;
-      this.mediaPlusEl.style.opacity = smoothstep(0.55, 0.88, g).toFixed(3);
+      this.mediaPlusEl.style.opacity = showPlus ? smoothstep(0.55, 0.88, g).toFixed(3) : "0";
 
       // 5. Bottom Summary Copy — Line Skeleton Bars + BlurReveal + Context-Chip Inline Highlight Pills!
       const feedSumAlpha = clamp(1 - ec * 2.5);

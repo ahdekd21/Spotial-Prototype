@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_SCREENSHOT = "에셋 png/앱스크린(스포셜 비활성화).png";
+  const DEFAULT_SCREENSHOT = "에셋 png/앱스크린(스포셜 비활성화)_점없음.png"; // 사진에 박혀 있던 점·라임 글로우를 지운 버전
 
   const DEFAULT_CONFIG = {
     inwardScale: 0.968,
@@ -149,7 +149,59 @@
   const MENU_MIN_PULL = 0.06;  // 이만큼 당긴 채 머무르면 메뉴
   const MENU_MAX_PULL = 0.5;   // 이보다 깊게 당기면 메뉴 없이 스플래시로
   const MENU_HOLD_MS = 280;
-  const MENU_OPEN_PX = 22;     // 안쪽으로 이만큼(논리 px)만 당겨도 메뉴가 열린다
+  const MENU_OPEN_PX = 34;     // 안쪽으로 이만큼(논리 px)만 당겨도 메뉴가 열린다 (그동안 점 1 → 점 2로 변한다)
+
+  // ── 스팟 점 모핑: 점 1(회색 원 16px) → 점 2(라임 물방울, 왼쪽으로 꼬리) ──
+  // 점 2 경로(Figma 320:390, 47×46)를 모두 큐빅 6구간으로 맞추고, 같은 각도의 원 위 점과 보간한다.
+  const ORB_C = [24.0, 22.9];
+  const ORB_R = 7.69;
+  const DROP_P0 = [14.3031, 27.7596];
+  const DROP_SEGS = (() => {
+    const L = (a, b) => [[a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], b];
+    const p1 = [14.3031, 18.0309], p2 = [16.1891, 15.9241], p3 = [31.3662, 15.505], p4 = [31.3662, 30.2855], p5 = [16.1891, 29.8663];
+    return [
+      [[11.824, 24.9904], [11.824, 20.8], p1],
+      L(p1, p2),
+      [[20.1904, 11.4546], [27.1244, 11.2631], p3],
+      [[35.4478, 19.5865], [35.4478, 26.2039], p4],
+      [[27.1244, 34.5273], [20.1904, 34.3358], p5],
+      L(p5, DROP_P0)
+    ];
+  })();
+  const CIRCLE_SEGS = (() => {
+    const ang = (pt) => Math.atan2(pt[1] - ORB_C[1], pt[0] - ORB_C[0]);
+    const on = (t) => [ORB_C[0] + ORB_R * Math.cos(t), ORB_C[1] + ORB_R * Math.sin(t)];
+    const anchors = [DROP_P0, ...DROP_SEGS.map((sg) => sg[2])];
+    let angles = anchors.map(ang);
+    // 물방울 경로의 진행 방향(화면 좌표에서 각도 증가)을 따라 한 바퀴로 맞춘다
+    for (let i = 1; i < angles.length; i++) {
+      while (angles[i] < angles[i - 1]) angles[i] += Math.PI * 2;
+    }
+    angles[angles.length - 1] = angles[0] + Math.PI * 2;
+    const segs = [];
+    for (let i = 0; i < 6; i++) {
+      const a0 = angles[i], a1 = angles[i + 1], d = a1 - a0;
+      const k = (4 / 3) * Math.tan(d / 4) * ORB_R;
+      const s0 = on(a0), s1 = on(a1);
+      segs.push([
+        [s0[0] - k * Math.sin(a0), s0[1] + k * Math.cos(a0)],
+        [s1[0] + k * Math.sin(a1), s1[1] - k * Math.cos(a1)],
+        s1
+      ]);
+    }
+    return { start: on(angles[0]), segs };
+  })();
+  const ease = (t) => t * t * (3 - 2 * t);
+  function orbPath(t) {
+    const m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const f = (pt) => `${pt[0].toFixed(3)} ${pt[1].toFixed(3)}`;
+    let d = `M${f(m(CIRCLE_SEGS.start, DROP_P0))}`;
+    for (let i = 0; i < 6; i++) {
+      const c = CIRCLE_SEGS.segs[i], q = DROP_SEGS[i];
+      d += `C${f(m(c[0], q[0]))} ${f(m(c[1], q[1]))} ${f(m(c[2], q[2]))}`;
+    }
+    return d + "Z";
+  }
 
   class SpotialEntryElement extends HTMLElement {
     constructor() {
@@ -411,9 +463,33 @@
                 </g>
               </svg>
 
-              <span class="se-pull-cue" aria-hidden="true">Pull to Spotialize</span>
               <button type="button" class="se-spot-hit" aria-label="측면 스팟 활성화 및 당기기">
-                <span class="se-spot-orb"></span>
+                <svg class="se-spot-orb" viewBox="0 0 47 46" fill="none" aria-hidden="true">
+                  <defs>
+                    <filter id="se-orb-glow" x="-8" y="-8" width="63" height="62" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+                      <feGaussianBlur stdDeviation="6.22188"/>
+                      <feComposite in2="hardAlpha" operator="out"/>
+                      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.933334 0 0 0 0 1 0 0 0 0.24 0" result="glow"/>
+                      <feBlend mode="normal" in="SourceGraphic" in2="glow"/>
+                    </filter>
+                    <linearGradient id="se-orb-lime" x1="15.9561" y1="15.2951" x2="31.1564" y2="30.4953" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#C7FF43"/><stop offset="1" stop-color="#9DFF8E"/>
+                    </linearGradient>
+                    <linearGradient id="se-orb-rim" x1="15.84" y1="20.18" x2="33.71" y2="27.17" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fff"/><stop offset="0.182323" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- 점 1: 회색 반투명 원 + 흰 그라데이션 테두리 -->
+                  <g class="se-orb-dot">
+                    <path class="se-morph-path" fill="#323232" fill-opacity="0.41" stroke="url(#se-orb-rim)" stroke-opacity="0.4" stroke-width="0.8"/>
+                  </g>
+                  <!-- 점 2: 라임 물방울 + 시안 글로우 -->
+                  <g class="se-orb-drop" filter="url(#se-orb-glow)">
+                    <path class="se-morph-path" fill="#A9FFDB" fill-opacity="0.22"/>
+                    <path class="se-morph-path" fill="url(#se-orb-lime)" fill-opacity="0.22" stroke="#CEFF5B" stroke-opacity="0.16" stroke-width="1.04"/>
+                  </g>
+                </svg>
               </button>
             </div>
 
@@ -454,6 +530,11 @@
       this.$spotDock = this.querySelector(".se-spot-dock");
       this.$spotHit = this.querySelector(".se-spot-hit");
       this.$spotIdleAura = this.querySelector(".se-spot-idle-aura");
+      this.$morphPaths = this.querySelectorAll(".se-morph-path");
+      this.$orbDot = this.querySelector(".se-orb-dot");
+      this.$orbDrop = this.querySelector(".se-orb-drop");
+      this.morph = 0;
+      this._setMorph(0);
       this.$menu = this.querySelector(".se-menu");
       this.$opts = Array.from(this.querySelectorAll(".se-opt"));
       this.$menuClose = this.querySelector(".se-menu-close");
@@ -559,6 +640,9 @@
           if (Math.abs(e.clientY - this.menuY0) / unitPx > 14) this.menuSlid = true;
           return;
         }
+        // 당기는 만큼 점 1 → 점 2(물방울)로 변한다
+        cancelAnimationFrame(this.morphRaf);
+        this._setMorph(Math.max(0, dx) / unitPx / MENU_OPEN_PX);
         // 살짝만 당겨도 바로 메뉴가 열린다. 그다음은 위아래로 밀어 고른다 (스플래시는 Ask to Spotial로)
         if (Math.max(0, dx) / unitPx >= MENU_OPEN_PX || Math.abs(dy) > 16) {
           this._openMenu(e.clientY);
@@ -594,6 +678,7 @@
         window.clearTimeout(this.holdTimer);
         try { this.$spotHit.releasePointerCapture(e.pointerId); } catch {}
 
+        if (!this.menuOpen) this._tweenMorph(0);
         if (this.menuOpen) {
           // 밀어서 고르고 놓으면 실행, 그냥 놓으면 메뉴가 남아 탭으로 고른다
           if (this.menuSlid) this._choose(MENU_OPTS[this.menuIdx]);
@@ -659,6 +744,27 @@
       });
     }
 
+    // ── 스팟 점 모핑 (0 = 점 1, 1 = 점 2) ──
+    _setMorph(t) {
+      this.morph = clamp(t, 0, 1);
+      const e = ease(this.morph);
+      const d = orbPath(e);
+      this.$morphPaths.forEach((el) => el.setAttribute("d", d));
+      if (this.$orbDot) this.$orbDot.style.opacity = (1 - e).toFixed(3);
+      if (this.$orbDrop) this.$orbDrop.style.opacity = e.toFixed(3);
+    }
+
+    _tweenMorph(to, ms = 320) {
+      cancelAnimationFrame(this.morphRaf);
+      const from = this.morph, t0 = performance.now();
+      const step = (now) => {
+        const k = clamp((now - t0) / ms, 0, 1);
+        this._setMorph(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) this.morphRaf = requestAnimationFrame(step);
+      };
+      this.morphRaf = requestAnimationFrame(step);
+    }
+
     // ── 스팟 메뉴 ──
     _highlight(i) {
       this.menuIdx = clamp(i, 0, MENU_OPTS.length - 1);
@@ -685,6 +791,7 @@
 
     _closeMenu(toIdle) {
       this.menuOpen = false;
+      this._tweenMorph(0, 1);
       this.$appLayer.classList.remove("is-menu");
       if (toIdle) this.setPhase("idle");
       else this._emitState();
@@ -737,13 +844,16 @@
       const aClamped = clamp(a, 0, 1);
       const p = clamp(this.pull, 0, 1);
       const splashVis = clamp((p - 0.14) / 0.86, 0, 1);
+      // 활성화만 된 상태(안 당김)에서는 기본 화면 그대로 + 스팟 점만 뜬다.
+      // 테두리 글로우·축소·포켓 같은 효과는 실제로 당기기 시작할 때부터 서서히 살아난다.
+      const fx = aClamped * clamp(p / 0.3, 0, 1);
 
-      this.style.setProperty("--act", aClamped.toFixed(4));
+      this.style.setProperty("--act", fx.toFixed(4));
       this.style.setProperty("--pull", p.toFixed(4));
       this.style.setProperty("--splash", splashVis.toFixed(4));
 
       // 앱 스크린 안쪽 축소 + 당기기 시 좌측 이동·블러·페이드아웃
-      const baseScale = lerp(1, this.config.inwardScale, a);
+      const baseScale = lerp(1, this.config.inwardScale, fx);
       const pullScale = lerp(baseScale, 0.84, Math.pow(p, 0.92));
       const pullShiftX = -p * 116; // 논리 px (안쪽/왼쪽으로 끌려감)
       const pullBlur = Math.pow(p, 1.15) * this.config.exitBlur;
@@ -755,22 +865,22 @@
 
       // 위아래 외곽 광학 왜곡 강도 실시간 반영 (활성화 시 살아나고 당기면 증폭)
       if (this.$displaceMap) {
-        const dispScale = this.config.rimDistort * clamp(aClamped + p * 0.85, 0, 1.6);
+        const dispScale = this.config.rimDistort * clamp(fx + p * 0.85, 0, 1.6);
         this.$displaceMap.setAttribute("scale", dispScale.toFixed(2));
       }
 
       // 우측 스팟 포켓: 화면 밖에서 차오르듯 봉긋하게 부풀어 오름 + 당길수록 깊게 신장
       const depth = this.config.pocketDepth;
-      const pocketProgress = clamp(a * 0.92 + p * 1.1, 0, 2.2);
-      const pkTranslateX = lerp(52, -p * 54, clamp(a, 0, 1.1));
+      const pocketProgress = clamp(fx * 0.92 + p * 1.1, 0, 2.2);
+      const pkTranslateX = lerp(52, -p * 54, fx);
       const pkScaleX = (0.18 + pocketProgress * 0.88 * depth);
-      const pkScaleY = 0.86 + clamp(a, 0, 1) * 0.14 + p * 0.24;
-      const pkOpacity = clamp(a * 1.15 * (1 - Math.max(0, p - 0.55) / 0.45), 0, 1);
+      const pkScaleY = 0.86 + fx * 0.14 + p * 0.24;
+      const pkOpacity = clamp(fx * 1.15 * (1 - Math.max(0, p - 0.55) / 0.45), 0, 1);
       this.$pocketSvg.style.transform = `translate3d(calc(${pkTranslateX.toFixed(2)} * var(--eu)), -50%, 0) scale(${pkScaleX.toFixed(3)}, ${pkScaleY.toFixed(3)})`;
       this.$pocketSvg.style.opacity = pkOpacity.toFixed(4);
 
       // 스팟 오브 위치: 당길수록 손가락 따라 왼쪽 이동 후 블러리하게 페이드아웃
-      const orbShiftX = -aClamped * 4 - p * 145;
+      const orbShiftX = -p * 145;
       const orbOpacity = clamp(1 - Math.max(0, p - 0.45) / 0.45, 0, 1);
       this.$spotHit.style.transform = `translate3d(calc(${orbShiftX.toFixed(2)} * var(--eu)), -50%, 0)`;
       this.$spotHit.style.opacity = orbOpacity.toFixed(4);

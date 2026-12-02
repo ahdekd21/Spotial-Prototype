@@ -640,6 +640,7 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 
 /* 비활성 시 우측 가장자리 미세 라임 오라 */
 .se-spot-idle-aura{
+  display:none;
   position:absolute;
   right:calc(-14 * var(--eu));
   top:50%;
@@ -670,83 +671,22 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   touch-action:none;
   -webkit-tap-highlight-color:transparent;
 }
+/* 스팟 점: 점 1(회색 원) ↔ 점 2(라임 물방울) 모핑 SVG. 원 중심이 화면 오른쪽 끝에서 20eu 안쪽 */
 .se-spot-orb{
-  position:relative;
-  width:calc(16 * var(--eu));
-  height:calc(16 * var(--eu));
-  margin-left:calc(28 * var(--eu));
-  border-radius:50%;
-  background:rgba(202,208,198,.72);
-  border:calc(1.2 * var(--eu)) solid rgba(255,255,255,.45);
-  box-shadow:0 0 calc(10 * var(--eu)) rgba(206,255,91,.28);
-  transition:
-    width 380ms cubic-bezier(.2,1.18,.32,1),
-    height 380ms cubic-bezier(.2,1.18,.32,1),
-    margin-left 380ms cubic-bezier(.2,1.18,.32,1),
-    background 320ms ease,
-    border-color 320ms ease,
-    box-shadow 360ms ease,
-    transform 240ms ease;
-}
-/* 활성화된 스팟 오브 (봉긋 올라온 포켓 안의 라임·시안 글래스 오브) */
-.se-app-layer.is-active .se-spot-orb{
-  width:calc(24 * var(--eu));
-  height:calc(24 * var(--eu));
-  margin-left:calc(8 * var(--eu));
-  background:radial-gradient(circle at 36% 32%,rgba(206,255,91,.82) 0%,rgba(122,174,88,.66) 54%,rgba(44,68,38,.78) 100%);
-  border:calc(1.6 * var(--eu)) solid rgba(206,255,91,.88);
-  box-shadow:
-    inset 0 0 calc(6 * var(--eu)) rgba(226,255,160,.65),
-    0 0 calc(16 * var(--eu)) rgba(206,255,91,.55),
-    0 0 calc(26 * var(--eu)) rgba(0,238,255,.32);
-  animation:se-orb-beckon 2.2s ease-in-out infinite;
-}
-@keyframes se-orb-beckon{
-  0%,100%{transform:translate3d(0,0,0) scale(1)}
-  50%{transform:translate3d(calc(-2.5 * var(--eu)),0,0) scale(1.07)}
-}
-.se-app-layer.is-dragging .se-spot-orb{
-  animation:none;
-  transform:scale(1.12);
-}
-
-/* 당기기 안내 미세 힌트 (활성화 직후 포켓 옆에 살짝 떠서 왼쪽 드래그 유도) */
-.se-pull-cue{
   position:absolute;
-  right:calc(44 * var(--eu));
-  top:50%;
-  transform:translate3d(calc(8 * var(--eu)),-50%,0);
-  width:calc(118 * var(--eu));
-  height:calc(32 * var(--eu));
-  display:grid;
-  place-items:center;
-  border-radius:calc(16 * var(--eu));
-  background:#ceff5b;
-  color:#000;
-  font-family:SpotialFamiljen,system-ui,sans-serif;
-  font-size:calc(14 * var(--eu));
-  font-weight:500;
-  letter-spacing:-.03em;
-  white-space:nowrap;
-  opacity:0;
+  left:calc(24 * var(--eu));
+  top:calc(50% - 22.9 * var(--eu));
+  width:calc(47 * var(--eu));
+  height:calc(46 * var(--eu));
+  overflow:visible;
   pointer-events:none;
-  transition:opacity 280ms ease,transform 320ms cubic-bezier(.22,.8,.24,1);
 }
-.se-app-layer.is-active:not(.is-dragging) .se-pull-cue{
-  opacity:1;
-  transform:translate3d(0,-50%,0);
-  animation:se-cue-nudge 1.9s ease-in-out infinite;
-}
-@keyframes se-cue-nudge{
-  0%,100%{transform:translate3d(0,-50%,0)}
-  50%{transform:translate3d(calc(-5 * var(--eu)),-50%,0)}
-}
+.se-orb-dot,.se-orb-drop{transition:none}
 
 /* ── 스팟 메뉴 (Figma 296:1624 · 296:2238): 그룹 (101.62, 510.19) 237.47 × 180.44 ── */
 .se-menu{position:absolute;inset:0;z-index:30;pointer-events:none;visibility:hidden}
 .se-app-layer.is-menu .se-menu{visibility:visible;pointer-events:auto}
-.se-app-layer.is-menu .se-pull-cue{opacity:0!important;animation:none!important}
-.se-app-layer.is-menu .se-spot-hit{opacity:0!important;transition:opacity 160ms}
+.se-app-layer.is-menu .se-spot-hit{opacity:0!important;transition:opacity 220ms ease}
 /* 메뉴 뒤 앱: 흐리고 위아래를 검게 누른다 */
 .se-app-layer .se-app-frame::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 380ms cubic-bezier(.22,.8,.24,1);
   background:linear-gradient(180deg,rgba(0,0,0,.8),transparent calc(285 * var(--eu))),linear-gradient(180deg,rgba(0,0,0,.55),transparent calc(285 * var(--eu))),

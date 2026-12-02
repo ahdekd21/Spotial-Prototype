@@ -6,6 +6,7 @@ import { Photo } from './Photo';
 import { Squircle } from './SmoothBox';
 import { themeVars } from './theme';
 import type { Save } from './types';
+import { VirtualAppScreen } from './VirtualAppScreen';
 import './SpotlightFull.css';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -96,10 +97,14 @@ export function SourceView({ save, theme, closing = false, morphing = false, onB
       </h1>
 
       <Squircle size={{ w: 384, h: 610 }} radii={[54, 54, 54, 54]} smoothing={0.7} className="sf-capture">
-        <div role="img" aria-label={capture ? 'Saved app screen' : 'App screen not available'}>
-          <Photo path={capture} className="sf-capture-shot" />
-          {capture && <Photo path={capture} className="sf-capture-shot sf-capture-soft" />}
-        </div>
+        {capture ? (
+          <div role="img" aria-label="Saved app screen">
+            <Photo path={capture} className="sf-capture-shot" />
+            <Photo path={capture} className="sf-capture-shot sf-capture-soft" />
+          </div>
+        ) : (
+          <VirtualAppScreen save={save} preview />
+        )}
       </Squircle>
 
     </div>

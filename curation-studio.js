@@ -830,8 +830,10 @@
       applySaveBtn.onclick = () => {
         const save = db._savesById.get(saveSelect.value);
         if (!save) return;
+        const matchedApp = engine.detectAppForSave(save);
+        if (engine.APPS[matchedApp]) activeApp = matchedApp;
         stateByApp[activeApp] = engine.mapSaveToAppScreen(activeApp, save, db);
-        statusEl.textContent = `${save.id} 데이터를 ${engine.APPS[activeApp].name} 슬롯에 반영했습니다.`;
+        statusEl.textContent = `${save.id} 데이터를 ${engine.APPS[activeApp].name} 슬롯에 자동 매핑해 반영했습니다.`;
         renderAll();
       };
       resetPresetBtn.onclick = () => {

@@ -1025,17 +1025,22 @@
   // 초기 폰트·에셋 레이아웃이 완전히 준비될 때까지 짧게 암전 후 부드럽게 회복 + Full 백그라운드 프리로드
   const bootCurtain = document.getElementById("boot-curtain");
   if (bootCurtain) {
+    let curtainCleared = false;
+    const clearCurtain = () => {
+      if (curtainCleared) return;
+      curtainCleared = true;
+      requestAnimationFrame(() => {
+        bootCurtain.classList.add("is-ready");
+        window.setTimeout(() => {
+          bootCurtain.remove();
+          preloadFullFrame();
+        }, 380);
+      });
+    };
     Promise.allSettled([document.fonts.ready]).then(() => {
-      window.setTimeout(() => {
-        requestAnimationFrame(() => {
-          bootCurtain.classList.add("is-ready");
-          window.setTimeout(() => {
-            bootCurtain.remove();
-            preloadFullFrame();
-          }, 380);
-        });
-      }, 240);
+      window.setTimeout(clearCurtain, 240);
     });
+    window.setTimeout(clearCurtain, 1200);
   } else {
     window.setTimeout(preloadFullFrame, 450);
   }

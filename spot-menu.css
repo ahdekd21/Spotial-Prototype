@@ -1,0 +1,91 @@
+/* On Screen Spot · 스팟 메뉴
+   Figma 01_On Screen Spot(Quick Memo) 296:1616 · 02_On Screen Spot(Shadowing) 296:2227 (440 × 956 좌표)
+   새 이미지 없이 레포의 앱 화면 한 장과 CSS로 그린다. */
+@font-face{font-family:SpotialFamiljen;src:url("../Font/Familjen_Grotesk/FamiljenGrotesk-VariableFont_wght.ttf");font-weight:400 700}
+
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{font-family:Outfit,SpotialFamiljen,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}
+img{display:block;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit}
+
+.sm{position:fixed;inset:0;display:grid;place-items:center;--p:0;--sx:0px;--ease:cubic-bezier(.22,.8,.24,1)}
+.art{position:relative;flex:none;width:440px;height:956px;overflow:hidden;isolation:isolate;background:#000;border-radius:49.839px;transform:scale(var(--fit,1));touch-action:none}
+.sm[data-device="phone"] .art{border-radius:0}
+.art > section{position:absolute;inset:0}
+.art > section > *,.art > button,.art > p{position:absolute}
+
+/* ── 앱: 당길수록 Figma처럼 432 × 934로 물러나며 '가로딤'으로 눌린다 ── */
+.app{left:0;top:0;width:440px;height:956px;border-radius:49.839px;overflow:hidden;
+  transform:scale(calc(1 - .0182 * var(--p)),calc(1 - .023 * var(--p)))}
+.app-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter 380ms var(--ease)}
+.app-dimmer{position:absolute;inset:0;mix-blend-mode:multiply;opacity:var(--p);background:linear-gradient(to left,rgba(0,0,0,.32),rgba(179,179,179,.32))}
+.feature-dim{left:0;top:0;width:440px;height:956px;pointer-events:none;opacity:calc(var(--p) * .55);
+  background:linear-gradient(180deg,rgba(0,0,0,.8),transparent 254px),linear-gradient(0deg,rgba(0,0,0,.8),transparent 477px)}
+.sm[data-step="menu"] .feature-dim{opacity:1;transition:opacity 380ms var(--ease);
+  background:linear-gradient(180deg,rgba(0,0,0,.8),transparent 285px),linear-gradient(180deg,rgba(0,0,0,.55),transparent 285px),
+    linear-gradient(0deg,rgba(0,0,0,.8),transparent 477px),linear-gradient(0deg,rgba(0,0,0,.55),transparent 477px),rgba(0,0,0,.12)}
+.sm[data-step="menu"] .app-shot{filter:blur(5px) brightness(.9)}
+
+/* ── 스팟 (296:705 → 296:747) ── */
+/* 쉬고 있을 때: 오른쪽 가장자리의 은은한 라임빛 */
+.edge-glow{left:410px;top:367px;width:44px;height:284px;pointer-events:none;opacity:calc(1 - var(--p));
+  background:radial-gradient(ellipse 50% 50% at 100% 50%,rgba(214,255,120,.75),rgba(206,255,91,0) 70%);filter:blur(5px);animation:glow-breathe 4.8s ease-in-out infinite}
+@keyframes glow-breathe{50%{filter:blur(5px) brightness(1.5)}}
+/* 당길수록 가장자리에 검은 홈이 파인다 */
+.pocket{left:388px;top:384px;width:64px;height:250px;pointer-events:none;opacity:var(--p);transform-origin:100% 50%;
+  transform:translateX(calc(26px * (1 - var(--p)))) scale(calc(.45 + .55 * var(--p)),calc(.75 + .25 * var(--p)));
+  background:radial-gradient(ellipse 42% 50% at 100% 50%,#000 0 45%,rgba(0,0,0,.6) 62%,rgba(0,0,0,0) 78%);filter:blur(3px)}
+.spot{left:426px;top:508.8px;width:0;height:0;transform:translateX(calc(-12.3px * var(--p) + var(--sx)))}
+.spot i{position:absolute;left:50%;top:50%;border-radius:50%;translate:-50% -50%}
+.spot-idle{width:15px;height:15px;background:rgba(214,214,214,.85);box-shadow:0 0 0 .6px rgba(255,255,255,.5);opacity:calc(1 - var(--p));animation:spot-pulse 2.4s ease-in-out infinite}
+.spot-active{width:30.4px;height:30.4px;opacity:var(--p);scale:calc(.5 + .5 * var(--p));
+  background:radial-gradient(circle at 38% 34%,#a6d873,#5d9a3d 55%,#2f5c22);box-shadow:0 0 0 1px rgba(214,255,120,.35),0 0 14px rgba(206,255,91,.45)}
+@keyframes spot-pulse{50%{scale:1.25}}
+.sm[data-step="menu"] .spot{opacity:0;transition:opacity 160ms}
+.spot-hit{left:370px;top:420px;width:70px;height:180px;z-index:8;background:none;border:0;padding:0;cursor:grab;touch-action:none}
+.spot-hit:focus-visible{outline:2px solid #ceff5b;outline-offset:-6px;border-radius:24px}
+/* 규격서 §10: 처음 쓸 때만 보이는 코치 알약 */
+.coach{left:280px;top:492.8px;width:118px;height:32px;border-radius:16px;background:#ceff5b;color:#000;display:grid;place-items:center;
+  font:500 14px/1 SpotialFamiljen,sans-serif;letter-spacing:-.03em;white-space:nowrap;pointer-events:none;opacity:calc(1 - var(--p) * 3);
+  animation:coach-in 700ms 600ms var(--ease) both,coach-nudge 2.6s 1.6s ease-in-out infinite}
+.sm[data-coached] .coach{display:none}
+@keyframes coach-in{from{opacity:0;translate:12px 0}}
+@keyframes coach-nudge{0%,70%,100%{translate:0 0}82%{translate:-6px 0}}
+
+/* ── 메뉴 (296:1624): 그룹 (101.62, 510.19) 237.47 × 180.44 ── */
+.s-menu{z-index:4;visibility:hidden;pointer-events:none}
+.sm[data-step="menu"] .s-menu{visibility:visible;pointer-events:auto}
+.menu{left:101.62px;top:510.19px;width:237.47px;height:180.44px}
+.opt{position:absolute;left:18.67px;width:200.14px;height:54.96px;border:1.244px solid transparent;border-radius:32px;padding:0 16.592px;
+  background:rgba(119,119,119,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  color:#fff;font:400 14.518px/1.4 Outfit,SpotialFamiljen,sans-serif;letter-spacing:-.5807px;white-space:nowrap;cursor:pointer;
+  opacity:0;translate:28px 0;scale:.9;
+  transition:opacity 260ms var(--ease),translate 420ms cubic-bezier(.2,.9,.25,1.1),scale 420ms cubic-bezier(.2,.9,.25,1.1),
+    left 240ms var(--ease),width 240ms var(--ease),border-color 200ms,color 200ms,font-size 200ms}
+.opt[data-opt="ask"]{top:0}
+.opt[data-opt="shadow"]{top:62.22px;height:55.997px}
+.opt[data-opt="memo"]{top:125.47px}
+.sm[data-step="menu"] .opt{opacity:.6;translate:0 0;scale:1}
+.sm[data-step="menu"] .opt[data-opt="shadow"]{transition-delay:40ms}
+.sm[data-step="menu"] .opt[data-opt="memo"]{transition-delay:80ms}
+.opt[aria-selected="true"]{left:0;width:237.47px;border-color:#d1ff67;color:#c3ff38;font-size:15.969px;letter-spacing:-.6388px}
+.sm[data-step="menu"] .opt[aria-selected="true"]{opacity:1}
+.opt.picked{animation:picked 420ms var(--ease)}
+@keyframes picked{40%{scale:1.06;box-shadow:0 0 24px rgba(206,255,91,.45)}}
+.opt:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}
+/* 296:1635: 스팟이 고른 항목 옆의 작은 점이 된다 */
+.menu-dot{left:347.39px;top:0;width:10.37px;height:10.37px;border-radius:50%;background:#c3ff38;box-shadow:0 0 12px rgba(206,255,91,.7);
+  transform:translateY(calc(var(--dot-y,537.67px) - 5.18px));opacity:0;transition:transform 260ms cubic-bezier(.3,1.3,.5,1),opacity 200ms}
+.sm[data-step="menu"] .menu-dot{opacity:1}
+.menu-close{left:198.1px;top:838.92px;width:42.31px;height:42.31px;border-radius:46px;border:0;padding:0;display:grid;place-items:center;cursor:pointer;
+  background:rgba(119,119,119,.11);opacity:0;transition:opacity 300ms 120ms}
+.menu-close svg{width:12.44px;height:12.44px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.sm[data-step="menu"] .menu-close{opacity:.6}
+
+.toast{left:50%;top:430px;z-index:9;margin:0;translate:-50% 8px;padding:10px 16px;border-radius:18px;background:rgba(30,32,28,.82);color:#fff;
+  font:400 14px/1.3 Outfit,SpotialFamiljen,sans-serif;letter-spacing:-.4px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 220ms,translate 300ms var(--ease);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast[data-show]{opacity:1;translate:-50% 0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}

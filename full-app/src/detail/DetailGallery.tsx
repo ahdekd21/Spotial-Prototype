@@ -48,10 +48,9 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
     if (track) track.scrollLeft = initialIndex * track.clientWidth;
   }, [initialIndex]);
 
-  // 상단 이미지 상세는 Full이 아래로 미끄러지며 열리고 닫힌다. (Feed 카드에서 직행 시에는 즉시 표시)
+  // 상단 이미지 상세는 Full이 아래로 미끄러지며 열리고 닫힌다. (카드 직행 모드에서는 Full이 없으므로 즉시 표시)
   useLayoutEffect(() => {
-    if (kind !== 'hero') return;
-    if (instantOpen && !closing) return;
+    if (kind !== 'hero' || instantOpen) return;
     return playHeroTransition(root.current!, shownIndex.current, closing);
   }, [kind, closing, instantOpen]);
 

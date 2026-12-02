@@ -63,6 +63,7 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
+  const [directMode, setDirectMode] = useState(false);
   const pendingOpenTimer = useRef<number>(0);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
   const collapsing = useRef<(Grab & { abort: () => void }) | null>(null); // 타일들이 카드로 모이는 중
@@ -184,8 +185,22 @@ export function DetailRoute() {
     setView(next);
   };
 
+  // 카드에서 이미지/Pill로 직행한 전용 화면에서 핀치줌아웃/뒤로가기 시 바로 카드 스크린으로 복귀
+  const exitDirectToFeed = () => {
+    if (exitingToSummary) return;
+    setExitingToSummary(true);
+    setHandlesHiddenForMorph(true);
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'spotial-exit-full' }, '*');
+    }
+  };
+
   // 손잡이를 끌면 밀기와 누르기가 함께 들어올 수 있어, 한 번만 뒤로 간다.
   const goBack = () => {
+    if (directMode && !view.original) {
+      exitDirectToFeed();
+      return;
+    }
     if (leaving.current) return;
     leaving.current = true;
     window.history.back();
@@ -287,25 +302,32 @@ export function DetailRoute() {
           chunks: studio && custom ? studioChunks(custom, msg.bundle.chunks) : undefined,
           run: (prev?.run ?? 0) + 1,
         }));
-        window.history.replaceState(entry({}), '');
+        if (target?.gallery === 'hero') {
+          // 카드 원형 이미지 직행 전용 모드: 중간 Full을 마운트하지 않고 갤러리만 단독 표시
+          setDirectMode(true);
+          setHandlesHiddenForMorph(false);
+          window.history.replaceState(entry({ gallery: 'hero' }), '');
+          setView({ gallery: 'hero' });
+          setShown({ gallery: 'hero' });
+        } else if (typeof target?.source === 'string' && target.source) {
+          // 카드 Pill 직행 전용 모드: 중간 Full을 마운트하지 않고 SourceView만 단독 표시
+          setDirectMode(true);
+          setHandlesHiddenForMorph(false);
+          window.history.replaceState(entry({ source: target.source }), '');
+          setView({ source: target.source });
+          setShown({ source: target.source });
+        } else {
+          setDirectMode(false);
+          window.history.replaceState(entry({}), '');
+        }
         requestAnimationFrame(() => {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
           requestAnimationFrame(() => setFromFeedPrompt(false));
         });
-        // 기존 Full 진입 시퀀스가 레이아웃을 완전히 잡은 뒤, 동일한 open() 경로로 자연스럽게 이어서 진입
-        if (target?.gallery === 'hero') {
-          pendingOpenTimer.current = window.setTimeout(() => {
-            open({ gallery: 'hero' });
-          }, 260);
-        } else if (typeof target?.source === 'string' && target.source) {
-          const sourceId = target.source;
-          pendingOpenTimer.current = window.setTimeout(() => {
-            open({ source: sourceId });
-          }, 260);
-        }
       } else if (msg.type === 'spotial-handles-landed') {
         setHandlesHiddenForMorph(false);
       } else if (msg.type === 'spotial-hide-full') {
+        setDirectMode(false);
         setView({});
         setShown(undefined);
         setOriginal(undefined);
@@ -460,19 +482,21 @@ export function DetailRoute() {
         setTalk(undefined);
       }}
     >
-      {/* Full은 아래에 그대로 두어 읽던 위치가 남는다. 재구성하면 key가 바뀌어 처음부터 다시 나타난다. */}
-      <SpotlightFull
-        key={`${card.id}:${asked?.run ?? 0}:${externalCard?.run ?? 0}`}
-        card={card}
-        chunks={chunks}
-        onSelectChunk={(chunk) => {
-          const gallery = galleryKind(chunk);
-          const face = chunk.faceId ?? faceOf(getSaves(chunk.saveIds), card.heroSaveId)?.id;
-          if (!face) return;
-          open(gallery ? { gallery } : { source: face, from: chunk.id });
-        }}
-        onOpenVibe={openVibe}
-      />
+      {/* 카드 직행 전용 모드(directMode)에서는 중간 Full 스크린을 마운트하지 않아 인터랙션·레이아웃 충돌을 원천 차단 */}
+      {!directMode && (
+        <SpotlightFull
+          key={`${card.id}:${asked?.run ?? 0}:${externalCard?.run ?? 0}`}
+          card={card}
+          chunks={chunks}
+          onSelectChunk={(chunk) => {
+            const gallery = galleryKind(chunk);
+            const face = chunk.faceId ?? faceOf(getSaves(chunk.saveIds), card.heroSaveId)?.id;
+            if (!face) return;
+            open(gallery ? { gallery } : { source: face, from: chunk.id });
+          }}
+          onOpenVibe={openVibe}
+        />
+      )}
       {shown?.source && (
         <SourceView
           key={shown.source}
@@ -505,6 +529,7 @@ export function DetailRoute() {
             shown.gallery === 'hero' ? Math.max(0, galleryChunk(card, 'hero').saveIds.indexOf(cover)) : 0
           }
           closing={!openKey}
+          instantOpen={directMode}
           onShow={
             shown.gallery === 'hero' ? (saveId) => setCovers((all) => ({ ...all, [card.id]: saveId })) : undefined
           }

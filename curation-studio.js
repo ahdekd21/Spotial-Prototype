@@ -91,15 +91,22 @@
     function setTab(which) {
       const isSim = which === "sim";
       tabSim.setAttribute("aria-selected", String(isSim));
-      tabDb.setAttribute("aria-selected", String(!isSim));
       viewSim.hidden = !isSim;
       viewDb.hidden = which !== "db";
-      tabDb.setAttribute("aria-selected",String(which==="db"));
+      tabDb.setAttribute("aria-selected", String(which === "db"));
       document.getElementById("view-library").hidden = which !== "library";
-      document.getElementById("tab-library").setAttribute("aria-selected",String(which==="library"));
-      if (!isSim && audit) renderDbList();
+      document.getElementById("tab-library").setAttribute("aria-selected", String(which === "library"));
+      const viewApps = document.getElementById("view-apps");
+      const tabApps = document.getElementById("tab-apps");
+      if (viewApps && tabApps) {
+        viewApps.hidden = which !== "apps";
+        tabApps.setAttribute("aria-selected", String(which === "apps"));
+      }
+      if (which === "db" && audit) renderDbList();
     }
     document.getElementById("tab-library").onclick = ()=>setTab("library");
+    const tabAppsBtn = document.getElementById("tab-apps");
+    if (tabAppsBtn) tabAppsBtn.onclick = () => setTab("apps");
     function renderLibrary() {
       const specs = {
         pill:[
@@ -706,6 +713,144 @@
       URL.revokeObjectURL(url);
     });
 
+    // ==================== 가상 앱스크린 탭 (파일럿 4종) ====================
+    function initAppScreensTab() {
+      const engine = window.SpotialAppScreens;
+      if (!engine || !db) return;
+      const appTabsEl = document.getElementById("vas-app-tabs");
+      const modeCleanBtn = document.getElementById("vas-mode-clean");
+      const modeBoxBtn = document.getElementById("vas-mode-box");
+      const saveSelect = document.getElementById("vas-save-select");
+      const applySaveBtn = document.getElementById("vas-apply-save");
+      const resetPresetBtn = document.getElementById("vas-reset-preset");
+      const copyJsonBtn = document.getElementById("vas-copy-json");
+      const statusEl = document.getElementById("vas-status");
+      const phoneMount = document.getElementById("vas-phone-mount");
+      const editorTitle = document.getElementById("vas-editor-title");
+      const editorSub = document.getElementById("vas-editor-sub");
+      const slotCountEl = document.getElementById("vas-slot-count");
+      const slotFieldsEl = document.getElementById("vas-slot-fields");
+      const thumbStripEl = document.getElementById("vas-thumb-strip");
+      if (!appTabsEl || !phoneMount) return;
+
+      const appIds = Object.keys(engine.APPS);
+      let activeApp = appIds[0];
+      let boxingMode = false;
+      const stateByApp = Object.fromEntries(appIds.map((id) => [id, { ...engine.APPS[id].preset }]));
+
+      // DB 저장물 선택 드롭다운 채우기
+      saveSelect.replaceChildren();
+      db.saves.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        const recApp = engine.detectAppForSave(s);
+        opt.textContent = `${s.id} · ${s.sourceApp || s.kind} · ${s.title.slice(0, 28)} → ${engine.APPS[recApp].name}`;
+        saveSelect.append(opt);
+      });
+
+      function renderPhoneView() {
+        phoneMount.replaceChildren(engine.renderPhone(activeApp, stateByApp[activeApp], { boxing: boxingMode }));
+      }
+
+      function renderThumbs() {
+        thumbStripEl.replaceChildren();
+        appIds.forEach((id) => {
+          const app = engine.APPS[id];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "vas-thumb-card";
+          btn.setAttribute("aria-pressed", String(id === activeApp));
+          const vp = document.createElement("div");
+          vp.className = "vas-thumb-viewport";
+          vp.append(engine.renderPhone(id, stateByApp[id], { boxing: boxingMode }));
+          const title = document.createElement("strong");
+          title.textContent = app.name;
+          const sub = document.createElement("small");
+          sub.style.color = "#586050";
+          sub.textContent = app.subtitle;
+          btn.append(vp, title, sub);
+          btn.addEventListener("click", () => {
+            activeApp = id;
+            renderAll();
+          });
+          thumbStripEl.append(btn);
+        });
+      }
+
+      function renderEditor() {
+        const app = engine.APPS[activeApp];
+        editorTitle.textContent = app.name;
+        editorSub.textContent = app.subtitle;
+        slotCountEl.textContent = `${app.fields.length} slots`;
+        slotFieldsEl.replaceChildren();
+        app.fields.forEach((f) => {
+          const wrap = document.createElement("label");
+          wrap.className = `vas-slot-field ${f.full ? "vas-slot-field--full" : ""}`;
+          wrap.textContent = f.label;
+          const input = document.createElement(f.type === "textarea" ? "textarea" : "input");
+          if (f.type !== "textarea") input.type = "text";
+          input.value = stateByApp[activeApp][f.key] ?? "";
+          input.addEventListener("input", () => {
+            stateByApp[activeApp][f.key] = input.value;
+            renderPhoneView();
+            renderThumbs();
+          });
+          wrap.append(input);
+          slotFieldsEl.append(wrap);
+        });
+      }
+
+      function renderTabs() {
+        appTabsEl.replaceChildren();
+        appIds.forEach((id) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cur-entry-btn";
+          btn.setAttribute("aria-pressed", String(id === activeApp));
+          btn.textContent = engine.APPS[id].name;
+          btn.addEventListener("click", () => {
+            activeApp = id;
+            renderAll();
+          });
+          appTabsEl.append(btn);
+        });
+        modeCleanBtn.setAttribute("aria-pressed", String(!boxingMode));
+        modeBoxBtn.setAttribute("aria-pressed", String(boxingMode));
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderPhoneView();
+        renderEditor();
+        renderThumbs();
+      }
+
+      modeCleanBtn.onclick = () => { boxingMode = false; renderAll(); };
+      modeBoxBtn.onclick = () => { boxingMode = true; renderAll(); };
+      applySaveBtn.onclick = () => {
+        const save = db._savesById.get(saveSelect.value);
+        if (!save) return;
+        stateByApp[activeApp] = engine.mapSaveToAppScreen(activeApp, save, db);
+        statusEl.textContent = `${save.id} 데이터를 ${engine.APPS[activeApp].name} 슬롯에 반영했습니다.`;
+        renderAll();
+      };
+      resetPresetBtn.onclick = () => {
+        stateByApp[activeApp] = { ...engine.APPS[activeApp].preset };
+        statusEl.textContent = `${engine.APPS[activeApp].name} 영어 프리셋으로 초기화했습니다.`;
+        renderAll();
+      };
+      copyJsonBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(JSON.stringify({ app: activeApp, slots: stateByApp[activeApp] }, null, 2));
+          statusEl.textContent = "현재 변주 슬롯 JSON을 복사했습니다.";
+        } catch {
+          statusEl.textContent = "클립보드 복사에 실패했습니다.";
+        }
+      };
+
+      renderAll();
+    }
+
     // 초기 부트스트랩
     (async () => {
       try {
@@ -714,6 +859,7 @@
         audit = api.auditDatabase(db);
         renderDbStats();
         renderLibrary();
+        initAppScreensTab();
         if (db.saves.length) { selectedSaveId=db.saves[0].id; renderDbDetail(audit.items[0]); }
         await runCuration();
         // 백그라운드 이미지 무결성 검사

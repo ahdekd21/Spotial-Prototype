@@ -1,0 +1,1019 @@
+/* ============================================================================
+   Spotial Virtual App Screen Engine — Pilot 4 Apps
+   Reverse-engineered from iOS reference screenshots (390x844 logical viewport)
+   Supports: English Presets, Slot Boxing Overlay, and DB Record Variations
+   ============================================================================ */
+
+.vas-phone {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  border-radius: 50px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), 0 0 0 8px #181a1d, 0 0 0 10px rgba(255, 255, 255, 0.08);
+  user-select: none;
+  flex: none;
+}
+.vas-phone * {
+  box-sizing: border-box;
+}
+.vas-phone p,
+.vas-phone h1,
+.vas-phone h2,
+.vas-phone h3 {
+  margin: 0;
+}
+
+/* iOS Status Bar */
+.vas-statusbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50px;
+  padding: 15px 26px 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 30;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  pointer-events: none;
+}
+.vas-statusbar--light {
+  color: #111;
+}
+.vas-status-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.vas-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.vas-battery {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 13px;
+  border-radius: 4px;
+  background: #f5d142;
+  color: #111;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Home Indicator */
+.vas-home-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: 136px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.72);
+  z-index: 35;
+  pointer-events: none;
+}
+.vas-phone--light .vas-home-bar {
+  background: rgba(17, 17, 17, 0.28);
+}
+
+/* === Slot Boxing Mode (visualizes every replaceable content/image slot) === */
+.vas-phone[data-boxing="true"] [data-slot] {
+  position: relative;
+  outline: 1.5px dashed #ceff5b !important;
+  outline-offset: 2px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(206, 255, 91, 0.08),
+    rgba(206, 255, 91, 0.08) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+.vas-phone--light[data-boxing="true"] [data-slot] {
+  outline-color: #2c6e00 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(72, 168, 0, 0.08),
+    rgba(72, 168, 0, 0.08) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+.vas-phone[data-boxing="true"] [data-slot]::after {
+  content: attr(data-slot);
+  position: absolute;
+  top: -10px;
+  left: 6px;
+  z-index: 25;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ceff5b;
+  color: #141b09;
+  font: 700 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.vas-img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2b3038, #1c2026);
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  padding: 12px;
+}
+
+/* ============================================================================
+   1. MESSAGES (iOS Dark Liquid Glass — ref: 문자.png)
+   ============================================================================ */
+.vas-msg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+}
+.vas-msg-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 54px 16px 12px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 60%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.vas-msg-back {
+  position: absolute;
+  left: 16px;
+  top: 56px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(38, 38, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.vas-msg-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.vas-msg-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #625b78 0%, #3d394c 100%);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+}
+.vas-msg-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vas-msg-pill {
+  margin-top: -8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(44, 44, 48, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.vas-msg-thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 146px 16px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: none;
+}
+.vas-msg-thread::-webkit-scrollbar {
+  display: none;
+}
+.vas-msg-time {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 4px 0 -4px;
+}
+.vas-msg-bubble {
+  max-width: 78%;
+  padding: 12px 15px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.38;
+  color: #fff;
+  background: #262629;
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.vas-msg-bubble--me {
+  background: #0a84ff;
+  align-self: flex-end;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 6px;
+}
+.vas-msg-bubble-title {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.vas-msg-link {
+  display: block;
+  margin-top: 4px;
+  color: #3693ff;
+  text-decoration: underline;
+  font-size: 14px;
+}
+.vas-msg-photo {
+  margin-top: 6px;
+  width: 220px;
+  height: 148px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.vas-msg-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vas-msg-composer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 16px 28px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.96) 72%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vas-msg-plus {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(44, 44, 48, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+.vas-msg-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(34, 34, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 15px;
+}
+
+/* ============================================================================
+   2. GOOGLE MAPS LOCATION SHEET (Dark — ref: 지도_로케이션.png)
+   ============================================================================ */
+.vas-maps {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #172130;
+  overflow: hidden;
+}
+.vas-maps-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background:
+    radial-gradient(circle at 28% 55%, rgba(69, 133, 210, 0.25), transparent 55%),
+    linear-gradient(135deg, #1b283b 0%, #101926 100%);
+  overflow: hidden;
+}
+.vas-maps-roads {
+  width: 100%;
+  height: 100%;
+  opacity: 0.48;
+}
+.vas-maps-sheet {
+  position: absolute;
+  top: 66px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #141517;
+  border-radius: 26px 26px 0 0;
+  padding: 10px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.vas-maps-sheet::-webkit-scrollbar {
+  display: none;
+}
+.vas-maps-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.26);
+  align-self: center;
+}
+.vas-maps-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.vas-maps-kicker {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 4px;
+}
+.vas-maps-title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.4px;
+  color: #fff;
+}
+.vas-maps-icons {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.vas-maps-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #27292d;
+  display: grid;
+  place-items: center;
+  color: #e4e7eb;
+}
+.vas-maps-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -6px;
+  font-size: 13.5px;
+  color: #aeb4bc;
+}
+.vas-maps-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vas-maps-stars {
+  color: #fbbc04;
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.vas-maps-status {
+  font-size: 13.5px;
+}
+.vas-maps-status strong {
+  color: #f28b82;
+  font-weight: 600;
+}
+.vas-maps-status strong.is-open {
+  color: #81c995;
+}
+.vas-maps-card {
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1a1c1f;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vas-maps-card-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.vas-maps-card-desc {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #c4c9d0;
+}
+.vas-maps-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.vas-maps-domain {
+  font-size: 12px;
+  color: #9aa0a6;
+}
+.vas-maps-visit {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #1b3d4a;
+  color: #9ad8ec;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.vas-maps-actions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vas-maps-actions::-webkit-scrollbar {
+  display: none;
+}
+.vas-maps-cta {
+  flex: none;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: #193640;
+  color: #a8e0f0;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.vas-maps-cta--primary {
+  background: #7ec2d6;
+  color: #091d24;
+}
+.vas-maps-photos {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  grid-template-rows: 136px 136px;
+  gap: 8px;
+}
+.vas-maps-photo {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #23262b;
+}
+.vas-maps-photo--main {
+  grid-row: 1 / span 2;
+}
+.vas-maps-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vas-maps-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.58);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.vas-maps-age {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.vas-maps-tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #9aa0a6;
+}
+.vas-maps-tabs span.is-active {
+  color: #84c4d8;
+  padding-bottom: 8px;
+  border-bottom: 2.5px solid #84c4d8;
+}
+.vas-maps-know {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e8eaed;
+}
+.vas-maps-new {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(129, 201, 149, 0.18);
+  color: #81c995;
+  font-size: 11px;
+}
+
+/* ============================================================================
+   3. INSTAGRAM REELS (Full-bleed Dark — ref: 릴스.png)
+   ============================================================================ */
+.vas-reels {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #0d0e10;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.vas-reels-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #1b1e23;
+}
+.vas-reels-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vas-reels-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vas-reels-scrim-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 130px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+.vas-reels-scrim-bot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 230px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+.vas-reels-top {
+  position: absolute;
+  top: 56px;
+  left: 16px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #fff;
+}
+.vas-reels-nav-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.vas-reels-nav-muted {
+  font-size: 20px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.56);
+}
+.vas-reels-friends {
+  display: inline-flex;
+  margin-left: -6px;
+}
+.vas-reels-friends i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  background: linear-gradient(135deg, #7c899a, #3b424d);
+  margin-left: -6px;
+  display: block;
+}
+.vas-reels-rail {
+  position: absolute;
+  right: 12px;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #fff;
+}
+.vas-reels-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.vas-reels-bottom {
+  position: absolute;
+  left: 16px;
+  right: 68px;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vas-reels-author {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.vas-reels-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, #feda75, #d62976, #962fbf);
+  flex: none;
+}
+.vas-reels-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #1f2228;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.vas-reels-handle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+.vas-reels-follow {
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.vas-reels-caption {
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: rgba(255, 255, 255, 0.94);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.vas-reels-commentbar {
+  height: 74px;
+  padding: 10px 14px 24px;
+  background: #0d0e10;
+  display: flex;
+  align-items: center;
+}
+.vas-reels-comment-pill {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #1c1e22;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+}
+
+/* ============================================================================
+   4. SAFARI WEB ARTICLE (Light iOS 26 — ref: 사파리_게시물.png)
+   ============================================================================ */
+.vas-safari {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  color: #111827;
+  display: flex;
+  flex-direction: column;
+}
+.vas-safari-header {
+  padding: 58px 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  flex: none;
+}
+.vas-safari-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: #111827;
+}
+.vas-safari-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.vas-safari-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 18px 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  scrollbar-width: none;
+}
+.vas-safari-body::-webkit-scrollbar {
+  display: none;
+}
+.vas-safari-card {
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vas-safari-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vas-safari-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: #eff4ff;
+  color: #2554d4;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.vas-safari-tag {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eff4ff;
+  color: #2554d4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.vas-safari-h1 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.6px;
+  color: #111827;
+}
+.vas-safari-lead {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #5b6472;
+}
+.vas-safari-callout {
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #2452d6;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.vas-safari-hero-img {
+  width: 100%;
+  height: 156px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+.vas-safari-hero-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vas-safari-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vas-safari-h2 {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.6px;
+  color: #111827;
+}
+.vas-safari-subcard {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vas-safari-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.vas-safari-domain-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.14);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* ============================================================================
+   Studio Tab Layout for Virtual App Screens (#view-apps)
+   ============================================================================ */
+.vas-workspace {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 16px;
+}
+@media (max-width: 960px) {
+  .vas-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+.vas-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background: #17191c;
+  border-radius: 18px;
+  border: 1px solid #2a2e33;
+}
+.vas-stage-scale {
+  transform: scale(0.92);
+  transform-origin: top center;
+  margin-bottom: -64px;
+}
+.vas-panel {
+  background: #fff;
+  border: 1px solid #d5d8ce;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vas-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.vas-slot-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #363c32;
+}
+.vas-slot-field--full {
+  grid-column: 1 / -1;
+}
+.vas-slot-field input,
+.vas-slot-field textarea,
+.vas-slot-field select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cdd2c6;
+  border-radius: 8px;
+  font: 500 13px/1.4 inherit;
+  color: #1d211b;
+  background: #fafbf9;
+}
+.vas-slot-field textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+.vas-thumb-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+.vas-thumb-card {
+  background: #fff;
+  border: 1.5px solid #d5d8ce;
+  border-radius: 14px;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+.vas-thumb-card[aria-pressed="true"] {
+  border-color: #253118;
+  box-shadow: 0 0 0 2px rgba(206, 255, 91, 0.55);
+}
+.vas-thumb-viewport {
+  position: relative;
+  width: 100%;
+  height: 295px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #17191c;
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+.vas-thumb-viewport .vas-phone {
+  transform: scale(0.34);
+  transform-origin: top center;
+  pointer-events: none;
+}

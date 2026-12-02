@@ -8,9 +8,11 @@
   <link rel="stylesheet" href="context-asset/context.css">
   <link rel="stylesheet" href="card-unit-asset/spotial-card.css">
   <link rel="stylesheet" href="curation-studio.css">
+  <link rel="stylesheet" href="curation-asset/app-screens.css">
   <script defer src="context-asset/context.js"></script>
   <script defer src="card-unit-asset/spotial-card.js"></script>
   <script defer src="curation-asset/catalog.js"></script>
+  <script defer src="curation-asset/app-screens.js"></script>
   <script defer src="curation-asset/library.js"></script>
   <script defer src="curation-asset/editor.js"></script>
   <script defer src="curation-asset/curation-engine.js"></script>
@@ -42,6 +44,7 @@
         <button type="button" id="tab-library" role="tab" aria-selected="true">Pill · Chunk 라이브러리</button>
         <button type="button" id="tab-db" role="tab" aria-selected="false">로우데이터 관리</button>
         <button type="button" id="tab-sim" role="tab" aria-selected="false">맥락별 조합</button>
+        <button type="button" id="tab-apps" role="tab" aria-selected="false">가상 앱스크린</button>
       </div>
     </div>
 
@@ -244,6 +247,47 @@
           </div>
         </aside>
       </div>
+    </section>
+
+    <!-- ==================== VIEW 4: 가상 앱스크린 (웹 리버스엔지니어링 · 영어 프리셋 · 슬롯 박싱) ==================== -->
+    <section hidden id="view-apps" aria-label="가상 앱스크린 라이브러리 및 변주 스튜디오">
+      <div class="cur-control-panel">
+        <div class="cur-row">
+          <span class="cur-row-label">앱 템플릿 (4종 파일럿)</span>
+          <div id="vas-app-tabs" class="cur-entry-pills" role="group" aria-label="앱 템플릿 선택"></div>
+          <div class="cur-mode-switch" role="group" aria-label="슬롯 박싱 표시">
+            <button type="button" id="vas-mode-clean" aria-pressed="true">영어 프리셋</button>
+            <button type="button" id="vas-mode-box" aria-pressed="false">슬롯 박싱</button>
+          </div>
+        </div>
+        <div class="cur-row">
+          <span class="cur-row-label">DB 변주 주입</span>
+          <select id="vas-save-select" aria-label="DB 저장물 선택" style="min-width:260px;padding:7px 10px;border-radius:8px;border:1px solid #cdd2c6;background:#fff;font-size:13px"></select>
+          <button type="button" id="vas-apply-save" class="cur-submit-btn">선택 저장물 반영</button>
+          <button type="button" id="vas-reset-preset" class="cur-ghost-btn">영어 프리셋 초기화</button>
+          <button type="button" id="vas-copy-json" class="cur-ghost-btn">변주 JSON 복사</button>
+          <span id="vas-status" style="font-size:12px;color:#586050"></span>
+        </div>
+      </div>
+
+      <div class="vas-workspace">
+        <div class="vas-stage">
+          <div class="vas-stage-scale" id="vas-phone-mount"></div>
+        </div>
+        <aside class="vas-panel">
+          <header class="panel-head" style="margin-bottom:0">
+            <div>
+              <h2 id="vas-editor-title" style="margin:0;font-size:18px">Messages</h2>
+              <small id="vas-editor-sub" style="color:#586050"></small>
+            </div>
+            <span id="vas-slot-count" class="state-badge">0 slots</span>
+          </header>
+          <div id="vas-slot-fields" class="vas-slot-grid"></div>
+        </aside>
+      </div>
+
+      <h3 style="margin:26px 0 8px;font-size:15px">파일럿 4종 한눈에 보기 (클릭하여 전환)</h3>
+      <div id="vas-thumb-strip" class="vas-thumb-strip"></div>
     </section>
   </main>
 </body>

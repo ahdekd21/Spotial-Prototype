@@ -23,7 +23,7 @@ spotial-card[embedded] .asset-form .sp-pill{
 }
 
 /* Circular platform badge (41x40 dark glass circle + crisp white SVG icon) */
-.sp-platform-badge{
+.asset-form .sp-platform-badge{
   flex:none;
   width:41px;
   height:40px;
@@ -33,7 +33,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   place-items:center;
   color:#fff;
 }
-.sp-platform-badge svg{
+.asset-form .sp-platform-badge svg{
   width:41px;
   height:40px;
   display:block;
@@ -44,14 +44,14 @@ spotial-card[embedded] .asset-form .sp-pill{
   --pill-glow-pos:50% 0%;
   border-radius:46px;
 }
-.sp-map-frame{
+.asset-form .sp-map-frame{
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
   pointer-events:none;
 }
-.sp-map-content{
+.asset-form .sp-map-content{
   position:relative;
   z-index:1;
   width:100%;
@@ -62,13 +62,13 @@ spotial-card[embedded] .asset-form .sp-pill{
   gap:10px;
   padding:0 22px;
 }
-.sp-map-pin{
+.asset-form .sp-map-pin{
   width:19px;
   height:23px;
   flex:none;
   filter:drop-shadow(0 0 12px rgba(0,0,0,0.16));
 }
-.sp-map-title{
+.asset-form .sp-map-title{
   font-family:Syncopate,sans-serif;
   font-weight:700;
   font-size:20px;
@@ -142,14 +142,14 @@ spotial-card[embedded] .asset-form .sp-pill{
   font-family:"Familjen Grotesk",Familjen,sans-serif;
   letter-spacing:-0.45px;
 }
-.sp-map-open-cta{
+.asset-form .sp-map-open-cta{
   font-size:16px;
   font-weight:700;
   line-height:1.1;
   color:#fff;
   white-space:nowrap;
 }
-.sp-map-open-sub{
+.asset-form .sp-map-open-sub{
   display:inline-flex;
   align-items:center;
   gap:5px;
@@ -159,12 +159,12 @@ spotial-card[embedded] .asset-form .sp-pill{
   line-height:1.15;
   color:rgba(255,255,255,0.88);
 }
-.sp-map-open-sub svg{
+.asset-form .sp-map-open-sub svg{
   width:9px;
   height:10px;
   flex:none;
 }
-.sp-map-open-sub span{
+.asset-form .sp-map-open-sub span{
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -178,7 +178,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   flex-direction:column;
   gap:6px;
 }
-.sp-note-label{
+.asset-form .sp-note-label{
   font-size:10px;
   font-weight:700;
   line-height:1.2;
@@ -186,7 +186,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   color:rgba(255,255,255,0.75);
   white-space:nowrap;
 }
-.sp-note-body{
+.asset-form .sp-note-body{
   font-size:16px;
   font-weight:700;
   line-height:1.18;
@@ -217,7 +217,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   flex-direction:column;
   gap:5px;
 }
-.sp-cal-title{
+.asset-form .sp-cal-title{
   font-size:16px;
   font-weight:700;
   line-height:1.18;
@@ -225,7 +225,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   color:#fff;
   white-space:nowrap;
 }
-.sp-cal-list{
+.asset-form .sp-cal-list{
   margin:0;
   padding:0;
   list-style:none;
@@ -238,17 +238,17 @@ spotial-card[embedded] .asset-form .sp-pill{
   letter-spacing:-0.32px;
   color:rgba(255,255,255,0.92);
 }
-.sp-cal-list li{
+.asset-form .sp-cal-list li{
   position:relative;
   padding-left:9px;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.sp-cal-list li:empty{
+.asset-form .sp-cal-list li:empty{
   display:none;
 }
-.sp-cal-list li::before{
+.asset-form .sp-cal-list li::before{
   content:"•";
   position:absolute;
   left:0;
@@ -263,14 +263,14 @@ spotial-card[embedded] .asset-form .sp-pill{
   gap:9px;
   padding:0 14px 0 18px;
 }
-.sp-action-copy{
+.asset-form .sp-action-copy{
   min-width:0;
   flex:1;
   display:flex;
   flex-direction:column;
   gap:2px;
 }
-.sp-action-line{
+.asset-form .sp-action-line{
   overflow:hidden;
   white-space:nowrap;
   font-size:11.5px;
@@ -279,24 +279,24 @@ spotial-card[embedded] .asset-form .sp-pill{
   letter-spacing:-0.2px;
   color:rgba(255,255,255,0.94);
 }
-.sp-action-line--main{
+.asset-form .sp-action-line--main{
   font-size:15.5px;
   font-weight:700;
   line-height:1.25;
   letter-spacing:-0.35px;
   color:#fff;
 }
-.sp-action-line.is-masked{
+.asset-form .sp-action-line.is-masked{
   -webkit-mask-image:linear-gradient(90deg,transparent 0%,#fff 10%,#fff 72%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0%,#fff 10%,#fff 72%,transparent 100%);
   padding-left:4px;
 }
-.sp-action-track{
+.asset-form .sp-action-track{
   display:inline-flex;
   gap:24px;
   will-change:transform;
 }
-.sp-action-track.moving{
+.asset-form .sp-action-track.moving{
   animation:cta-roll var(--duration,7s) linear infinite;
 }
 @keyframes cta-roll{
@@ -305,7 +305,7 @@ spotial-card[embedded] .asset-form .sp-pill{
 }
 
 /* === Content · Stack Pill (4-leaf clover clip-path + horizontal scroll stack) === */
-.sp-clover{
+.asset-form .sp-clover{
   position:relative;
   width:174px;
   height:180px;
@@ -314,7 +314,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   overflow:hidden;
   user-select:none;
 }
-.sp-clover-track{
+.asset-form .sp-clover-track{
   display:flex;
   width:100%;
   height:100%;
@@ -325,13 +325,13 @@ spotial-card[embedded] .asset-form .sp-pill{
   scrollbar-width:none;
   cursor:grab;
 }
-.sp-clover-track:active{
+.asset-form .sp-clover-track:active{
   cursor:grabbing;
 }
-.sp-clover-track::-webkit-scrollbar{
+.asset-form .sp-clover-track::-webkit-scrollbar{
   display:none;
 }
-.sp-clover-slide{
+.asset-form .sp-clover-slide{
   position:relative;
   flex:0 0 174px;
   width:174px;
@@ -340,7 +340,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   scroll-snap-stop:always;
   background:#34383b;
 }
-.sp-clover-slide img{
+.asset-form .sp-clover-slide img{
   position:absolute;
   inset:0;
   width:100%;
@@ -349,7 +349,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   display:block;
   pointer-events:none;
 }
-.sp-clover-slide::after{
+.asset-form .sp-clover-slide::after{
   content:"";
   position:absolute;
   inset:0;
@@ -357,7 +357,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   mix-blend-mode:multiply;
   pointer-events:none;
 }
-.sp-clover-caption{
+.asset-form .sp-clover-caption{
   position:absolute;
   z-index:1;
   left:24px;
@@ -379,14 +379,14 @@ spotial-card[embedded] .asset-form .sp-pill{
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
-.sp-clover-badge{
+.asset-form .sp-clover-badge{
   position:absolute;
   z-index:3;
   left:20px;
   top:121px;
   pointer-events:none;
 }
-.sp-clover-dots{
+.asset-form .sp-clover-dots{
   position:absolute;
   z-index:3;
   left:50%;
@@ -396,7 +396,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   align-items:center;
   gap:4px;
 }
-.sp-clover-dot{
+.asset-form .sp-clover-dot{
   width:5px;
   height:5px;
   padding:0;
@@ -407,13 +407,13 @@ spotial-card[embedded] .asset-form .sp-pill{
   cursor:pointer;
   transition:opacity 180ms ease,transform 180ms ease;
 }
-.sp-clover-dot[aria-current="true"]{
+.asset-form .sp-clover-dot[aria-current="true"]{
   opacity:1;
   transform:scale(1.1);
 }
 
 /* === Text · Stack Pill (2x2 double-capsule silhouette + higher-opacity card-tinted white + card-tinted deep black ink + horizontal scroll) === */
-.sp-text-pill{
+.asset-form .sp-text-pill{
   --pill-glow-pos:88% 14%;
   position:relative;
   width:174px;
@@ -428,7 +428,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   overflow:hidden;
   user-select:none;
 }
-.sp-text-track{
+.asset-form .sp-text-track{
   display:flex;
   width:100%;
   height:100%;
@@ -439,13 +439,13 @@ spotial-card[embedded] .asset-form .sp-pill{
   scrollbar-width:none;
   cursor:grab;
 }
-.sp-text-track:active{
+.asset-form .sp-text-track:active{
   cursor:grabbing;
 }
-.sp-text-track::-webkit-scrollbar{
+.asset-form .sp-text-track::-webkit-scrollbar{
   display:none;
 }
-.sp-text-slide{
+.asset-form .sp-text-slide{
   flex:0 0 174px;
   width:174px;
   height:180px;
@@ -456,7 +456,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   flex-direction:column;
   gap:8px;
 }
-.sp-text-title{
+.asset-form .sp-text-title{
   font-family:"Familjen Grotesk",Familjen,sans-serif;
   font-size:17px;
   font-weight:700;
@@ -468,7 +468,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
-.sp-text-body{
+.asset-form .sp-text-body{
   font-family:"Familjen Grotesk",Familjen,sans-serif;
   font-size:11.5px;
   font-weight:600;
@@ -481,7 +481,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
-.sp-text-dots{
+.asset-form .sp-text-dots{
   position:absolute;
   z-index:3;
   left:50%;
@@ -491,7 +491,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   align-items:center;
   gap:4px;
 }
-.sp-text-dot{
+.asset-form .sp-text-dot{
   width:5px;
   height:5px;
   padding:0;
@@ -502,7 +502,7 @@ spotial-card[embedded] .asset-form .sp-pill{
   cursor:pointer;
   transition:opacity 180ms ease,transform 180ms ease;
 }
-.sp-text-dot[aria-current="true"]{
+.asset-form .sp-text-dot[aria-current="true"]{
   opacity:1;
   transform:scale(1.1);
 }

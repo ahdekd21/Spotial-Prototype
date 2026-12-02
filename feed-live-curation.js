@@ -203,11 +203,14 @@
           summaryCopy: b.card.summaryCopy
         };
         if (typeof unit.syncContentDom === "function") unit.syncContentDom();
-        if (typeof unit.setSummaryPills === "function") {
+        // Lazy Pill mount: 초기 부팅 시 활성 카드(0번)만 Pill DOM 생성, 나머지 카드는 활성화될 때 지연 생성해 초기 렉 제거
+        unit._pillsMounted = false;
+        if (idx === 0 && typeof unit.setSummaryPills === "function") {
           const packed = packPillsForCard(b, db);
           if (packed.length) {
             unit._shownPillSaveIds = new Set(packed.map(p => p.saveId));
             unit.setSummaryPills(packed);
+            unit._pillsMounted = true;
           }
         }
         if (typeof unit.applyPalette === "function") unit.applyPalette();
@@ -216,6 +219,19 @@
           if (typeof unit.render === "function") unit.render();
         }
       });
+
+      const ensurePillsMounted = index => {
+        const len = units.length || 1;
+        const normIdx = ((index % len) + len) % len;
+        const unit = units[normIdx];
+        if (!unit || unit._pillsMounted || !unit._bundle || typeof unit.setSummaryPills !== "function") return;
+        const packed = packPillsForCard(unit._bundle, db);
+        if (packed.length) {
+          unit._shownPillSaveIds = new Set(packed.map(p => p.saveId));
+          unit.setSummaryPills(packed);
+          unit._pillsMounted = true;
+        }
+      };
 
       // 카드 하단 새로고침(↻) 클릭 시 미노출 Pill 조합으로 교체
       flow.addEventListener("spotial-card-refresh", e => {
@@ -242,7 +258,10 @@
       syncContextForIndex(flow.activeIndex || 0);
       flow.addEventListener("card-frame", e => {
         const nextIdx = e.detail?.activeIndex;
-        if (typeof nextIdx === "number") syncContextForIndex(nextIdx);
+        if (typeof nextIdx === "number") {
+          ensurePillsMounted(nextIdx);
+          syncContextForIndex(nextIdx);
+        }
       });
 
       return { db, bundles, entryKey };

@@ -142,6 +142,8 @@ html[data-keyboard] .phone #deck{opacity:.64}
 .sc-bones i[data-round]{--bone:linear-gradient(90deg,rgb(33 34 36 / 50%),rgb(127 130 138 / 50%));border-radius:999px}
 @keyframes bone-shine{from{background-position:130% 0,0 0}to{background-position:-90% 0,0 0}}
 .stage-overlay iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;background:transparent;overflow:hidden}
+/* Full 오버레이가 완전히 열려 있는 동안 가려진 뒤쪽 3D 피드와 맥락전달의 레이아웃·페인트 중단 */
+.phone.is-full-open #deck,.phone.is-full-open spotial-context{content-visibility:hidden}
 .boot-curtain{position:absolute;inset:0;z-index:50;background:#000;opacity:1;transition:opacity 340ms cubic-bezier(.22,1,.36,1);pointer-events:none}
 .boot-curtain.is-ready{opacity:0}
 @media(max-width:540px),(pointer:coarse){

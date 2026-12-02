@@ -1257,7 +1257,9 @@
       //    - data-pill-enter="sf" (feed-v2): SpotlightFull(.sf-cell / @keyframes sf-enter, 450ms, 80ms stagger, cubic-bezier(0.2,0.7,0.2,1))과 100% 동일한 기술적 구현!
       //    - 기본 모드 (기존 feed.html 보존): 기존 스크럽 연동 블러 전환 유지
       this.summaryWidgetsEl.style.pointerEvents = ec > 0.55 ? "auto" : "none";
-      this.summaryWidgetsEl.style.visibility = ec > 0.02 ? "visible" : "hidden";
+      const showWidgets = ec > 0.01;
+      this.summaryWidgetsEl.style.display = showWidgets ? "" : "none";
+      this.summaryWidgetsEl.style.visibility = showWidgets ? "visible" : "hidden";
       const useSfEnter = this.getAttribute("data-pill-enter") === "sf";
       if (useSfEnter) {
         const shouldShow = ec > 0.14;

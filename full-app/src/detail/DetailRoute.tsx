@@ -63,7 +63,7 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
-  const [directGalleryOpen, setDirectGalleryOpen] = useState(false);
+  const pendingOpenTimer = useRef<number>(0);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
   const collapsing = useRef<(Grab & { abort: () => void }) | null>(null); // 타일들이 카드로 모이는 중
   const [adopt, setAdopt] = useState(0);
@@ -180,7 +180,6 @@ export function DetailRoute() {
   }, []);
 
   const open = (next: View) => {
-    setDirectGalleryOpen(false);
     window.history.pushState(entry(next), '');
     setView(next);
   };
@@ -236,7 +235,10 @@ export function DetailRoute() {
       if (event.source !== window.parent || event.origin !== window.location.origin) return;
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'spotial-show-full' || msg.type === 'spotial-hide-full') collapsing.current?.abort();
+      if (msg.type === 'spotial-show-full' || msg.type === 'spotial-hide-full') {
+        window.clearTimeout(pendingOpenTimer.current);
+        collapsing.current?.abort();
+      }
       if (msg.type === 'spotial-show-full') {
         setAsked(null);
         setView({});
@@ -285,25 +287,22 @@ export function DetailRoute() {
           chunks: studio && custom ? studioChunks(custom, msg.bundle.chunks) : undefined,
           run: (prev?.run ?? 0) + 1,
         }));
-        if (target?.gallery === 'hero') {
-          setDirectGalleryOpen(true);
-          window.history.replaceState(entry({}), '');
-          window.history.pushState(entry({ gallery: 'hero' }), '');
-          setView({ gallery: 'hero' });
-          setShown({ gallery: 'hero' });
-        } else if (typeof target?.source === 'string' && target.source) {
-          setDirectGalleryOpen(false);
-          window.history.replaceState(entry({}), '');
-          window.history.pushState(entry({ source: target.source }), '');
-          setView({ source: target.source });
-          setShown({ source: target.source });
-        } else {
-          setDirectGalleryOpen(false);
-        }
+        window.history.replaceState(entry({}), '');
         requestAnimationFrame(() => {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
           requestAnimationFrame(() => setFromFeedPrompt(false));
         });
+        // 기존 Full 진입 시퀀스가 레이아웃을 완전히 잡은 뒤, 동일한 open() 경로로 자연스럽게 이어서 진입
+        if (target?.gallery === 'hero') {
+          pendingOpenTimer.current = window.setTimeout(() => {
+            open({ gallery: 'hero' });
+          }, 260);
+        } else if (typeof target?.source === 'string' && target.source) {
+          const sourceId = target.source;
+          pendingOpenTimer.current = window.setTimeout(() => {
+            open({ source: sourceId });
+          }, 260);
+        }
       } else if (msg.type === 'spotial-handles-landed') {
         setHandlesHiddenForMorph(false);
       } else if (msg.type === 'spotial-hide-full') {
@@ -506,7 +505,6 @@ export function DetailRoute() {
             shown.gallery === 'hero' ? Math.max(0, galleryChunk(card, 'hero').saveIds.indexOf(cover)) : 0
           }
           closing={!openKey}
-          instantOpen={directGalleryOpen}
           onShow={
             shown.gallery === 'hero' ? (saveId) => setCovers((all) => ({ ...all, [card.id]: saveId })) : undefined
           }

@@ -750,48 +750,17 @@
 
       this.shellEl.addEventListener("click", e => {
         const btn = e.target.closest("[data-action]");
-        if (btn) {
-          // Feed 안(embedded)에서는 Feed가 화살표를 받아 Full로 들어간다.
-          if (btn.dataset.action === "collapse") {
-            if (!this.hasAttribute("embedded")) this.setExpanded(false);
-          } else if (btn.dataset.action === "refresh") {
-            btn.classList.remove("spinning");
-            void btn.offsetWidth;
-            btn.classList.add("spinning");
-            this.dispatchEvent(new CustomEvent("spotial-card-refresh", { bubbles: true, composed: true, detail: { unit: this } }));
-            this.replayGeneration();
-          }
-          return;
-        }
-
-        if (!this.hasAttribute("embedded")) return;
-
-        // 상단 원형 이미지 모음 탭 → Full 상단 이미지 갤러리(누른 이미지와 동일한 saveId)로 직행
-        const mediaEl = e.target.closest(".sc-media-item");
-        if (mediaEl && mediaEl.dataset.mediaSaveId) {
-          e.stopPropagation();
-          this.dispatchEvent(
-            new CustomEvent("spotial-open-target", {
-              bubbles: true,
-              composed: true,
-              detail: { gallery: "hero", saveId: mediaEl.dataset.mediaSaveId }
-            })
-          );
-          return;
-        }
-
-        // 나머지 Pill 탭 → 해당 로우데이터의 SourceView로 직행 (스택 도트 버튼 제외)
-        if (e.target.closest(".sp-clover-dot, .sp-text-dot")) return;
-        const pillSlot = e.target.closest(".sc-widget.is-custom-pill");
-        if (pillSlot && pillSlot.dataset.saveId && this.expandValue > 0.45) {
-          e.stopPropagation();
-          this.dispatchEvent(
-            new CustomEvent("spotial-open-target", {
-              bubbles: true,
-              composed: true,
-              detail: { source: pillSlot.dataset.saveId }
-            })
-          );
+        if (!btn) return;
+        // Feed 안(embedded)에서는 Feed(card.js pointerup)가 화살표·새로고침·Pill 탭을 단일 처리한다.
+        if (this.hasAttribute("embedded")) return;
+        if (btn.dataset.action === "collapse") {
+          this.setExpanded(false);
+        } else if (btn.dataset.action === "refresh") {
+          btn.classList.remove("spinning");
+          void btn.offsetWidth;
+          btn.classList.add("spinning");
+          this.dispatchEvent(new CustomEvent("spotial-card-refresh", { bubbles: true, composed: true, detail: { unit: this } }));
+          this.replayGeneration();
         }
       });
     }

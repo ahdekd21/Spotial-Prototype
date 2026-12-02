@@ -15,6 +15,7 @@ type Props = {
   chunk: Chunk; // 보여 줄 저장들
   initialIndex?: number;
   closing?: boolean;
+  instantOpen?: boolean; // Feed 카드에서 직행할 때는 Full→Gallery 모핑을 생략하고 즉시 표시
   onShow?: (saveId: string) => void; // 보고 있는 이미지가 바뀔 때
   onBack: () => void;
 };
@@ -28,7 +29,7 @@ const SNAP_MS = 280;
 const IDLE_MS = 160; // 스크롤이 멈춘 뒤 이만큼 지나도 중간이면 가까운 장으로 붙인다
 
 // 상단 이미지 상세(103:192)와 Screenshots 상세(103:224). 이미지를 좌우로 넘긴다.
-export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = false, onShow, onBack }: Props) {
+export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = false, instantOpen = false, onShow, onBack }: Props) {
   const saves = getSaves(chunk.saveIds);
   const [index, setIndex] = useState(initialIndex);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -45,13 +46,14 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
   useLayoutEffect(() => {
     const track = root.current?.querySelector('.sf-gallery-track');
     if (track) track.scrollLeft = initialIndex * track.clientWidth;
-  }, []);
+  }, [initialIndex]);
 
-  // 상단 이미지 상세는 Full이 아래로 미끄러지며 열리고 닫힌다.
+  // 상단 이미지 상세는 Full이 아래로 미끄러지며 열리고 닫힌다. (Feed 카드에서 직행 시에는 즉시 표시)
   useLayoutEffect(() => {
     if (kind !== 'hero') return;
+    if (instantOpen && !closing) return;
     return playHeroTransition(root.current!, shownIndex.current, closing);
-  }, [kind, closing]);
+  }, [kind, closing, instantOpen]);
 
   // 닫으면 지금 보는 이미지가 Full의 상단 이미지가 된다.
   const shownId = saves[Math.min(index, saves.length - 1)]?.id;
@@ -129,6 +131,7 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
     };
   }, []);
   const save = saves[Math.min(index, saves.length - 1)];
+  if (!save) return null;
   const date = dateParts(save.savedAt);
   const link = (save.actions.find((action) => action.type === 'open_source') as { url?: string } | undefined)?.url;
 

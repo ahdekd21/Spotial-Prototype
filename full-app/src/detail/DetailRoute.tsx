@@ -63,6 +63,7 @@ export function DetailRoute() {
   const [view, setView] = useState<View>(start.startsWithVibe ? { vibe: true } : {});
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
+  const [directGalleryOpen, setDirectGalleryOpen] = useState(false);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
   const collapsing = useRef<(Grab & { abort: () => void }) | null>(null); // 타일들이 카드로 모이는 중
   const [adopt, setAdopt] = useState(0);
@@ -179,6 +180,7 @@ export function DetailRoute() {
   }, []);
 
   const open = (next: View) => {
+    setDirectGalleryOpen(false);
     window.history.pushState(entry(next), '');
     setView(next);
   };
@@ -284,11 +286,19 @@ export function DetailRoute() {
           run: (prev?.run ?? 0) + 1,
         }));
         if (target?.gallery === 'hero') {
+          setDirectGalleryOpen(true);
+          window.history.replaceState(entry({}), '');
+          window.history.pushState(entry({ gallery: 'hero' }), '');
           setView({ gallery: 'hero' });
           setShown({ gallery: 'hero' });
         } else if (typeof target?.source === 'string' && target.source) {
+          setDirectGalleryOpen(false);
+          window.history.replaceState(entry({}), '');
+          window.history.pushState(entry({ source: target.source }), '');
           setView({ source: target.source });
           setShown({ source: target.source });
+        } else {
+          setDirectGalleryOpen(false);
         }
         requestAnimationFrame(() => {
           window.parent.postMessage({ type: 'spotial-full-ready' }, '*');
@@ -496,6 +506,7 @@ export function DetailRoute() {
             shown.gallery === 'hero' ? Math.max(0, galleryChunk(card, 'hero').saveIds.indexOf(cover)) : 0
           }
           closing={!openKey}
+          instantOpen={directGalleryOpen}
           onShow={
             shown.gallery === 'hero' ? (saveId) => setCovers((all) => ({ ...all, [card.id]: saveId })) : undefined
           }

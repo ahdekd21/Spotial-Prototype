@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Spotial Spot">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>On Screen Spot · 스팟 메뉴 · Spotial</title>
+  <!-- Figma: 스포셜 바이브코딩 › On Screen Spot / Spotalizing (294:123) › 스팟 메뉴 296:1616 · 296:2227 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap">
+  <link rel="stylesheet" href="spot-menu-asset/spot-menu.css">
+  <script defer src="spot-menu-asset/spot-menu.js"></script>
+</head>
+<body>
+  <main class="sm" data-step="idle" aria-label="Spotial on-screen spot">
+    <div class="art">
+      <section class="s-app" aria-label="Todomate">
+        <div class="app">
+          <img class="app-shot" src="에셋 png/앱스크린(스포셜 비활성화).png" alt="Todomate: Trip prep to-do list">
+          <div class="app-dimmer" aria-hidden="true"></div>
+        </div>
+        <div class="feature-dim" aria-hidden="true"></div>
+        <div class="edge-glow" aria-hidden="true"></div>
+        <div class="pocket" aria-hidden="true"></div>
+        <div class="spot" aria-hidden="true"><i class="spot-idle"></i><i class="spot-active"></i></div>
+        <span class="coach" aria-hidden="true">Pull to Spotialize</span>
+      </section>
+
+      <!-- 스팟 메뉴: 살짝 당긴 채 위아래로 밀어 고른다 -->
+      <section class="s-menu" aria-label="Spot menu">
+        <div class="menu" role="listbox" aria-label="Choose a Spotial action">
+          <button type="button" class="opt" data-opt="ask" role="option">Ask to Spotial</button>
+          <button type="button" class="opt" data-opt="shadow" role="option">Shadowing</button>
+          <button type="button" class="opt" data-opt="memo" role="option">Quick Memo</button>
+        </div>
+        <span class="menu-dot" aria-hidden="true"></span>
+        <button type="button" class="menu-close" aria-label="Close"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+      </section>
+
+      <button type="button" class="spot-hit" aria-label="Spot: pull to open the Spotial menu"></button>
+      <p class="toast" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+</body>
+</html>

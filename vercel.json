@@ -4,6 +4,10 @@
     {
       "source": "/",
       "destination": "/feed.html"
+    },
+    {
+      "source": "/spot",
+      "destination": "/spot-menu.html"
     }
   ],
   "headers": [

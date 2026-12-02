@@ -47,12 +47,10 @@
     return packPillsFromList(bundle?.card?.pills || [], bundle?.full?.theme || bundle?.theme, db);
   }
 
-  // 새로고침(↻) 시 카드에 속하지만 현재 보이지 않던 다른 saveIds를 우선 선택해 새 6칸 Pill 조합 구성
   function buildAlternatePills(bundle, db, excludeIds) {
     const allIds = Array.isArray(bundle?.full?.saveIds) ? bundle.full.saveIds : [];
     const unseen = allIds.filter(id => !excludeIds.has(id));
     const seen = allIds.filter(id => excludeIds.has(id));
-    // 미노출 항목을 앞세우고, 6칸을 채울 만큼만 기존 항목 중 일부로 보충
     const rotated = [...unseen, ...seen.slice().reverse()];
     const pillList = [];
     const usedIds = new Set();
@@ -110,7 +108,6 @@
       if (isLarge) largeCount += 1;
     }
 
-    // 6칸 미만이면 액션/노트 변주로 빈칸 없이 패킹
     let padIdx = 0;
     while (units < 6 && rotated.length) {
       const sid = rotated[padIdx % rotated.length];
@@ -140,86 +137,120 @@
     if (typeof ctxEl.replay === "function") ctxEl.replay();
   }
 
+  // 단일 시나리오 라이브 상태 ("호텔에서 내일 여행 마저 준비 · Maps 진입")
+  const liveState = {
+    flow: null,
+    ctxEl: null,
+    db: null,
+    bundles: [],
+    history: [],
+    entryKey: "maps",
+    lastSyncedKey: null
+  };
+
+  function applyBundlesToFeed(bundles, db, { replayActive = false } = {}) {
+    const { flow, ctxEl } = liveState;
+    if (!flow || !Array.isArray(bundles) || !bundles.length) return;
+    liveState.bundles = bundles;
+    liveState.lastSyncedKey = null;
+
+    const units = Array.from(flow.querySelectorAll("spotial-card"));
+    const activeIdx = flow.activeIndex || 0;
+
+    flow.cards.forEach((card, idx) => {
+      const b = bundles[idx % bundles.length];
+      card.title = b.card.titleFeed;
+      card.spotlightId = b.spotlightId || b.id;
+      card.paletteId = b.paletteId;
+      card.theme = b.theme;
+      card.sources = [b.card.source1, b.card.source2].filter(Boolean);
+      card.intent = b.card.intent;
+      card.placeName = b.card.placeName;
+      card.address = b.card.address;
+      card.hours = b.card.hours;
+      card.noteQuote = b.card.noteQuote;
+      card._bundle = b;
+
+      const unit = units[idx];
+      if (!unit) return;
+      unit.activePaletteId = b.paletteId;
+      unit.fieldId = b.spotlightId || b.id;
+      unit._bundle = b;
+      unit._pillsMounted = false;
+      const liveWrap = unit.closest(".scf-live-card");
+      if (liveWrap) liveWrap.style.setProperty("--card-theme", b.theme);
+
+      unit.content = {
+        ...unit.content,
+        titleFeed: b.card.titleFeed,
+        titleSummary: b.card.titleSummary,
+        source1: b.card.source1,
+        source2: b.card.source2,
+        intent: b.card.intent,
+        media0: b.card.media0,
+        media1: b.card.media1,
+        media2: b.card.media2,
+        media3Feed: b.card.media3Feed,
+        media3Summary: b.card.media3Summary,
+        mediaImages: b.card.mediaImages || [],
+        mediaSaveIds: b.card.mediaSaveIds || [],
+        mediaTotalCount: b.card.mediaTotalCount ?? (b.card.mediaImages || []).length,
+        distance: b.card.distance,
+        placeName: b.card.placeName,
+        address: b.card.address,
+        hours: b.card.hours,
+        checkLine2: b.card.checkLine2,
+        noteLabel: b.card.noteLabel,
+        noteQuote: b.card.noteQuote,
+        actionLabel: b.card.actionLabel,
+        photoLabel: b.card.photoLabel,
+        summaryCopy: b.card.summaryCopy
+      };
+      if (typeof unit.syncContentDom === "function") unit.syncContentDom();
+      if ((idx === activeIdx || !unit.dormant) && typeof unit.setSummaryPills === "function") {
+        const packed = packPillsForCard(b, db);
+        if (packed.length) {
+          unit._shownPillSaveIds = new Set(packed.map(p => p.saveId));
+          unit.setSummaryPills(packed);
+          unit._pillsMounted = true;
+        }
+      }
+      if (typeof unit.applyPalette === "function") unit.applyPalette();
+      if (!unit.dormant) {
+        if (typeof unit.measureDynamicMetrics === "function") unit.measureDynamicMetrics();
+        if (typeof unit.render === "function") unit.render();
+        if (replayActive && idx === activeIdx && typeof unit.replayGeneration === "function") {
+          unit.replayGeneration();
+        }
+      }
+    });
+
+    const b0 = bundles[activeIdx % bundles.length];
+    if (b0 && ctxEl) {
+      liveState.lastSyncedKey = `${b0.id}:${liveState.history.length}`;
+      applyBundleToContext(ctxEl, b0);
+    }
+  }
+
   async function hydrate(flow, ctxEl) {
     const curation = window.SpotialCuration;
     const catalog = window.StudioCatalog;
     if (!flow || !curation || !catalog) return null;
 
+    liveState.flow = flow;
+    liveState.ctxEl = ctxEl;
+
     try {
       const [db] = await Promise.all([curation.loadDatabase(), catalog.load()]);
-      const params = new URLSearchParams(window.location.search);
-      const entryKey = params.get("entry") || "maps";
-      const bundles = curation.getEntryPresetBundles(entryKey, db);
+      liveState.db = db;
+      liveState.entryKey = "maps";
+      liveState.history = [];
+      const bundles = curation.getEntryPresetBundles("maps", db);
       if (!bundles.length) return null;
 
-      // flow.cards 및 이미 마운트된 <spotial-card> 유닛을 최신 DB 번들로 하이드레이션
+      applyBundlesToFeed(bundles, db, { replayActive: false });
+
       const units = Array.from(flow.querySelectorAll("spotial-card"));
-      flow.cards.forEach((card, idx) => {
-        const b = bundles[idx % bundles.length];
-        card.title = b.card.titleFeed;
-        card.spotlightId = b.spotlightId || b.id;
-        card.paletteId = b.paletteId;
-        card.theme = b.theme;
-        card.sources = [b.card.source1, b.card.source2].filter(Boolean);
-        card.intent = b.card.intent;
-        card.placeName = b.card.placeName;
-        card.address = b.card.address;
-        card.hours = b.card.hours;
-        card.noteQuote = b.card.noteQuote;
-        card._bundle = b;
-
-        const unit = units[idx];
-        if (!unit) return;
-        unit.activePaletteId = b.paletteId;
-        unit.fieldId = b.spotlightId || b.id;
-        unit._bundle = b;
-        const liveWrap = unit.closest(".scf-live-card");
-        if (liveWrap) liveWrap.style.setProperty("--card-theme", b.theme);
-
-        unit.content = {
-          ...unit.content,
-          titleFeed: b.card.titleFeed,
-          titleSummary: b.card.titleSummary,
-          source1: b.card.source1,
-          source2: b.card.source2,
-          intent: b.card.intent,
-          media0: b.card.media0,
-          media1: b.card.media1,
-          media2: b.card.media2,
-          media3Feed: b.card.media3Feed,
-          media3Summary: b.card.media3Summary,
-          mediaImages: b.card.mediaImages || [],
-          mediaSaveIds: b.card.mediaSaveIds || [],
-          mediaTotalCount: b.card.mediaTotalCount ?? (b.card.mediaImages || []).length,
-          distance: b.card.distance,
-          placeName: b.card.placeName,
-          address: b.card.address,
-          hours: b.card.hours,
-          checkLine2: b.card.checkLine2,
-          noteLabel: b.card.noteLabel,
-          noteQuote: b.card.noteQuote,
-          actionLabel: b.card.actionLabel,
-          photoLabel: b.card.photoLabel,
-          summaryCopy: b.card.summaryCopy
-        };
-        if (typeof unit.syncContentDom === "function") unit.syncContentDom();
-        // Lazy Pill mount: 초기 부팅 시 활성 카드(0번)만 Pill DOM 생성, 나머지 카드는 활성화될 때 지연 생성해 초기 렉 제거
-        unit._pillsMounted = false;
-        if (idx === 0 && typeof unit.setSummaryPills === "function") {
-          const packed = packPillsForCard(b, db);
-          if (packed.length) {
-            unit._shownPillSaveIds = new Set(packed.map(p => p.saveId));
-            unit.setSummaryPills(packed);
-            unit._pillsMounted = true;
-          }
-        }
-        if (typeof unit.applyPalette === "function") unit.applyPalette();
-        if (!unit.dormant) {
-          if (typeof unit.measureDynamicMetrics === "function") unit.measureDynamicMetrics();
-          if (typeof unit.render === "function") unit.render();
-        }
-      });
-
       const ensurePillsMounted = index => {
         const len = units.length || 1;
         const normIdx = ((index % len) + len) % len;
@@ -244,32 +275,60 @@
         unit.setSummaryPills(nextPacked);
       });
 
-      // 상단 맥락전달(spotial-context) 초기 동기화 + 카드 전환 시 자동 동기화
-      let lastSyncedBundleId = null;
-      const syncContextForIndex = index => {
-        const len = flow.cards.length || 1;
-        const normIdx = ((index % len) + len) % len;
-        const b = bundles[normIdx % bundles.length];
-        if (!b || b.id === lastSyncedBundleId) return;
-        lastSyncedBundleId = b.id;
-        applyBundleToContext(ctxEl, b);
-      };
-
-      syncContextForIndex(flow.activeIndex || 0);
+      // 카드 전환 시 상단 맥락전달 동기화
       flow.addEventListener("card-frame", e => {
         const nextIdx = e.detail?.activeIndex;
-        if (typeof nextIdx === "number") {
-          ensurePillsMounted(nextIdx);
-          syncContextForIndex(nextIdx);
-        }
+        if (typeof nextIdx !== "number" || !liveState.bundles.length) return;
+        ensurePillsMounted(nextIdx);
+        const len = flow.cards.length || 1;
+        const normIdx = ((nextIdx % len) + len) % len;
+        const b = liveState.bundles[normIdx % liveState.bundles.length];
+        const syncKey = `${b?.id}:${liveState.history.length}`;
+        if (!b || syncKey === liveState.lastSyncedKey) return;
+        liveState.lastSyncedKey = syncKey;
+        applyBundleToContext(ctxEl, b);
       });
 
-      return { db, bundles, entryKey };
+      return { db, bundles, entryKey: "maps" };
     } catch (err) {
       console.warn("[SpotialFeedLive] Live curation hydration skipped:", err);
       return null;
     }
   }
 
-  window.SpotialFeedLive = { hydrate };
+  // 시뮬레이터 텍스트/음성 발화로 실시간 맥락 구체화 (Gemini 우선 → 로컬 폴백)
+  async function refineContext(utterance) {
+    const text = String(utterance || "").trim();
+    const curation = window.SpotialCuration;
+    if (!text || !curation || !liveState.db || !liveState.flow) return null;
+
+    liveState.history.push(text);
+    try {
+      const result = await curation.curateWithContext({
+        entryKey: liveState.entryKey,
+        history: liveState.history,
+        mode: "gemini",
+        db: liveState.db
+      });
+      if (result?.bundles?.length) {
+        if (typeof liveState.flow.scrollToCard === "function" && liveState.flow.activeIndex !== 0) {
+          liveState.flow.scrollToCard(0);
+        }
+        applyBundlesToFeed(result.bundles, liveState.db, { replayActive: true });
+      }
+      return result;
+    } catch (err) {
+      console.warn("[SpotialFeedLive] Context refinement failed:", err);
+      return null;
+    }
+  }
+
+  function resetContext() {
+    if (!liveState.db || !window.SpotialCuration) return;
+    liveState.history = [];
+    const bundles = window.SpotialCuration.getEntryPresetBundles("maps", liveState.db);
+    applyBundlesToFeed(bundles, liveState.db, { replayActive: true });
+  }
+
+  window.SpotialFeedLive = { hydrate, refineContext, resetContext };
 })();

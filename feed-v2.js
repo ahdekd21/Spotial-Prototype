@@ -208,10 +208,19 @@
     if (placeholderEl) placeholderEl.hidden = Boolean(input.value);
   }
   syncInput();
-  function search() {
+  async function search() {
     input.blur();
-    const query = input.value.trim().toLowerCase();
-    if (!query) return hideResults();
+    const rawQuery = input.value.trim();
+    if (!rawQuery) return hideResults();
+    hideResults();
+    input.value = "";
+    syncInput();
+    if (window.SpotialFeedLive?.refineContext) {
+      await window.SpotialFeedLive.refineContext(rawQuery);
+      deck.focus();
+      return;
+    }
+    const query = rawQuery.toLowerCase();
     matches.replaceChildren();
     const words = query.match(/[\p{L}\p{N}]+/gu) || [];
     const seen = new Set();

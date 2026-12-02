@@ -113,28 +113,6 @@ function detectApp(save: Save): 'messages' | 'maps' | 'reels' | 'youtube' | 'not
   return 'safari';
 }
 
-function StatusBar({ light }: { light?: boolean }) {
-  return (
-    <div className={`vas-statusbar ${light ? 'vas-statusbar--light' : ''}`}>
-      <span className="vas-status-left">
-        3:14
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-          <path d="M11 1L1 5.4L5.5 6.8L6.9 11L11 1Z" />
-        </svg>
-      </span>
-      <span className="vas-status-right">
-        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor" aria-hidden="true">
-          <rect x="0" y="7" width="2.8" height="4" rx="0.8" />
-          <rect x="4" y="5" width="2.8" height="6" rx="0.8" />
-          <rect x="8" y="2.5" width="2.8" height="8.5" rx="0.8" />
-          <rect x="12" y="0" width="2.8" height="11" rx="0.8" />
-        </svg>
-        <span className="vas-battery">84</span>
-      </span>
-    </div>
-  );
-}
-
 // Tailored Bondi Day pilot overrides + automatic raw-data fallback for any save
 export function VirtualAppScreen({ save, preview = false }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -160,8 +138,6 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
 
   return (
     <div className={`vas-phone ${light ? 'vas-phone--light' : ''}`} style={frameStyle}>
-      <StatusBar light={light} />
-
       {app === 'messages' && (
         <div className="vas-msg">
           <div className="vas-msg-header">

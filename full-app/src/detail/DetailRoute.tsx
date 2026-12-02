@@ -566,10 +566,10 @@ export function DetailRoute() {
       <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
-        feedPair={feedPair}
-        landed={!handlesHiddenForMorph}
+        feedPair={feedPair && !directMode}
+        landed={directMode ? true : !handlesHiddenForMorph}
         mode={
-          handlesHiddenForMorph && !feedPair
+          !directMode && handlesHiddenForMorph && !feedPair
             ? 'hidden'
             : originalOpen
               ? 'hidden'

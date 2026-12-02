@@ -21,8 +21,6 @@ type Props = {
 };
 
 const TITLES: Record<GalleryKind, string> = { hero: 'Images', screenshots: 'Screenshots' };
-const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기(px)
-const SWIPE = 70;
 const PULL = 50; // 아래 손잡이를 위로 끌거나, 화면을 아래로 쓸어 닫는 거리
 const FLICK = 40; // 마우스로 끌어 다음 장으로 넘기는 거리
 const SNAP_MS = 280;
@@ -149,13 +147,11 @@ export function DetailGallery({ kind, card, chunk, initialIndex = 0, closing = f
         const from = start.current;
         start.current = null;
         if (!from) return;
-        const fromEdge = from.x - event.currentTarget.getBoundingClientRect().left < EDGE;
         const dx = event.clientX - from.x;
         const dy = event.clientY - from.y;
         if (Math.abs(dy) > Math.abs(dx)) {
           if (dy > PULL || (kind === 'hero' && dy < -PULL)) onBack();
-          // 앞 장이 있으면 가장자리에서 밀어도 이전 이미지로 넘긴다.
-        } else if (fromEdge && dx > SWIPE && index === 0) onBack();
+        }
       }}
     >
       <div

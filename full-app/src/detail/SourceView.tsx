@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import linkIcon from './assets/link.svg';
 import openIcon from './assets/open.svg';
 import { dateParts } from './compose';
@@ -33,12 +32,8 @@ type Props = {
   onOpenOriginal?: () => void;
 };
 
-const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기만 뒤로 가기로 본다(px).
-const SWIPE = 70;
-
 // 저장했던 원래 앱 화면을 보여 준다(콘텐츠 이미지를 크게 보는 화면이 아니다).
-export function SourceView({ save, theme, closing = false, morphing = false, onBack }: Props) {
-  const start = useRef<number | null>(null);
+export function SourceView({ save, theme, closing = false, morphing = false }: Props) {
   const date = dateParts(save.savedAt);
   // 앱 화면 캡처는 아직 데이터에 없다. 없으면 회색 자리표시이며, 콘텐츠 이미지로 채우지 않는다.
   const captures = save as Save & { appScreenAssetId?: string; savedScreenAssetId?: string };
@@ -51,19 +46,6 @@ export function SourceView({ save, theme, closing = false, morphing = false, onB
       style={themeVars(theme)}
       role="dialog"
       aria-label={save.title}
-      onPointerDown={(event) => {
-        // 둘째 손가락이 닿으면 핀치다. 밀어서 뒤로 가기로 보지 않는다.
-        if (!event.isPrimary) {
-          start.current = null;
-          return;
-        }
-        const left = event.currentTarget.getBoundingClientRect().left;
-        start.current = event.clientX - left < EDGE ? event.clientX : null;
-      }}
-      onPointerUp={(event) => {
-        if (start.current !== null && event.clientX - start.current > SWIPE) onBack();
-        start.current = null;
-      }}
     >
       <header className="sf-hero">
         <Photo path={save.image} />

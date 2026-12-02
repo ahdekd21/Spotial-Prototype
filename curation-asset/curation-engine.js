@@ -660,9 +660,10 @@
             : `[0ms 프리셋] 연관 보조 스포트라이트 #${idx + 1}`,
           context: {
             chips: {
-              place: entryCtx.context?.at || "Surry Hills",
+              place: entryCtx.context?.at || "Hotel · Surry Hills",
               time: entryCtx.context?.time || "21:40",
-              source: isPrimary ? (entryCtx.context?.from || "Maps") : undefined,
+              // 최초 피드(발화 전)에서는 카드를 넘겨도 진입 앱(Maps)을 하나로 일관되게 유지
+              source: entryCtx.context?.from || "Maps",
               intent: sp.intents?.[0] || entryCtx.context?.for?.[0] || "Plan"
             },
             text: {
@@ -722,12 +723,13 @@
       };
     }
 
-    // 한국어/영어 핵심 키워드 확장 매핑
+    // 한국어/영어 핵심 키워드 확장 매핑 (호텔 내일 여행 준비 시나리오 변주 대응)
     const SYNONYMS = [
-      [["피자", "pizza", "논나", "nonna", "저녁", "먹", "식당", "맛집", "eat", "food", "조던", "jordan", "커피", "coffee"], ["pizza", "nonna", "jordan", "coffee", "crown", "eat", "food", "margherita", "cafe"]],
-      [["본다이", "bondi", "바다", "해변", "beach", "산책", "walk", "내일", "tomorrow", "아침", "breakfast"], ["bondi", "coastal", "walk", "beach", "saltbush", "morning", "tomorrow"]],
-      [["선셋", "노을", "sunset", "하버", "harbour", "사진", "구도", "photo", "camera", "촬영", "공원", "park"], ["harbour", "sunset", "botanic", "photo", "camera", "composition", "golden", "view"]],
-      [["서큘러", "quay", "페리", "ferry", "새벽", "일출", "dawn", "sunrise", "인스타", "instagram", "맨리", "manly"], ["quay", "ferry", "manly", "dawn", "sunrise", "instagram", "october"]],
+      [["배고", "음식점", "음식", "피자", "pizza", "논나", "nonna", "저녁", "먹", "식당", "맛집", "hungry", "eat", "food", "dinner", "restaurant", "조던", "jordan", "커피", "coffee"], ["pizza", "nonna", "jordan", "coffee", "crown", "eat", "food", "margherita", "cafe"]],
+      [["유튜브", "youtube", "영상", "video", "브런치", "brunch", "아침", "breakfast"], ["youtube", "video", "breakfast", "bondi", "swim", "cafe", "brunch"]],
+      [["본다이", "bondi", "바다", "해변", "beach", "산책", "walk", "내일", "tomorrow"], ["bondi", "coastal", "walk", "beach", "saltbush", "morning", "tomorrow"]],
+      [["오늘", "갔던", "방문", "아까", "today", "visited", "went", "선셋", "노을", "sunset", "하버", "harbour", "사진", "구도", "photo", "camera", "촬영", "공원", "park"], ["harbour", "sunset", "botanic", "photo", "camera", "composition", "golden", "view"]],
+      [["특별", "일정", "예약", "호텔", "체크인", "비행", "이벤트", "schedule", "booking", "hotel", "flight", "event", "서큘러", "quay", "페리", "ferry", "새벽", "일출", "dawn", "sunrise", "인스타", "instagram", "맨리", "manly"], ["quay", "ferry", "manly", "dawn", "sunrise", "instagram", "hotel", "flight", "booking", "prep"]],
       [["선크림", "sunscreen", "쇼핑", "사야", "구매", "buy", "수건", "towel", "준비물", "짐", "pack", "kit", "체크"], ["sunscreen", "spf", "towel", "kit", "buy", "pack", "checklist", "todo", "ticket", "passport"]]
     ];
 
@@ -748,9 +750,11 @@
       ].filter(Boolean).join(" ").toLowerCase();
 
       let score = 0;
+      const srcLower = String(s.sourceApp || "").toLowerCase();
       for (const tok of tokens) {
         if (tok.length >= 2 && hay.includes(tok)) {
           score += (s.title || "").toLowerCase().includes(tok) ? 3 : 1.5;
+          if (srcLower && srcLower.includes(tok)) score += 4;
         }
       }
       return { save: s, score };
@@ -803,6 +807,9 @@
             relevanceScore: rel,
             reason: `[로컬 폴백] "${trimText(lastUtterance, 26)}" 키워드 매칭 점수 ${item.total.toFixed(1)}`,
             context: {
+              chips: {
+                source: topSave?.sourceApp || undefined
+              },
               text: {
                 caption: "Spotial Suggest",
                 speech: `방금 “${trimText(utterShort, 18)}” 맥락을 찾고 있었어요. ${item.sp.title} 관련 ${item.sortedIds.length}건을 묶었으니 ‘${trimText(topTitle, 14)}’부터 확인해 보세요.`,

@@ -27,22 +27,9 @@
   margin: 0;
 }
 
-/* iOS Status Bar */
+/* iOS Status Bar — hidden so it never overlaps the simulator phone's own status bar */
 .vas-statusbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 50px;
-  padding: 15px 26px 0 30px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 30;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  pointer-events: none;
+  display: none !important;
 }
 .vas-statusbar--light {
   color: #111;

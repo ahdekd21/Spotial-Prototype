@@ -269,10 +269,19 @@
     if (placeholderEl) placeholderEl.hidden = Boolean(input.value);
   }
   syncInput();
-  function search() {
+  async function search() {
     input.blur();
-    const query = input.value.trim().toLowerCase();
-    if (!query) return hideResults();
+    const rawQuery = input.value.trim();
+    if (!rawQuery) return hideResults();
+    hideResults();
+    input.value = "";
+    syncInput();
+    if (window.SpotialFeedLive?.refineContext) {
+      await window.SpotialFeedLive.refineContext(rawQuery);
+      deck.focus();
+      return;
+    }
+    const query = rawQuery.toLowerCase();
     matches.replaceChildren();
     const words = query.match(/[\p{L}\p{N}]+/gu) || [];
     const seen = new Set();
@@ -708,7 +717,7 @@
     for (const chip of wrap.querySelectorAll(".sc-chips-row .sc-chip")) {
       if (chip.style.display !== "none") add(chip.getBoundingClientRect(), true);
     }
-    const texts = ".sc-headline-summary, .sc-w-title, .sc-w-meta, .sc-w-quote, .sc-w-action, [data-bind='distance']";
+    const texts = ".sc-headline-summary, .sc-w-title, .sc-w-meta, .sc-w-quote, .sc-w-action, [data-bind='distance'], .sp-note-label, .sp-note-body, .sp-cal-title, .sp-action-line, .sp-map-title, .sp-text-title, .sp-text-body";
     for (const el of wrap.querySelectorAll(texts)) {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -818,13 +827,17 @@
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
     playSummaryFullChoreography(true, split);
 
-    // 2) 핸들 Smart Animate (Summary 카드 TR/BL → Full 스크린 모서리 TR/BL). Source View와 같은 시간·곡선
-    handles.move(true, SOURCE_HANDLE.ms, () => {
-      if (activeOverlay !== "full") return;
-      if (fullFrameWarm && fullFrame.contentWindow) {
-        landFullHandles();
-      }
-    }, SOURCE_HANDLE.ease);
+    // 2) 핸들 Smart Animate: 카드 직행(openTarget)일 때는 SourceView/Gallery 내부의 중앙 핸들만 쓰고 바깥 Full 핸들은 숨김
+    if (!openTarget) {
+      handles.move(true, SOURCE_HANDLE.ms, () => {
+        if (activeOverlay !== "full") return;
+        if (fullFrameWarm && fullFrame.contentWindow) {
+          landFullHandles();
+        }
+      }, SOURCE_HANDLE.ease);
+    } else if (typeof handles.hide === "function") {
+      handles.hide();
+    }
 
     // 3) 440ms 시점에 투명 배경 Full 스크린 진입 → Hero·타일이 순차 블러 리빌 (전체 ~1.6초)
     fullMorphTimers.push(
@@ -1009,6 +1022,21 @@
     } else if (msg.type === "spotial-vibe-match") {
       closeOverlay("vibe");
       const targetId = String(msg.cardId || "").toLowerCase();
+      const vibeQueryMap = {
+        gq_01: "아 배고프다, 근처 피자나 음식점 뭐 있지?",
+        gq_02: "내일 본다이 일정이랑 유튜브로 본 브런치 정리해줘",
+        gq_03: "오늘 갔던 하버 노을이랑 사진 스팟 어디였더라?",
+        gq_04: "하버 선셋 페리 시간표 확인",
+        gq_05: "조던이 문자로 추천한 맛집 보여줘",
+        gq_06: "내일 서큘러 키 특별한 일정이나 전시 있었나?",
+        gq_07: "내일 본다이 준비물이랑 체크리스트 확인",
+        gq_08: "유튜브로 봤던 본다이 브런치 갈 만한가?"
+      };
+      const queryText = (typeof msg.query === "string" && msg.query.trim()) || vibeQueryMap[targetId];
+      if (queryText && window.SpotialFeedLive?.refineContext) {
+        window.SpotialFeedLive.refineContext(queryText);
+        return;
+      }
       const vibeKeyword = {
         gq_01: "pizza",
         gq_02: "bondi",

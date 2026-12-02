@@ -141,6 +141,15 @@
     return { tl, br, bx0, by0, bx1, by1, r };
   }
 
+  // 스팟 메뉴 (Figma 296:1624): 항목 가운데 y는 440 × 956 좌표
+  const MENU_OPTS = ["ask", "shadow", "memo"];
+  const MENU_LABEL = { ask: "Ask to Spotial", shadow: "Shadowing", memo: "Quick Memo" };
+  const MENU_OPT_Y = [537.67, 600.41, 663.13];
+  const MENU_STEP = 46;        // 위아래로 이만큼 밀면 한 칸
+  const MENU_MIN_PULL = 0.06;  // 이만큼 당긴 채 머무르면 메뉴
+  const MENU_MAX_PULL = 0.5;   // 이보다 깊게 당기면 메뉴 없이 스플래시로
+  const MENU_HOLD_MS = 280;
+
   class SpotialEntryElement extends HTMLElement {
     constructor() {
       super();
@@ -164,6 +173,14 @@
       this.dragLastX = 0;
       this.dragLastT = 0;
       this.dragVx = 0;
+
+      // 스팟 메뉴 (Ask to Spotial · Shadowing · Quick Memo)
+      this.menuOpen = false;
+      this.menuIdx = 0;
+      this.menuIdx0 = 0;
+      this.menuY0 = 0;
+      this.menuSlid = false;
+      this.holdTimer = 0;
 
       this.snapIndex = 0;
       this.currentPhrase = "";
@@ -393,11 +410,21 @@
                 </g>
               </svg>
 
-              <span class="se-pull-cue" aria-hidden="true">← 안쪽으로 당기기</span>
+              <span class="se-pull-cue" aria-hidden="true">Pull to Spotialize</span>
               <button type="button" class="se-spot-hit" aria-label="측면 스팟 활성화 및 당기기">
                 <span class="se-spot-orb"></span>
               </button>
             </div>
+
+            <!-- 스팟 메뉴 (Figma 296:1616 · 296:2227): 살짝 당긴 채 위아래로 밀어 고른다 -->
+            <div class="se-menu" role="listbox" aria-label="Spotial 기능 선택">
+              <button type="button" class="se-opt" data-opt="ask" role="option">Ask to Spotial</button>
+              <button type="button" class="se-opt" data-opt="shadow" role="option">Shadowing</button>
+              <button type="button" class="se-opt" data-opt="memo" role="option">Quick Memo</button>
+              <span class="se-menu-dot" aria-hidden="true"></span>
+              <button type="button" class="se-menu-close" aria-label="메뉴 닫기"><svg viewBox="0 0 14 14"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+            </div>
+            <p class="se-toast" role="status" aria-live="polite"></p>
           </section>
         </div>
       `;
@@ -426,6 +453,10 @@
       this.$spotDock = this.querySelector(".se-spot-dock");
       this.$spotHit = this.querySelector(".se-spot-hit");
       this.$spotIdleAura = this.querySelector(".se-spot-idle-aura");
+      this.$menu = this.querySelector(".se-menu");
+      this.$opts = Array.from(this.querySelectorAll(".se-opt"));
+      this.$menuClose = this.querySelector(".se-menu-close");
+      this.$toast = this.querySelector(".se-toast");
 
       // 공간 블럭 생성
       this.$blocks = [];
@@ -492,9 +523,16 @@
         this.dragStartY = e.clientY;
         this.dragStartPull = this.pull;
         this.dragLastX = e.clientX;
+        this.dragLastY = e.clientY;
         this.dragLastT = performance.now();
         this.dragVx = 0;
         this.$appLayer.classList.add("is-dragging");
+        if (this.menuOpen) {
+          // 메뉴가 열린 채로 다시 잡으면 그 자리에서 위아래로 고른다
+          this.menuY0 = e.clientY;
+          this.menuIdx0 = this.menuIdx;
+          this.menuSlid = false;
+        }
       });
 
       this.$spotHit.addEventListener("pointermove", (e) => {
@@ -510,6 +548,27 @@
           this.dragMoved = true;
         }
         if (!this.dragMoved) return;
+
+        const unitPx = this.clientWidth / 440 || 1;
+        const dy = (e.clientY - this.dragStartY) / unitPx;
+        if (this.menuOpen) {
+          // 메뉴: 손가락 높이로 항목을 고른다 (MENU_STEP 논리 px마다 한 칸)
+          const i = this.menuIdx0 + Math.round((e.clientY - this.menuY0) / unitPx / MENU_STEP);
+          if (i !== this.menuIdx) { this._highlight(i); this.menuSlid = true; navigator.vibrate?.(6); }
+          if (Math.abs(e.clientY - this.menuY0) / unitPx > 14) this.menuSlid = true;
+          return;
+        }
+        // 살짝 당긴 채 위아래로 밀면 메뉴가 열린다 (끝까지 당기면 메뉴 없이 스플래시)
+        if (Math.abs(dy) > 16 && this.pull < MENU_MAX_PULL) {
+          this._openMenu(e.clientY);
+          return;
+        }
+        // 살짝 당긴 채 머무르면 메뉴가 열린다
+        window.clearTimeout(this.holdTimer);
+        this.holdTimer = window.setTimeout(() => {
+          if (this.dragging && !this.menuOpen && this.pull >= MENU_MIN_PULL && this.pull < MENU_MAX_PULL) this._openMenu(this.dragLastY);
+        }, MENU_HOLD_MS);
+        this.dragLastY = e.clientY;
 
         // 비활성 상태에서 바로 당겨도 활성화 + 당기기 자연스럽게 연결
         if (this.actTarget < 1) {
@@ -531,7 +590,23 @@
         if (!this.dragging) return;
         this.dragging = false;
         this.$appLayer.classList.remove("is-dragging");
+        window.clearTimeout(this.holdTimer);
         try { this.$spotHit.releasePointerCapture(e.pointerId); } catch {}
+
+        if (this.menuOpen) {
+          // 밀어서 고르고 놓으면 실행, 그냥 놓으면 메뉴가 남아 탭으로 고른다
+          if (this.menuSlid) this._choose(MENU_OPTS[this.menuIdx]);
+          return;
+        }
+
+        if (!this.dragMoved) {
+          // 탭: 스팟이 활성화되며 메뉴가 열린 채 남는다
+          if (this.phase === "idle" || this.phase === "active") {
+            if (this.phase === "idle") this.setPhase("active");
+            this._openMenu(e.clientY);
+            return;
+          }
+        }
 
         if (!this.dragMoved) {
           // 깔끔한 탭: 비활성 ↔ 활성화 토글
@@ -561,12 +636,77 @@
       this.$spotHit.addEventListener("pointerup", finishPointer);
       this.$spotHit.addEventListener("pointercancel", finishPointer);
 
+      // 메뉴 항목 · 닫기
+      this.$opts.forEach((el, i) => {
+        el.addEventListener("pointerenter", () => { if (!this.dragging && this.menuOpen) this._highlight(i); });
+        el.addEventListener("click", (e) => { e.stopPropagation(); this._highlight(i); this._choose(MENU_OPTS[i]); });
+      });
+      this.$menuClose.addEventListener("click", (e) => { e.stopPropagation(); this._closeMenu(true); });
+      this.addEventListener("keydown", (e) => {
+        if (!this.menuOpen) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); this._highlight(this.menuIdx + (e.key === "ArrowDown" ? 1 : -1)); }
+        if (e.key === "Enter") { e.preventDefault(); this._choose(MENU_OPTS[this.menuIdx]); }
+        if (e.key === "Escape") this._closeMenu(true);
+      });
+
       // 활성화된 상태에서 앱 화면 본체를 탭하면 비활성(idle)으로 부드럽게 복귀
       this.$appFrame.addEventListener("click", () => {
+        if (this.menuOpen) { this._closeMenu(true); return; }
         if (this.phase === "active" && !this.dragging && this.pull < 0.05) {
           this.setPhase("idle");
         }
       });
+    }
+
+    // ── 스팟 메뉴 ──
+    _highlight(i) {
+      this.menuIdx = clamp(i, 0, MENU_OPTS.length - 1);
+      this.$opts.forEach((el, k) => el.setAttribute("aria-selected", String(k === this.menuIdx)));
+      this.style.setProperty("--menu-dot-y", String(MENU_OPT_Y[this.menuIdx]));
+      if (this.menuOpen) this._emitState();
+    }
+
+    _openMenu(clientY) {
+      window.clearTimeout(this.holdTimer);
+      this.menuOpen = true;
+      this.menuY0 = clientY ?? this.dragStartY;
+      this.menuIdx0 = 0;
+      this.menuSlid = false;
+      this._highlight(0);
+      // 메뉴 뒤 앱은 '활성' 자세로 돌아와 어둡게 눌린다
+      this.phase = "active";
+      this.actTarget = 1;
+      this.pullTarget = 0;
+      this.$appLayer.classList.add("is-menu");
+      this._ensureLoop();
+      this._emitState();
+    }
+
+    _closeMenu(toIdle) {
+      this.menuOpen = false;
+      this.$appLayer.classList.remove("is-menu");
+      if (toIdle) this.setPhase("idle");
+      else this._emitState();
+    }
+
+    _choose(opt) {
+      const el = this.$opts[MENU_OPTS.indexOf(opt)];
+      el.classList.remove("is-picked"); void el.offsetWidth; el.classList.add("is-picked");
+      if (opt === "ask") {
+        // Ask to Spotial → 기존 스플래시(Spotializing)로
+        window.setTimeout(() => { this._closeMenu(false); this.setPhase("splash"); }, 220);
+        return;
+      }
+      // Shadowing · Quick Memo의 다음 화면은 아직 이 스튜디오에 없다: 고른 것을 알려 주고 앱으로 돌아온다
+      this._toast(`${MENU_LABEL[opt]} 선택`);
+      window.setTimeout(() => this._closeMenu(true), 360);
+    }
+
+    _toast(text) {
+      this.$toast.textContent = text;
+      this.$toast.classList.add("is-show");
+      window.clearTimeout(this._toastTimer);
+      this._toastTimer = window.setTimeout(() => this.$toast.classList.remove("is-show"), 1600);
     }
 
     _applyConfigStyles() {
@@ -851,6 +991,7 @@
         bubbles: true,
         detail: {
           phase: this.phase,
+          menu: this.menuOpen ? MENU_OPTS[this.menuIdx] : null,
           act: this.act,
           pull: this.pull,
           snapIndex: this.snapIndex,
@@ -862,6 +1003,7 @@
 
     // === Public Studio API ===
     setPhase(nextPhase) {
+      if (this.menuOpen) { this.menuOpen = false; this.$appLayer?.classList.remove("is-menu"); }
       this.phase = nextPhase;
       if (nextPhase === "idle") {
         this._stopScan();

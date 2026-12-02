@@ -713,19 +713,20 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 /* 당기기 안내 미세 힌트 (활성화 직후 포켓 옆에 살짝 떠서 왼쪽 드래그 유도) */
 .se-pull-cue{
   position:absolute;
-  right:calc(46 * var(--eu));
+  right:calc(44 * var(--eu));
   top:50%;
   transform:translate3d(calc(8 * var(--eu)),-50%,0);
-  padding:calc(5 * var(--eu)) calc(10 * var(--eu));
-  border-radius:999px;
-  background:rgba(0,0,0,.64);
-  border:calc(1 * var(--eu)) solid rgba(206,255,91,.42);
-  -webkit-backdrop-filter:blur(calc(8 * var(--eu)));
-  backdrop-filter:blur(calc(8 * var(--eu)));
-  color:#e9ffc0;
-  font-size:calc(11.5 * var(--eu));
-  font-weight:600;
-  letter-spacing:-.02em;
+  width:calc(118 * var(--eu));
+  height:calc(32 * var(--eu));
+  display:grid;
+  place-items:center;
+  border-radius:calc(16 * var(--eu));
+  background:#ceff5b;
+  color:#000;
+  font-family:SpotialFamiljen,system-ui,sans-serif;
+  font-size:calc(14 * var(--eu));
+  font-weight:500;
+  letter-spacing:-.03em;
   white-space:nowrap;
   opacity:0;
   pointer-events:none;
@@ -740,3 +741,67 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   0%,100%{transform:translate3d(0,-50%,0)}
   50%{transform:translate3d(calc(-5 * var(--eu)),-50%,0)}
 }
+
+/* ── 스팟 메뉴 (Figma 296:1624 · 296:2238): 그룹 (101.62, 510.19) 237.47 × 180.44 ── */
+.se-menu{position:absolute;inset:0;z-index:30;pointer-events:none;visibility:hidden}
+.se-app-layer.is-menu .se-menu{visibility:visible;pointer-events:auto}
+.se-app-layer.is-menu .se-pull-cue{opacity:0!important;animation:none!important}
+.se-app-layer.is-menu .se-spot-hit{opacity:0!important;transition:opacity 160ms}
+/* 메뉴 뒤 앱: 흐리고 위아래를 검게 누른다 */
+.se-app-layer .se-app-frame::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 380ms cubic-bezier(.22,.8,.24,1);
+  background:linear-gradient(180deg,rgba(0,0,0,.8),transparent calc(285 * var(--eu))),linear-gradient(180deg,rgba(0,0,0,.55),transparent calc(285 * var(--eu))),
+    linear-gradient(0deg,rgba(0,0,0,.8),transparent calc(477 * var(--eu))),linear-gradient(0deg,rgba(0,0,0,.55),transparent calc(477 * var(--eu))),rgba(0,0,0,.14)}
+.se-app-layer.is-menu .se-app-frame::after{opacity:1}
+.se-app-shot{transition:filter 380ms cubic-bezier(.22,.8,.24,1)}
+.se-app-layer.is-menu .se-app-shot{filter:blur(calc(5 * var(--eu))) brightness(.9)}
+.se-opt{
+  position:absolute;
+  left:calc((101.62 + 18.67) * var(--eu));
+  width:calc(200.14 * var(--eu));
+  height:calc(54.96 * var(--eu));
+  border:calc(1.244 * var(--eu)) solid transparent;
+  border-radius:calc(32 * var(--eu));
+  padding:0 calc(16.592 * var(--eu));
+  background:rgba(119,119,119,.5);
+  -webkit-backdrop-filter:blur(calc(12 * var(--eu)));
+  backdrop-filter:blur(calc(12 * var(--eu)));
+  color:#fff;
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif;
+  font-size:calc(14.518 * var(--eu));
+  line-height:1.4;
+  letter-spacing:-.04em;
+  white-space:nowrap;
+  cursor:pointer;
+  opacity:0;
+  transform:translate3d(calc(28 * var(--eu)),0,0) scale(.9);
+  transition:opacity 260ms cubic-bezier(.22,.8,.24,1),transform 420ms cubic-bezier(.2,.9,.25,1.1),
+    left 240ms cubic-bezier(.22,.8,.24,1),width 240ms cubic-bezier(.22,.8,.24,1),border-color 200ms,color 200ms,font-size 200ms;
+}
+.se-opt[data-opt="ask"]{top:calc(510.19 * var(--eu))}
+.se-opt[data-opt="shadow"]{top:calc((510.19 + 62.22) * var(--eu));height:calc(55.997 * var(--eu))}
+.se-opt[data-opt="memo"]{top:calc((510.19 + 125.47) * var(--eu))}
+.se-app-layer.is-menu .se-opt{opacity:.6;transform:none}
+.se-app-layer.is-menu .se-opt[data-opt="shadow"]{transition-delay:40ms}
+.se-app-layer.is-menu .se-opt[data-opt="memo"]{transition-delay:80ms}
+.se-opt[aria-selected="true"]{left:calc(101.62 * var(--eu));width:calc(237.47 * var(--eu));border-color:#d1ff67;color:#c3ff38;font-size:calc(15.969 * var(--eu))}
+.se-app-layer.is-menu .se-opt[aria-selected="true"]{opacity:1}
+.se-opt.is-picked{animation:se-picked 420ms cubic-bezier(.22,.8,.24,1)}
+@keyframes se-picked{40%{transform:scale(1.06);box-shadow:0 0 calc(24 * var(--eu)) rgba(206,255,91,.45)}}
+.se-opt:focus-visible{outline:2px solid #ceff5b;outline-offset:3px}
+/* 296:1635: 스팟이 고른 항목 옆의 작은 점이 된다 */
+.se-menu-dot{position:absolute;left:calc(347.39 * var(--eu));top:0;width:calc(10.37 * var(--eu));height:calc(10.37 * var(--eu));border-radius:50%;
+  background:#c3ff38;box-shadow:0 0 calc(12 * var(--eu)) rgba(206,255,91,.7);
+  transform:translate3d(0,calc((var(--menu-dot-y,537.67) - 5.18) * var(--eu)),0);opacity:0;
+  transition:transform 260ms cubic-bezier(.3,1.3,.5,1),opacity 200ms}
+.se-app-layer.is-menu .se-menu-dot{opacity:1}
+.se-menu-close{position:absolute;left:calc(198.1 * var(--eu));top:calc(838.92 * var(--eu));width:calc(42.31 * var(--eu));height:calc(42.31 * var(--eu));
+  border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(119,119,119,.11);
+  opacity:0;transition:opacity 300ms 120ms}
+.se-menu-close svg{width:calc(12.44 * var(--eu));height:calc(12.44 * var(--eu));fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+.se-app-layer.is-menu .se-menu-close{opacity:.6}
+.se-toast{position:absolute;left:50%;top:calc(430 * var(--eu));z-index:31;margin:0;transform:translate3d(-50%,calc(8 * var(--eu)),0);
+  padding:calc(10 * var(--eu)) calc(16 * var(--eu));border-radius:calc(18 * var(--eu));background:rgba(30,32,28,.82);color:#fff;
+  font-family:Outfit,SpotialFamiljen,system-ui,sans-serif;font-size:calc(14 * var(--eu));white-space:nowrap;opacity:0;pointer-events:none;
+  -webkit-backdrop-filter:blur(calc(12 * var(--eu)));backdrop-filter:blur(calc(12 * var(--eu)));
+  transition:opacity 220ms,transform 300ms cubic-bezier(.22,.8,.24,1)}
+.se-toast.is-show{opacity:1;transform:translate3d(-50%,0,0)}

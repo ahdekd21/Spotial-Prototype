@@ -136,3 +136,10 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 ## 작업 방식
 - 작은 단위로 커밋한다. `npm run build`가 통과해야 커밋한다.
 - `match.ts`에는 가이드 질문 8개 전부에 대한 테스트를 둔다(정답 발화 + 변형 발화 2개씩).
+
+## 큐레이션 브랜치 — 최신화 메모
+- 맥락칩(At·For·의도)은 카드마다 바뀌지 않는다. 묶음 전체에서 한 번 정하고(`feed-live-curation.js`의 `contextBundle`), 사용자가 입력으로만 바꾼다.
+- 하단 입력창에 들어가면 카드가 입력 행 바로 위까지 올라온다(`feedInput.ts`의 `lift()` → `--typing-lift`).
+- 재생성(↻): `packRandom`이 2열×3행을 무작위로 나눠(알약 6개 / 사각형+알약 / 세로 3칸 메모 `note-tall`) 새로 짠다. 모션은 `replacePills`: 지금 알약이 빠르게 물러나고 새 알약이 투두둑(`REGEN_BEATS`, `REGEN_PACE`) 떠오른다.
+- 바이브토크 X로 나갈 때: 창이 걷히는 동안 Feed 모듈이 함께 떠오른다(`spotial-vibe-closing`의 `reason`을 받아 `feed.js`가 먼저 emerge). 창이 닫힌 뒤에 켜면 컷 편집처럼 보인다.
+- 요약 두 줄 칩의 숫자만 Syncopate(`.sc-num`). 글은 Familjen Grotesk.

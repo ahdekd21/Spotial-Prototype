@@ -49,7 +49,7 @@ function EmbeddedVibe() {
     if (left.current || window.parent === window) return;
     left.current = true;
     setLeaving(true);
-    window.parent.postMessage({ type: 'spotial-vibe-closing' }, '*');
+    window.parent.postMessage({ type: 'spotial-vibe-closing', reason: (message as { type?: string }).type }, '*');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.setTimeout(() => window.parent.postMessage(message, '*'), still ? 0 : EMBEDDED_EXIT_MS);
   };

@@ -995,8 +995,10 @@
     }
     activeOverlay = null;
     if (typeof flow.setPaused === "function") flow.setPaused(false);
-    playFeedDepthTransition(false, kind);
+    if (vibeEarlyEmerge) vibeEarlyEmerge = false;
+    else playFeedDepthTransition(false, kind);
   }
+  let vibeEarlyEmerge = false;
 
   // 바이브토크의 창을 미리 읽어 둔다.
   let vibeWarm = false;
@@ -1055,6 +1057,12 @@
       if (e.source === vibeFrame.contentWindow) vibeWarm = true;
     } else if (msg.type === "spotial-vibe-closing") {
       vibeOverlay.style.pointerEvents = "none";
+      // X로 나갈 때: 바이브토크가 걷히는 동안 Feed의 모듈이 함께 흐릿하게 떠오른다(Full로 돌아올 때와 같다).
+      // 창이 다 닫힌 뒤에 켜면 테두리 빛이 사라지고 어두운 화면에서 갑자기 시작해 컷 편집처럼 보였다.
+      if (msg.reason === "spotial-vibe-close" && activeOverlay === "vibe" && !vibeEarlyEmerge) {
+        vibeEarlyEmerge = true;
+        playFeedDepthTransition(false, "vibe");
+      }
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {

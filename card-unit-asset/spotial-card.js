@@ -474,6 +474,24 @@
         this.summaryItems.push({ type: "pill", el: pill, labelEl: label, targetW: 94 });
       };
 
+      const customCopy = String(this.content.summaryCopy || "").trim();
+      if (customCopy) {
+        const lines = customCopy.split(/\r?\n/).slice(0, 2);
+        lines.forEach((line, lineIdx) => {
+          if (lineIdx > 0) this.summaryCopyEl.append(document.createElement("br"));
+          const tokenRe = /\[\[(!?)([^\]]+)\]\]/g;
+          let cursor = 0;
+          let m;
+          while ((m = tokenRe.exec(line)) !== null) {
+            if (m.index > cursor) appendText(line.slice(cursor, m.index));
+            appendInlineChip(m[2].trim(), m[1] === "!");
+            cursor = tokenRe.lastIndex;
+          }
+          if (cursor < line.length) appendText(line.slice(cursor));
+        });
+        return;
+      }
+
       appendText("You’re here now. ");
       appendInlineChip("🚋 HERE", true);
       appendText(` Open till ${this.content.hours}.`);

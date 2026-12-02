@@ -1,0 +1,502 @@
+/* === Pill Base: Card-tinted translucent white + directional lime (#CEFF5B) radial glow === */
+.sp-pill{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:45px;
+  overflow:hidden;
+  color:#fff;
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  background-color:rgba(var(--pill-card-rgb,238,255,221),0.22);
+  background-image:
+    radial-gradient(ellipse 68% 82% at var(--pill-glow-pos,50% 0%),rgba(206,255,91,0.24) 0%,rgba(206,255,91,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,0.06) 0%,rgba(255,255,255,0.14) 100%);
+  -webkit-backdrop-filter:blur(12.5px);
+  backdrop-filter:blur(12.5px);
+}
+
+/* Circular platform badge (41x40 dark glass circle + crisp white SVG icon) */
+.sp-platform-badge{
+  flex:none;
+  width:41px;
+  height:40px;
+  border-radius:20px;
+  background:rgba(0,0,0,0.5);
+  display:grid;
+  place-items:center;
+  color:#fff;
+}
+.sp-platform-badge svg{
+  width:41px;
+  height:40px;
+  display:block;
+}
+
+/* === Map Pill (4 variants: Time / Destination / Destination Max / Open) === */
+.sp-pill--map{
+  --pill-glow-pos:50% 0%;
+  border-radius:46px;
+}
+.sp-map-frame{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.sp-map-content{
+  position:relative;
+  z-index:1;
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:0 22px;
+}
+.sp-map-pin{
+  width:19px;
+  height:23px;
+  flex:none;
+  filter:drop-shadow(0 0 12px rgba(0,0,0,0.16));
+}
+.sp-map-title{
+  font-family:Syncopate,sans-serif;
+  font-weight:700;
+  font-size:20px;
+  line-height:1;
+  letter-spacing:-0.8px;
+  color:#fff;
+  text-shadow:0 0 24px rgba(0,0,0,0.16);
+  white-space:nowrap;
+}
+.asset-form[data-variant="map-destination"] .sp-map-pin,
+.asset-form[data-variant="map-destination-max"] .sp-map-pin,
+.asset-form[data-variant="map-open"] .sp-map-pin{
+  display:none;
+}
+.asset-form[data-variant="map-destination"] .sp-map-title,
+.asset-form[data-variant="map-destination-max"] .sp-map-title{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  font-size:12px;
+  letter-spacing:-0.3px;
+  white-space:normal;
+}
+.asset-form[data-variant="map-destination"] .sp-map-prefix,
+.asset-form[data-variant="map-destination-max"] .sp-map-prefix{
+  font-size:13px;
+  opacity:0.78;
+  flex:none;
+}
+.asset-form[data-variant="map-destination"] .sp-map-dest{
+  font-size:13px;
+  line-height:1.1;
+  text-transform:uppercase;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.asset-form[data-variant="map-destination-max"] .sp-map-dest{
+  font-size:11px;
+  line-height:1.25;
+  text-transform:uppercase;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  max-width:102px;
+}
+.asset-form[data-variant="map-open"] .sp-pill--map{
+  --pill-glow-pos:92% 15%;
+  border-radius:44px;
+  border:4px solid #CEFF5B;
+  background-image:
+    radial-gradient(ellipse 68% 82% at var(--pill-glow-pos),rgba(206,255,91,0.22) 0%,rgba(206,255,91,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.34) 100%);
+}
+.asset-form[data-variant="map-open"] .sp-map-frame{
+  display:none;
+}
+.asset-form[data-variant="map-open"] .sp-map-content{
+  padding:0 18px;
+}
+.asset-form[data-variant="map-open"] .sp-map-title{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  letter-spacing:-0.45px;
+}
+.sp-map-open-cta{
+  font-size:16px;
+  font-weight:700;
+  line-height:1.1;
+  color:#fff;
+  white-space:nowrap;
+}
+.sp-map-open-sub{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  max-width:100%;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.15;
+  color:rgba(255,255,255,0.88);
+}
+.sp-map-open-sub svg{
+  width:9px;
+  height:10px;
+  flex:none;
+}
+.sp-map-open-sub span{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* === Note Pill (Short & Long) === */
+.sp-pill--note{
+  --pill-glow-pos:50% 100%;
+  padding:15px 22px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.sp-note-label{
+  font-size:10px;
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:-0.2px;
+  color:rgba(255,255,255,0.75);
+  white-space:nowrap;
+}
+.sp-note-body{
+  font-size:16px;
+  font-weight:700;
+  line-height:1.18;
+  letter-spacing:-0.48px;
+  color:#fff;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.asset-form[data-variant="note-long"] .sp-pill--note{
+  --pill-glow-pos:94% 20%;
+  gap:5px;
+}
+.asset-form[data-variant="note-long"] .sp-note-body{
+  font-size:10px;
+  font-weight:600;
+  line-height:1.32;
+  letter-spacing:-0.25px;
+  -webkit-line-clamp:3;
+}
+
+/* === Calendar Pill === */
+.sp-pill--calendar{
+  --pill-glow-pos:50% 8%;
+  padding:17px 22px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.sp-cal-title{
+  font-size:16px;
+  font-weight:700;
+  line-height:1.18;
+  letter-spacing:-0.48px;
+  color:#fff;
+  white-space:nowrap;
+}
+.sp-cal-list{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  font-size:11.5px;
+  font-weight:600;
+  line-height:1.22;
+  letter-spacing:-0.32px;
+  color:rgba(255,255,255,0.92);
+}
+.sp-cal-list li{
+  position:relative;
+  padding-left:9px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.sp-cal-list li:empty{
+  display:none;
+}
+.sp-cal-list li::before{
+  content:"•";
+  position:absolute;
+  left:0;
+}
+
+/* === Action Pill (Short & Long with gradient clipping mask + infinite marquee) === */
+.sp-pill--action{
+  --pill-glow-pos:3% 57%;
+  border-radius:44px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:0 14px 0 18px;
+}
+.sp-action-copy{
+  min-width:0;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.sp-action-line{
+  overflow:hidden;
+  white-space:nowrap;
+  font-size:11.5px;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:-0.2px;
+  color:rgba(255,255,255,0.94);
+}
+.sp-action-line--main{
+  font-size:15.5px;
+  font-weight:700;
+  line-height:1.25;
+  letter-spacing:-0.35px;
+  color:#fff;
+}
+.sp-action-line.is-masked{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#fff 10%,#fff 72%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#fff 10%,#fff 72%,transparent 100%);
+  padding-left:4px;
+}
+.sp-action-track{
+  display:inline-flex;
+  gap:24px;
+  will-change:transform;
+}
+.sp-action-track.moving{
+  animation:cta-roll var(--duration,7s) linear infinite;
+}
+@keyframes cta-roll{
+  from{transform:translateX(0)}
+  to{transform:translateX(calc(-50% - 12px))}
+}
+
+/* === Content · Stack Pill (4-leaf clover clip-path + horizontal scroll stack) === */
+.sp-clover{
+  position:relative;
+  width:174px;
+  height:180px;
+  clip-path:path("M124 0C151.614 0 174 22.3858 174 50C174 66.3568 166.145 80.8778 154.002 90C166.145 99.1222 174 113.643 174 130C174 157.614 151.614 180 124 180C109.336 180 96.146 173.686 87 163.63C77.854 173.686 64.6645 180 50 180C22.3858 180 0 157.614 0 130C0 113.643 7.85467 99.1222 19.9971 90C7.85467 80.8778 0 66.3566 0 50C0 22.3858 22.3858 0 50 0C64.6642 0 77.854 6.31284 87 16.3691C96.146 6.31284 109.336 0 124 0Z");
+  background:#2a2d2f;
+  overflow:hidden;
+  user-select:none;
+}
+.sp-clover-track{
+  display:flex;
+  width:100%;
+  height:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+  cursor:grab;
+}
+.sp-clover-track:active{
+  cursor:grabbing;
+}
+.sp-clover-track::-webkit-scrollbar{
+  display:none;
+}
+.sp-clover-slide{
+  position:relative;
+  flex:0 0 174px;
+  width:174px;
+  height:180px;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  background:#34383b;
+}
+.sp-clover-slide img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  pointer-events:none;
+}
+.sp-clover-slide::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(151,151,151,0.38) 0%,rgba(40,40,40,0.48) 100%);
+  mix-blend-mode:multiply;
+  pointer-events:none;
+}
+.sp-clover-caption{
+  position:absolute;
+  z-index:1;
+  left:24px;
+  right:24px;
+  top:50%;
+  transform:translateY(-50%);
+  text-align:center;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.22;
+  color:rgba(255,255,255,0.82);
+  text-shadow:0 1px 8px rgba(0,0,0,0.42);
+  pointer-events:none;
+  white-space:normal;
+  word-break:break-word;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.sp-clover-badge{
+  position:absolute;
+  z-index:3;
+  left:20px;
+  top:121px;
+  pointer-events:none;
+}
+.sp-clover-dots{
+  position:absolute;
+  z-index:3;
+  left:50%;
+  top:150px;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.sp-clover-dot{
+  width:5px;
+  height:5px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#fff;
+  opacity:0.4;
+  cursor:pointer;
+  transition:opacity 180ms ease,transform 180ms ease;
+}
+.sp-clover-dot[aria-current="true"]{
+  opacity:1;
+  transform:scale(1.1);
+}
+
+/* === Text · Stack Pill (2x2 double-capsule silhouette + higher-opacity card-tinted white + card-tinted deep black ink + horizontal scroll) === */
+.sp-text-pill{
+  --pill-glow-pos:88% 14%;
+  position:relative;
+  width:174px;
+  height:180px;
+  -webkit-clip-path:path("M49 0H125C152.06 0 174 21.94 174 49C174 66.23 165.06 81.36 151.83 90C165.06 98.64 174 113.77 174 131C174 158.06 152.06 180 125 180H49C21.94 180 0 158.06 0 131C0 113.77 8.94 98.64 22.17 90C8.94 81.36 0 66.23 0 49C0 21.94 21.94 0 49 0Z");
+  clip-path:path("M49 0H125C152.06 0 174 21.94 174 49C174 66.23 165.06 81.36 151.83 90C165.06 98.64 174 113.77 174 131C174 158.06 152.06 180 125 180H49C21.94 180 0 158.06 0 131C0 113.77 8.94 98.64 22.17 90C8.94 81.36 0 66.23 0 49C0 21.94 21.94 0 49 0Z");
+  background-color:rgba(var(--pill-card-rgb,238,255,221),0.72);
+  background-image:
+    radial-gradient(ellipse 74% 66% at var(--pill-glow-pos),rgba(206,255,91,0.3) 0%,rgba(206,255,91,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.14) 100%);
+  color:var(--pill-ink-color,#1c1616);
+  overflow:hidden;
+  user-select:none;
+}
+.sp-text-track{
+  display:flex;
+  width:100%;
+  height:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+  cursor:grab;
+}
+.sp-text-track:active{
+  cursor:grabbing;
+}
+.sp-text-track::-webkit-scrollbar{
+  display:none;
+}
+.sp-text-slide{
+  flex:0 0 174px;
+  width:174px;
+  height:180px;
+  padding:22px 24px 28px;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.sp-text-title{
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  font-size:17px;
+  font-weight:700;
+  line-height:1.08;
+  letter-spacing:-0.5px;
+  color:var(--pill-ink-color,#1c1616);
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.sp-text-body{
+  font-family:"Familjen Grotesk",Familjen,sans-serif;
+  font-size:11.5px;
+  font-weight:600;
+  line-height:1.28;
+  letter-spacing:-0.28px;
+  color:var(--pill-ink-color,#1c1616);
+  opacity:0.9;
+  display:-webkit-box;
+  -webkit-line-clamp:5;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.sp-text-dots{
+  position:absolute;
+  z-index:3;
+  left:50%;
+  bottom:16px;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.sp-text-dot{
+  width:5px;
+  height:5px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#fff;
+  opacity:0.48;
+  cursor:pointer;
+  transition:opacity 180ms ease,transform 180ms ease;
+}
+.sp-text-dot[aria-current="true"]{
+  opacity:1;
+  transform:scale(1.1);
+}
+

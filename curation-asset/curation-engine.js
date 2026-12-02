@@ -26,8 +26,47 @@
     "1) Group ONLY valid existing saveIds from the DB into 1 to 3 distinct Spotlight bundles, sorted by relevanceScore (highest first).",
     "2) NEVER invent saveIds, places, times, or URLs. Use only facts present in the selected saves.",
     "3) Put the most directly relevant saveIds for the latest user utterance first in highlightSaveIds (used to prioritize Feed Card Pills).",
-    "4) Generate concise, natural UI copy per bundle: titleFeed (2 short lines with \\n, <= 24 chars), titleSummary (1 line), summary (1 short crisp sentence), contextChips (place, time, source, intent), contextText (short natural 1-2 line suggestion + 1-2 highlight phrases)."
+    "4) Generate concise, natural UI copy per bundle: titleFeed (2 short lines with \\n, <= 24 chars), titleSummary (1 line), summaryCopy (2 short lines with \\n using [[!accentChip]] and [[chip]] inline highlights tailored to this bundle), contextChips (place, time, source, intent), contextText (a rich 3-line narrative separated by \\n: Line 1 = what Olivia was doing / where she is right now; Line 2 = why these saves were grouped together for one clear purpose; Line 3 = how it helps right now and what to look at first, plus 2-3 exact highlight phrases)."
   ].join("\n");
+
+  // Spotlight별 맞춤 2줄 카드 요약(인라인 칩 포함) & 3줄 맥락전달 서사 프리셋
+  const SPOTLIGHT_NARRATIVES = {
+    sp_bondi: {
+      summaryCopy: "Along [[!Bondi Coast]]. [[4 spots]] ready.\nStart with [[Coastal Walk]] before noon.",
+      speech: "You were checking the route toward Bondi.\nWe grouped your walk guide, ocean pool, and brunch stops into one coastal day.\nStart with Mia’s early-walk tip before the headland gets crowded.",
+      highlights: ["toward Bondi", "one coastal day", "Mia’s early-walk tip"]
+    },
+    sp_eat: {
+      summaryCopy: "Near [[!Surry Hills]]. [[Open late]] tonight.\n[[Margherita]] is Jordan’s top pick.",
+      speech: "You’re around Crown St looking for dinner right now.\nYour friends’ pizza notes, menus, and local food picks are bundled for tonight.\nCheck Jordan’s Margherita recommendation first while kitchens are still open.",
+      highlights: ["looking for dinner", "bundled for tonight", "Jordan’s Margherita"]
+    },
+    sp_harbour: {
+      summaryCopy: "By [[!Sydney Harbour]]. [[Golden hour]] view.\nCatch [[ferry & lookout]] in one loop.",
+      speech: "You’re mapping out the harbourfront for this afternoon.\nWe pulled your ferry timings, sunset viewpoints, and photo spots into one route.\nLook at the lookout angle first so you arrive right before golden hour.",
+      highlights: ["harbourfront", "ferry timings", "before golden hour"]
+    },
+    sp_quay: {
+      summaryCopy: "At [[!Circular Quay]]. [[Culture & drinks]] set.\nCheck [[gallery hours]] before sunset.",
+      speech: "You were browsing Circular Quay reels and gallery posts.\nThis bundle pairs your exhibition saves with nearby dining so the evening flows smoothly.\nDouble-check the gallery closing time first before locking in your table.",
+      highlights: ["Circular Quay", "exhibition saves", "gallery closing time"]
+    },
+    sp_kit: {
+      summaryCopy: "Packing for [[!Sydney]]. [[Gear list]] ready.\nCompare [[film & essentials]] before checkout.",
+      speech: "You were comparing travel gear and camera essentials.\nWe gathered your saved product links, packing notes, and store picks in one checklist.\nFocus on the camera film and adapter items you still need to pick up today.",
+      highlights: ["travel gear", "one checklist", "camera film and adapter"]
+    },
+    sp_prep: {
+      summaryCopy: "Before [[!Departure]]. [[Flight & hotel]] synced.\nCheck [[check-in time]] and transit pass.",
+      speech: "You’re getting everything in order for your Sydney stay.\nYour flight details, hotel booking, and arrival reminders are grouped for quick access.\nConfirm your hotel check-in window and airport transfer note first.",
+      highlights: ["Sydney stay", "flight details", "hotel check-in window"]
+    },
+    sp_jordan: {
+      summaryCopy: "From [[!Jordan’s texts]]. [[Local picks]] saved.\nTry [[Crown St spots]] while nearby.",
+      speech: "You were catching up on Jordan’s local recommendations in Messages.\nAll the spots, dishes, and neighborhood tips he sent are pulled together here.\nStart with the Crown St dinner spot he flagged as a must-visit.",
+      highlights: ["Jordan’s local", "tips he sent", "Crown St dinner spot"]
+    }
+  };
 
   const KIND_TO_WIDGET = {
     message: "note",
@@ -308,19 +347,37 @@
       const spotifySave = orderedSaves.find(s => /spotify|music/i.test(s.sourceApp || ""));
       const ytSave = orderedSaves.find(s => /youtube/i.test(s.sourceApp || ""));
       const pinSave = orderedSaves.find(s => /pinterest/i.test(s.sourceApp || ""));
+      const msgSave = orderedSaves.find(s => /message|imessage|sms/i.test(s.sourceApp || "") || s.kind === "message");
+      const notionSave = orderedSaves.find(s => /notion/i.test(s.sourceApp || ""));
+      const reminderSave = orderedSaves.find(s => /reminder/i.test(s.sourceApp || ""));
+      const noteSave = orderedSaves.find(s => /note/i.test(s.sourceApp || "") || s.kind === "memo");
+      const voiceSave = orderedSaves.find(s => /voice|audio/i.test(s.sourceApp || "") || s.kind === "voice");
+      const shopSave = orderedSaves.find(s => /shop|store|amazon/i.test(s.sourceApp || "") || s.kind === "product");
+      const discordSave = orderedSaves.find(s => /discord/i.test(s.sourceApp || ""));
+      const mapSave = orderedSaves.find(s => /map/i.test(s.sourceApp || "") || s.kind === "place");
       const webSave = orderedSaves.find(s => s.kind === "link" || /safari|chrome/i.test(s.sourceApp || ""));
       let verb, target, platform, refSave = anchorSave;
 
-      if (instaSave && /eat|dine|coffee|cafe|drink|food|brew|restaurant|pizza|plan/i.test(combinedText)) {
-        verb = "Send a DM to";
-        target = placeObj?.name || trimText(instaSave.title, 26);
-        platform = "Instagram";
-        refSave = instaSave;
-      } else if (/flight|hotel|book|ticket|reserv|exhibition|gallery|museum|opera/i.test(combinedText)) {
-        verb = "Book it in";
-        target = placeObj?.name || trimText((webSave || anchorSave).title, 24);
-        platform = "Chrome";
-        refSave = webSave || anchorSave;
+      if (shopSave || /buy|shop|gear|kit|pack|shoe|camera film|price/i.test(combinedText)) {
+        verb = "Compare in";
+        target = trimText((shopSave || anchorSave).title, 22);
+        platform = "Shopping";
+        refSave = shopSave || anchorSave;
+      } else if (reminderSave) {
+        verb = "Check off in";
+        target = trimText(reminderSave.title, 22);
+        platform = "Reminders";
+        refSave = reminderSave;
+      } else if (notionSave) {
+        verb = "Review in";
+        target = trimText(notionSave.title, 22);
+        platform = "Notion";
+        refSave = notionSave;
+      } else if (voiceSave) {
+        verb = "Replay in";
+        target = trimText(voiceSave.title, 22);
+        platform = "Voice Memos";
+        refSave = voiceSave;
       } else if (spotifySave) {
         verb = "Listen on";
         target = trimText(spotifySave.title, 24);
@@ -336,14 +393,41 @@
         target = trimText(pinSave.title, 24);
         platform = "Pinterest";
         refSave = pinSave;
-      } else if (/photo|view|beach|sunset|walk|gallery|art|lookout|bondi/i.test(combinedText)) {
+      } else if (discordSave) {
+        verb = "Check in";
+        target = trimText(discordSave.title, 22);
+        platform = "Discord";
+        refSave = discordSave;
+      } else if (msgSave && /jordan|mia|friend|reply|text|message|eat|dinner|pizza/i.test(combinedText)) {
+        const sender = msgSave.title.includes("'s") ? msgSave.title.split("'s")[0] : "Messages";
+        verb = "Reply to";
+        target = `${sender} in Messages`;
+        platform = "Messages";
+        refSave = msgSave;
+      } else if (/flight|hotel|book|ticket|reserv|check-in|schedule/i.test(combinedText)) {
+        verb = "Confirm in";
+        target = placeObj?.name || trimText((webSave || anchorSave).title, 22);
+        platform = "Calendar";
+        refSave = webSave || anchorSave;
+      } else if (instaSave && /eat|dine|coffee|cafe|drink|food|brew|restaurant|quay|gallery/i.test(combinedText)) {
+        verb = "Send a DM to";
+        target = placeObj?.name || trimText(instaSave.title, 24);
+        platform = "Instagram";
+        refSave = instaSave;
+      } else if (mapSave || placeObj) {
+        verb = "Navigate to";
+        target = placeObj?.name || trimText((mapSave || anchorSave).title, 22);
+        platform = "Maps";
+        refSave = mapSave || anchorSave;
+      } else if (noteSave) {
+        verb = "Open note";
+        target = trimText(noteSave.title, 22);
+        platform = "Notes";
+        refSave = noteSave;
+      } else if (/photo|view|beach|sunset|walk|lookout|bondi/i.test(combinedText)) {
         verb = "Frame it in";
         target = "Camera";
         platform = "Camera";
-      } else if (placeObj) {
-        verb = "Check route in";
-        target = placeObj.name;
-        platform = "Chrome";
       } else if (srcs.some(s => s.includes("insta"))) {
         verb = "Send a DM to";
         target = trimText((instaSave || anchorSave).title, 24);
@@ -460,13 +544,25 @@
       intent: rawBundle.context?.chips?.intent || intent
     };
 
+    const spotlightPreset = SPOTLIGHT_NARRATIVES[rawBundle.spotlightId] || SPOTLIGHT_NARRATIVES[rawBundle.id] || null;
+    const topSaveTitle = trimText(orderedSaves[0]?.title || titleSummary, 20);
+    const dynamicSummaryCopy =
+      rawBundle.card?.summaryCopy ||
+      spotlightPreset?.summaryCopy ||
+      `Around [[!${trimText(ctxChips.place, 16)}]]. [[${orderedSaves.length} saves]] ready.\nStart with [[${topSaveTitle}]] from ${source1}.`;
+
+    const dynamicSpeech =
+      rawBundle.context?.text?.speech ||
+      spotlightPreset?.speech ||
+      `You were exploring ${ctxChips.source} around ${ctxChips.place}.\nWe grouped ${orderedSaves.length} related saves for ${titleSummary} into one focused bundle.\nStart with ${topSaveTitle} first so everything you need is right at hand.`;
+
     const ctxText = {
       caption: rawBundle.context?.text?.caption || "Spotial Suggest",
-      speech: rawBundle.context?.text?.speech || summaryText,
+      speech: dynamicSpeech,
       highlights:
         Array.isArray(rawBundle.context?.text?.highlights) && rawBundle.context.text.highlights.length
           ? rawBundle.context.text.highlights
-          : [ctxChips.place, titleSummary]
+          : (spotlightPreset?.highlights || [ctxChips.place, titleSummary, topSaveTitle])
     };
 
     const bundleId = rawBundle.id || `bundle_${idx + 1}`;
@@ -487,6 +583,7 @@
         titleFeed,
         titleSummary,
         summary: summaryText,
+        summaryCopy: dynamicSummaryCopy,
         source1,
         source2,
         intent,
@@ -541,6 +638,7 @@
       const sp = db._spotlightsById.get(spId);
       if (!sp) return;
       const isPrimary = idx === 0;
+      const narrative = SPOTLIGHT_NARRATIVES[sp.id];
       const bundle = hydrateBundle(
         {
           id: sp.id,
@@ -564,16 +662,15 @@
             },
             text: {
               caption: "Spotial Suggest",
-              speech: isPrimary && entryCtx.cardSummary ? entryCtx.cardSummary : `${sp.title} — ${sp.saveIds.length} saved items grouped.`,
-              highlights: isPrimary && entryCtx.cardHeadline ? [entryCtx.cardHeadline] : [sp.title]
+              speech: narrative?.speech || (isPrimary && entryCtx.cardSummary ? entryCtx.cardSummary : undefined),
+              highlights: narrative?.highlights || (isPrimary && entryCtx.cardHeadline ? [entryCtx.cardHeadline] : [sp.title])
             }
           },
-          card: isPrimary && entryCtx.cardSummary
-            ? {
-                titleSummary: sp.title,
-                summary: entryCtx.cardSummary
-              }
-            : {}
+          card: {
+            titleSummary: sp.title,
+            summary: isPrimary && entryCtx.cardSummary ? entryCtx.cardSummary : undefined,
+            summaryCopy: narrative?.summaryCopy
+          }
         },
         idx,
         db,
@@ -685,6 +782,9 @@
     const bundles = chosen
       .map((item, idx) => {
         const rel = Number(Math.min(0.99, Math.max(0.52, (item.total / maxScore) * 0.94 - idx * 0.06)).toFixed(2));
+        const topSave = db._savesById.get(item.topHits[0] || item.sortedIds[0]);
+        const topTitle = trimText(topSave?.title || item.sp.title, 22);
+        const utterShort = trimText(lastUtterance, 30);
         return hydrateBundle(
           {
             id: `${item.sp.id}_local_${idx + 1}`,
@@ -700,13 +800,14 @@
             context: {
               text: {
                 caption: "Spotial Suggest",
-                speech: `“${trimText(lastUtterance, 36)}”에 맞춰 ${item.sp.title}의 핵심 ${item.sortedIds.length}건을 우선 정렬했습니다.`,
-                highlights: [item.sp.title]
+                speech: `방금 “${utterShort}” 맥락을 찾고 있었어요.\n지금 목적에 맞는 ${item.sp.title}의 저장물 ${item.sortedIds.length}건을 한 카드로 묶어두었습니다.\n먼저 ‘${topTitle}’부터 확인하면 바로 다음 행동을 정하기 좋습니다.`,
+                highlights: [utterShort, item.sp.title, topTitle]
               }
             },
             card: {
               titleSummary: item.sp.title,
-              summary: `“${trimText(lastUtterance, 32)}” 요청에 맞춰 핵심 정보와 Pill을 재구성했습니다.`
+              summary: `“${utterShort}” 요청에 맞춰 핵심 정보와 Pill을 재구성했습니다.`,
+              summaryCopy: `Matched [[!${trimText(item.sp.intents?.[0] || "Context", 14)}]]. [[${item.sortedIds.length} saves]] ready.\nCheck [[${topTitle}]] first.`
             }
           },
           idx,

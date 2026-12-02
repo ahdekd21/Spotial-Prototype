@@ -119,6 +119,7 @@
 
   deck.append(flow);
   applyFeedStudioSettings(savedFeed);
+  window.SpotialFeedLive?.hydrate(flow, ctxEl);
 
   window.addEventListener("storage", e => {
     if (e.key === "spotial.card-studio.settings.v6") {
@@ -365,6 +366,7 @@
   }
 
   const cardToSpotlightId = card => {
+    if (card?.spotlightId) return card.spotlightId;
     const title = (card?.title || "").toLowerCase();
     if (title.includes("jordan")) return "sp_jordan";
     if (title.includes("pizza") || title.includes("eat")) return "sp_eat";

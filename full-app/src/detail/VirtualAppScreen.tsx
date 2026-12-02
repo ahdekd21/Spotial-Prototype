@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import type { Save } from './types';
 import '../../../curation-asset/app-screens.css';
 
@@ -137,9 +137,14 @@ function StatusBar({ light }: { light?: boolean }) {
 
 // Tailored Bondi Day pilot overrides + automatic raw-data fallback for any save
 export function VirtualAppScreen({ save, preview = false }: Props) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [save.id, save.image]);
+
   const app = detectApp(save);
   const light = app === 'safari';
-  const imgSrc = save.image ? assetUrl(save.image) : '';
+  const rawImgSrc = save.image ? assetUrl(save.image) : '';
+  const imgSrc = rawImgSrc && !imgFailed ? rawImgSrc : '';
+  const handleImgError = () => setImgFailed(true);
   const body = save.quote || save.body || save.title;
   const dateLabel = save.savedAt ? save.savedAt.replace('T', ' ').slice(0, 16) : 'Nov 30, 2026';
 
@@ -190,7 +195,7 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
             {imgSrc && (
               <div className="vas-msg-bubble">
                 <div className="vas-msg-photo">
-                  <img src={imgSrc} alt={save.title} />
+                  <img src={imgSrc} alt={save.title} onError={handleImgError} />
                 </div>
               </div>
             )}
@@ -255,14 +260,14 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
             </div>
             <div className="vas-maps-photos">
               <div className="vas-maps-photo vas-maps-photo--main">
-                {imgSrc ? <img src={imgSrc} alt={save.title} /> : <div className="vas-img-placeholder">Location Photo</div>}
+                {imgSrc ? <img src={imgSrc} alt={save.title} onError={handleImgError} /> : <div className="vas-img-placeholder">Location Photo</div>}
                 <span className="vas-maps-play">{IC.play}</span>
               </div>
               <div className="vas-maps-photo">
-                {imgSrc ? <img src={imgSrc} alt="" /> : <div className="vas-img-placeholder">Gallery 2</div>}
+                {imgSrc ? <img src={imgSrc} alt="" onError={handleImgError} /> : <div className="vas-img-placeholder">Gallery 2</div>}
               </div>
               <div className="vas-maps-photo">
-                {imgSrc ? <img src={imgSrc} alt="" /> : <div className="vas-img-placeholder">Gallery 3</div>}
+                {imgSrc ? <img src={imgSrc} alt="" onError={handleImgError} /> : <div className="vas-img-placeholder">Gallery 3</div>}
                 <span className="vas-maps-age">5 days ago</span>
               </div>
             </div>
@@ -283,7 +288,7 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
         <div className="vas-reels">
           <div className="vas-reels-stage">
             <div className="vas-reels-media">
-              {imgSrc ? <img src={imgSrc} alt={save.title} /> : <div className="vas-img-placeholder">Reels Media</div>}
+              {imgSrc ? <img src={imgSrc} alt={save.title} onError={handleImgError} /> : <div className="vas-img-placeholder">Reels Media</div>}
             </div>
             <div className="vas-reels-scrim-top" />
             <div className="vas-reels-scrim-bot" />
@@ -317,7 +322,7 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
       {app === 'youtube' && (
         <div className="vas-yt">
           <div className="vas-yt-player">
-            {imgSrc ? <img src={imgSrc} alt={save.title} /> : <div className="vas-img-placeholder">YouTube Video</div>}
+            {imgSrc ? <img src={imgSrc} alt={save.title} onError={handleImgError} /> : <div className="vas-img-placeholder">YouTube Video</div>}
             <div className="vas-yt-caption">{save.title}</div>
           </div>
           <div className="vas-yt-sheet">
@@ -391,7 +396,7 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
               <p className="vas-safari-lead">{body}</p>
               {imgSrc && (
                 <div className="vas-safari-hero-img">
-                  <img src={imgSrc} alt={save.title} />
+                  <img src={imgSrc} alt={save.title} onError={handleImgError} />
                 </div>
               )}
               <div className="vas-safari-callout">Saved on {dateLabel} · Ready in Spotial</div>

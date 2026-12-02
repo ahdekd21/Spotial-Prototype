@@ -50,6 +50,7 @@ const RESPONSE_SCHEMA = {
               source1: { type: "STRING" },
               source2: { type: "STRING" },
               intent: { type: "STRING" },
+              summaryCopy: { type: "STRING" },
               actionPill: {
                 type: "OBJECT",
                 properties: {
@@ -60,7 +61,7 @@ const RESPONSE_SCHEMA = {
                 required: ["verb", "target", "platform"]
               }
             },
-            required: ["titleFeed", "titleSummary", "summary", "intent"]
+            required: ["titleFeed", "titleSummary", "summary", "summaryCopy", "intent"]
           }
         },
         required: [
@@ -88,7 +89,9 @@ const DEFAULT_SYSTEM_PROMPT = [
   "- Every saveId, highlightSaveId, and heroSaveId MUST strictly exist in the provided saves array. NEVER fabricate IDs or facts.",
   "- Each bundle should contain 3 to 9 thematically cohesive saveIds so the Full screen has rich chunks.",
   "- Order highlightSaveIds with the 2 to 3 items most directly answering the latest user utterance first (they become the top Feed Card Pills).",
-  "- Propose one contextual card.actionPill ({ verb, target, platform }) suggesting a helpful next action beyond passive viewing (e.g., verb:'Send a DM to', target:'Sunday Brew', platform:'Instagram'; or verb:'Frame it in', target:'Camera', platform:'Camera'; or verb:'Book a table in', target:'Chrome', platform:'Chrome').",
+  "- Propose one contextual card.actionPill ({ verb, target, platform }) suggesting a helpful next action across diverse apps (e.g., Instagram, Maps, Messages, Notes, Notion, Reminders, Calendar, Shopping, Spotify, YouTube, Pinterest, Voice Memos, Chrome, Camera).",
+  "- Write card.summaryCopy as a tailored 2-line card footer copy separated by \\n using [[!accentChip]] and [[chip]] inline highlight tokens (e.g., 'Near [[!Bondi Coast]]. [[4 spots]] ready.\\nStart with [[Coastal Walk]] before noon.').",
+  "- Write context.text.speech as a rich 3-line narrative separated by \\n: Line 1 = what the user was doing / where they are now; Line 2 = why these saves were grouped into this card for one clear purpose; Line 3 = how it helps right now and what to look at first, with 2-3 exact highlight phrases in context.text.highlights.",
   "- Match the user's language (Korean or English) naturally in generated reason/context.text.speech if helpful, while keeping short crisp card titles/chips legible in Spotial's UI.",
   "- Choose a fitting hex theme color from: #E3361C, #3CA4CA, #0011FF, #F08FA8, #F2A93B, #8A7CFF."
 ].join("\n");

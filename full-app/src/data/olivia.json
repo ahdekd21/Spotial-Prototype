@@ -299,7 +299,7 @@
         "sv_002",
         "sv_006"
       ],
-      "image": "images/saves/sv_001.jpg"
+      "image": null
     },
     {
       "id": "sv_002",
@@ -1131,7 +1131,7 @@
       "relatedIds": [
         "sv_021"
       ],
-      "image": "images/saves/sv_024.jpg"
+      "image": null
     },
     {
       "id": "sv_025",
@@ -1201,7 +1201,7 @@
       ],
       "status": null,
       "relatedIds": [],
-      "image": "images/saves/sv_026.jpg"
+      "image": null
     },
     {
       "id": "sv_027",
@@ -1237,7 +1237,7 @@
       ],
       "status": null,
       "relatedIds": [],
-      "image": "images/saves/sv_027.jpg"
+      "image": null
     },
     {
       "id": "sv_028",
@@ -1596,7 +1596,7 @@
       ],
       "status": null,
       "relatedIds": [],
-      "image": "images/saves/sv_038.jpg"
+      "image": null
     },
     {
       "id": "sv_039",
@@ -1814,7 +1814,7 @@
       ],
       "status": null,
       "relatedIds": [],
-      "image": "images/saves/sv_046.jpg"
+      "image": null
     },
     {
       "id": "sv_047",
@@ -1866,7 +1866,7 @@
       ],
       "status": null,
       "relatedIds": [],
-      "image": "images/saves/sv_048.jpg"
+      "image": null
     },
     {
       "id": "sv_049",

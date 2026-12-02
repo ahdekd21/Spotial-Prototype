@@ -72,6 +72,7 @@
     let runVersion = 0;
     let dbFilter = "all";
     let selectedSaveId = null;
+    let openAppScreenForSave = () => setTab("apps");
 
     // 저장된 프롬프트 복원
     try {
@@ -292,7 +293,8 @@
         noteLabel: b.card.noteLabel,
         noteQuote: b.card.noteQuote,
         actionLabel: b.card.actionLabel,
-        photoLabel: b.card.photoLabel
+        photoLabel: b.card.photoLabel,
+        summaryCopy: b.card.summaryCopy
       };
       if (typeof cardUnit.syncContentDom === "function") cardUnit.syncContentDom();
       if (typeof cardUnit.setSummaryPills === "function" && Array.isArray(b.card.pills) && b.card.pills.length) {
@@ -381,6 +383,34 @@
 
       // 6) Full 스크린 iframe 즉시 동기화
       renderComposition(b);
+
+      // 7) Spotlight Full 아래 "사용된 앱스크린 관리" 링크 칩 갱신
+      const appLinksEl = document.getElementById("cur-appscreen-links");
+      const openAllBtn = document.getElementById("open-appscreens-tab");
+      if (openAllBtn) {
+        openAllBtn.onclick = () => {
+          const firstId = b.full.saveIds[0];
+          if (firstId) openAppScreenForSave(firstId);
+          else setTab("apps");
+        };
+      }
+      if (appLinksEl) {
+        appLinksEl.replaceChildren();
+        const vasEngine = window.SpotialAppScreens;
+        b.full.saveIds.forEach((sid) => {
+          const save = db?._savesById?.get(sid);
+          if (!save) return;
+          const appKey = vasEngine?.detectAppForSave ? vasEngine.detectAppForSave(save) : "";
+          const appLabel = vasEngine?.APPS?.[appKey]?.name || save.sourceApp || save.kind;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cur-id-chip" + (hiSet.has(sid) ? " is-hi" : "");
+          btn.textContent = `${sid} · ${appLabel} ↗`;
+          btn.title = `${save.title} — 가상 앱스크린 관리에서 열기`;
+          btn.onclick = () => openAppScreenForSave(sid);
+          appLinksEl.append(btn);
+        });
+      }
     }
 
     function renderBundleTabs() {
@@ -848,6 +878,19 @@
         } catch {
           statusEl.textContent = "클립보드 복사에 실패했습니다.";
         }
+      };
+
+      openAppScreenForSave = (saveId) => {
+        const save = db._savesById.get(saveId);
+        setTab("apps");
+        if (!save) return;
+        saveSelect.value = saveId;
+        const matchedApp = engine.detectAppForSave(save);
+        if (engine.APPS[matchedApp]) activeApp = matchedApp;
+        stateByApp[activeApp] = engine.mapSaveToAppScreen(activeApp, save, db);
+        statusEl.textContent = `${save.id} (${save.title}) → ${engine.APPS[activeApp].name} 가상 앱스크린으로 이동했습니다.`;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       renderAll();

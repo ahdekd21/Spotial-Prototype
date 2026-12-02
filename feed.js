@@ -27,6 +27,7 @@
 
   // 카드마다 이어지는 Spotlight. 카드의 바탕색과 Full이 같은 것을 가리킨다.
   const cardToSpotlightId = card => {
+    if (card?.spotlightId) return card.spotlightId;
     const title = (card?.title || "").toLowerCase();
     if (title.includes("jordan")) return "sp_jordan";
     if (title.includes("pizza") || title.includes("eat")) return "sp_eat";
@@ -150,6 +151,7 @@
   };
 
   deck.append(flow);
+  window.SpotialFeedLive?.hydrate(flow, ctxEl);
   function applyUnit(config) {
     if (!config) return;
     for (const {unit,card} of flow.cardNodes) {

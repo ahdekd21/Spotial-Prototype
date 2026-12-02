@@ -143,3 +143,5 @@ Vite + React 19 + TypeScript. 정적 데이터 `src/data/olivia.json`. 서버, D
 - 재생성(↻): `packRandom`이 2열×3행을 무작위로 나눠(알약 6개 / 사각형+알약 / 세로 3칸 메모 `note-tall`) 새로 짠다. 모션은 `replacePills`: 지금 알약이 빠르게 물러나고 새 알약이 투두둑(`REGEN_BEATS`, `REGEN_PACE`) 떠오른다.
 - 바이브토크 X로 나갈 때: 창이 걷히는 동안 Feed 모듈이 함께 떠오른다(`spotial-vibe-closing`의 `reason`을 받아 `feed.js`가 먼저 emerge). 창이 닫힌 뒤에 켜면 컷 편집처럼 보인다.
 - 요약 두 줄 칩의 숫자만 Syncopate(`.sc-num`). 글은 Familjen Grotesk.
+- 카드의 이미지·알약을 눌러 갤러리/Source View로 직행할 때(`directOpen`, `playDirectChoreography`): 칩은 위로, 카드 더미는 아래로 스르륵 내려가며 Full 창이 겹쳐 나타난다. 돌아올 때는 같은 길을 거꾸로 간다. 흐림으로 제각각 끊기지 않는다.
+- 모이는 카드의 제목은 드러난 직후 한 번 다시 그린다(`boneSwap`의 repaint). 아이폰에서 제목이 탭해야 보이던 문제의 대비책이며 실기기 확인 전이다.

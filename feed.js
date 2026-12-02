@@ -444,7 +444,34 @@
   const handles = createFeedHandles(flow, screen, fullFrame);
   let summaryTransAnims = [];
   // split: 카드의 배경은 남겨 두고 글과 그림만 빠르게 비킨다. 배경은 Full이 넘겨받아 타일로 가른다.
+  // 카드의 이미지나 알약을 눌러 곧바로 갤러리·Source View로 갈 때: 칩은 위로, 카드는 아래로 스르륵 물러난다.
+  // 돌아올 때는 같은 길을 거꾸로 간다. 제각각 흐려지며 끊기지 않는다.
+  let directOpen = false;
+  const DIRECT = { ms: 520, lift: -22, drop: 120, ease: "cubic-bezier(0.4, 0, 0.2, 1)" };
+  function playDirectChoreography(away) {
+    for (const a of summaryTransAnims) a.cancel();
+    summaryTransAnims = [];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctxEls = [
+      document.querySelector(".phone > spotial-context"),
+      document.querySelector(".phone > .edge-wrap")
+    ].filter(Boolean);
+    const deckEl = document.getElementById("deck");
+    const go = (el, from, to, opts) =>
+      summaryTransAnims.push(el.animate([from, to], { duration: DIRECT.ms, easing: DIRECT.ease, ...opts }));
+    const up = `0px ${DIRECT.lift}px`;
+    const down = `0px ${DIRECT.drop}px`;
+    ctxEls.forEach((el, i) =>
+      away
+        ? go(el, { opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: up }, { delay: i * 30, fill: "forwards" })
+        : go(el, { opacity: 0, translate: up }, { opacity: 1, translate: "0px 0px" }, { delay: 200 + i * 30, fill: "backwards" })
+    );
+    if (away) go(deckEl, { opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: down }, { fill: "forwards" });
+    else go(deckEl, { opacity: 0, translate: down }, { opacity: 1, translate: "0px 0px" }, { delay: 60, fill: "backwards" });
+  }
+
   function playSummaryFullChoreography(away, split = false) {
+    if (directOpen) return playDirectChoreography(away);
     // split은 들어갈 때에는 갈라짐, 돌아올 때에는 모임이다. 두 경우 모두 카드의 배경은 Full이 그린다.
     for (const a of summaryTransAnims) a.cancel();
     summaryTransAnims = [];
@@ -727,6 +754,12 @@
       layer.animate([{ opacity: 1 }, { opacity: 0 }], { delay, duration: RISE.swap, fill: "both" }),
       el.animate([{ color: "transparent", textShadow: "0 0 0 transparent" }, {}], { delay, duration: RISE.swap, fill: "backwards" })
     );
+    // 글이 드러난 직후 한 번 다시 그리게 한다. 아이폰이 투명에서 돌아온 글을 그려 두지 않아, 탭해야 제목이 보이는 일이 있었다.
+    const revealed = summaryTransAnims[summaryTransAnims.length - 1];
+    revealed.addEventListener("finish", () => {
+      repaint(el);
+      window.setTimeout(() => el.isConnected && repaint(el), 120);
+    });
   }
 
   // 흐림과 투명에서 올라온 층이 화면에 다시 그려지지 않는 일이 있어, 한 프레임 건드려 그리게 한다.
@@ -842,6 +875,7 @@
     const split = !openTarget && fullFrameWarm && Boolean(fullFrame.contentWindow) && flow.expandProgress > 0.9 &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    directOpen = Boolean(openTarget);
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
     playSummaryFullChoreography(true, split);
 
@@ -890,7 +924,7 @@
             fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
           }
         }
-      }, split ? SPLIT_AT_MS : 440)
+      }, split ? SPLIT_AT_MS : openTarget ? 140 : 440)
     );
 
     // 4) 콜드 스타트 안전망: 1600ms 시점까지 하단 바 제어권이 넘어가지 않았으면 강제 정리
@@ -960,7 +994,7 @@
           restoreTakenCard();
           fullOverlay.classList.remove("is-open");
           playSummaryFullChoreography(false);
-        }, 320)
+        }, directOpen ? 120 : 320)
       );
 
       // 3) 1520ms 시점에 완전 정착 및 백그라운드 Warm 유지
@@ -976,6 +1010,7 @@
             frame.src = "about:blank";
           }
           activeOverlay = null;
+          directOpen = false;
           if (typeof flow.setPaused === "function") flow.setPaused(false);
         }, 1520)
       );

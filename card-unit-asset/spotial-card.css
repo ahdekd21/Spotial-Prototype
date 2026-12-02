@@ -399,8 +399,14 @@ spotial-card .sc-inline-pill {
 }
 
 spotial-card .sc-inline-pill.sync {
-  font-family: SpotialSyncopate, sans-serif;
+  /* 강조 칩도 글자는 Familjen Grotesk다. Syncopate는 숫자(.sc-num)에만 쓴다. */
   font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+spotial-card .sc-inline-pill .sc-num {
+  font-family: SpotialSyncopate, sans-serif;
+  font-size: 0.93em;
   letter-spacing: -0.02em;
 }
 

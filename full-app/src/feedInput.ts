@@ -99,6 +99,37 @@ if (phone && field) {
   const follow = () => {
     followUntil = performance.now() + FOLLOW_MS;
     if (!frame) frame = requestAnimationFrame(step);
+    lift();
+  };
+
+  // 키보드가 올라오면 카드(와 맥락칩)가 함께 위로 올라가, 무엇을 보고 무엇을 바꾸려는지 입력창 위에 남는다.
+  // 카드의 아래가 입력 행 위에 오도록 올리되, 카드의 윗선은 맥락칩의 윗선보다 위로 가지 않게 한다.
+  // 펼친 Summary는 키가 커서 위쪽(제목, 칩, 그림)이 보이게 윗선까지 올린다.
+  const GAP = 14;
+  let lifted = 0;
+  const lift = () => {
+    let next = 0;
+    const kb = parseFloat(document.documentElement.style.getPropertyValue('--keyboard')) || 0;
+    const feed = phone.querySelector('spotial-card-feed') as
+      | (Element & { activeIndex: number; cardNodes?: { wrap: Element }[] })
+      | null;
+    const wrap = feed?.cardNodes?.[feed.activeIndex]?.wrap;
+    const context = phone.querySelector('spotial-context');
+    const row = phone.querySelector<HTMLElement>('.sf-input');
+    if (kb > 0 && wrap && context && row && typing) {
+      const box = phone.getBoundingClientRect();
+      const scale = box.width / phone.clientWidth || 1;
+      const card = wrap.getBoundingClientRect();
+      const top = (card.top - box.top) / scale + lifted;
+      const bottom = (card.bottom - box.top) / scale + lifted;
+      const topLimit = parseFloat(getComputedStyle(context).top) || 0;
+      const inputTop = phone.clientHeight - kb - 4 - row.offsetHeight;
+      const needed = Math.max(0, bottom - (inputTop - GAP));
+      next = Math.round(Math.max(0, Math.min(needed, top - topLimit)));
+    }
+    if (next === lifted) return;
+    lifted = next;
+    phone.style.setProperty('--typing-lift', `${next}px`);
   };
 
   const turn = (next: boolean) => {
@@ -107,6 +138,7 @@ if (phone && field) {
     from = progress;
     startedAt = performance.now();
     phone.classList.toggle('is-typing', next);
+    if (!next) lift();
     const layer = cardHandles();
     if (!next && layer) {
       // 카드의 핸들은 처음처럼 모서리를 따라 감기며 돌아온다.

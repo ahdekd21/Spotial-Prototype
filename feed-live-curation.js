@@ -47,6 +47,139 @@
     return packPillsFromList(bundle?.card?.pills || [], bundle?.full?.theme || bundle?.theme, db);
   }
 
+  // ---- 재생성: 2열 × 3행(6칸)을 무작위로 나눠 채운다 ----
+  // 한 열은 [1,1,1](알약 셋), [2,1]·[1,2](사각형 하나 + 알약 하나), [3](세로 세 칸을 다 쓰는 메모)로 나뉜다.
+  // 그래서 알약만 6개일 수도, 알약 2개 + 사각형 2개일 수도, 메모 한 장이 한 열을 다 차지할 수도 있다.
+  const COLUMN_SPLITS = [[1, 1, 1], [1, 1, 1], [2, 1], [1, 2], [2, 1], [1, 2], [3]];
+  const shuffle = list => {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+
+  // 이 카드의 맥락에 맞는 저장들: 묶음의 저장이 먼저, 그다음 이어진 저장, 같은 의도의 저장.
+  function poolFor(bundle, db) {
+    const first = [];
+    const add = (target, id) => {
+      if (id && !first.includes(id) && !target.includes(id) && db._savesById.has(id)) target.push(id);
+    };
+    const own = [];
+    (bundle?.full?.saveIds || []).forEach(id => add(own, id));
+    const related = [];
+    own.forEach(id => (db._savesById.get(id)?.relatedIds || []).forEach(rid => { if (!own.includes(rid)) add(related, rid); }));
+    const intents = new Set([...(bundle?.full?.intents || []), bundle?.card?.intent].filter(Boolean));
+    const same = [];
+    db.saves.forEach(s => {
+      if (!own.includes(s.id) && !related.includes(s.id) && (s.intents || []).some(i => intents.has(i))) add(same, s.id);
+    });
+    return [...shuffle(own), ...shuffle(related), ...shuffle(same)];
+  }
+
+  const isLargeSave = s => Boolean(s.image) || (s.body || "").length >= 75 || s.kind === "link" || s.kind === "article";
+  const isTallSave = s => s.kind === "memo" || s.kind === "message" || Boolean(s.quote) || (s.body || "").length >= 24;
+
+  function smallPillFor(save) {
+    if (save.kind === "place" || /map/i.test(save.sourceApp || "")) {
+      return { saveId: save.id, kind: Math.random() < 0.3 ? "map-open" : "map-destination", label: save.title, sub: "" };
+    }
+    if (save.kind === "memo" || save.kind === "message" || save.quote) {
+      return { saveId: save.id, kind: "note", label: save.sourceApp || "Note", sub: save.quote || save.body || save.title };
+    }
+    return { saveId: save.id, kind: "calendar", label: save.title, sub: save.body || save.sourceApp || "Saved" };
+  }
+  const largePillFor = save =>
+    save.image
+      ? { saveId: save.id, kind: "content", label: save.title, sub: "" }
+      : { saveId: save.id, kind: "text", label: save.title, sub: save.body || "" };
+  const tallPillFor = save => ({
+    saveId: save.id,
+    kind: "note-tall",
+    label: save.sourceApp || "Note",
+    sub: save.quote || save.body || save.title
+  });
+
+  const GLOW = { 0: "92% ", 1: "8% " };
+  function packRandom(bundle, db, previous) {
+    const theme = bundle?.full?.theme || bundle?.theme;
+    const catalog = window.StudioCatalog;
+    const pool = poolFor(bundle, db).map(id => db._savesById.get(id));
+    if (!catalog || pool.length < 3) return null;
+    const larges = pool.filter(isLargeSave);
+    const talls = pool.filter(isTallSave);
+
+    let best = null;
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const columns = [pick(COLUMN_SPLITS), pick(COLUMN_SPLITS)];
+      const needLarge = columns.flat().filter(n => n === 2).length;
+      const needTall = columns.flat().filter(n => n === 3).length;
+      if (needLarge > larges.length || needTall > talls.length || needTall > 1 && Math.random() < 0.7) continue;
+
+      const used = new Set();
+      const take = (cands, count = 1) => {
+        const found = cands.find(s => !used.has(s.id));
+        if (!found) return null;
+        used.add(found.id);
+        return found;
+      };
+      // 큰 것부터 정해야 모자라지 않는다.
+      const bigOnes = [];
+      columns.forEach((split, col) => {
+        let row = 0;
+        split.forEach(span => {
+          if (span > 1) bigOnes.push({ col, row, span });
+          row += span;
+        });
+      });
+      const placed = [];
+      const fail = bigOnes.some(slot => {
+        const save = take(slot.span === 3 ? shuffle(talls) : shuffle(larges));
+        if (!save) return true;
+        placed.push({ ...slot, pill: slot.span === 3 ? tallPillFor(save) : largePillFor(save) });
+        return false;
+      });
+      if (fail) continue;
+      const smallPool = shuffle(pool);
+      let broken = false;
+      columns.forEach((split, col) => {
+        let row = 0;
+        split.forEach(span => {
+          if (span === 1) {
+            const save = take(smallPool);
+            if (!save) broken = true;
+            else placed.push({ col, row, span: 1, pill: smallPillFor(save) });
+          }
+          row += span;
+        });
+      });
+      if (broken) continue;
+      const signature = placed
+        .map(p => `${p.col}${p.row}${p.span}${p.pill.saveId}`)
+        .sort()
+        .join("|");
+      best = { placed, signature };
+      if (signature !== previous) break; // 바로 앞과 같은 구성은 피한다.
+    }
+    if (!best) return null;
+
+    const packed = [];
+    for (const slot of best.placed) {
+      const rec = db._savesById.get(slot.pill.saveId);
+      if (!rec) continue;
+      const node = catalog.preview(rec, slot.pill.kind, true, db, { ...(slot.pill.override || {}), theme });
+      node.style.height = slot.span * 90 + "px";
+      node.querySelector(".sp-pill, .sp-text-pill")?.style.setProperty(
+        "--pill-glow-pos",
+        GLOW[slot.col] + (10 + Math.round(Math.random() * 80)) + "%"
+      );
+      packed.push({ node, col: slot.col, row: slot.row, rowSpan: slot.span, saveId: slot.pill.saveId });
+    }
+    return { packed, signature: best.signature };
+  }
+
   function buildAlternatePills(bundle, db, excludeIds) {
     const allIds = Array.isArray(bundle?.full?.saveIds) ? bundle.full.saveIds : [];
     const unseen = allIds.filter(id => !excludeIds.has(id));
@@ -156,6 +289,10 @@
 
     const units = Array.from(flow.querySelectorAll("spotial-card"));
     const activeIdx = flow.activeIndex || 0;
+    // 상단의 맥락(At·For)은 스포셜이 지금의 시공간과 탐색 맥락으로 정한 것이라, 카드를 넘겨도 바뀌지 않는다.
+    // 사용자가 입력으로 바꿀 때에만 새 묶음의 첫 맥락으로 바뀐다. 그 의도가 이 피드 카드들의 의도 칩이다.
+    const contextBundle = bundles[0];
+    const feedIntent = contextBundle?.context?.chips?.intent || contextBundle?.card?.intent;
 
     flow.cards.forEach((card, idx) => {
       const b = bundles[idx % bundles.length];
@@ -164,7 +301,7 @@
       card.paletteId = b.paletteId;
       card.theme = b.theme;
       card.sources = [b.card.source1, b.card.source2].filter(Boolean);
-      card.intent = b.card.intent;
+      card.intent = feedIntent || b.card.intent;
       card.placeName = b.card.placeName;
       card.address = b.card.address;
       card.hours = b.card.hours;
@@ -186,7 +323,7 @@
         titleSummary: b.card.titleSummary,
         source1: b.card.source1,
         source2: b.card.source2,
-        intent: b.card.intent,
+        intent: feedIntent || b.card.intent,
         media0: b.card.media0,
         media1: b.card.media1,
         media2: b.card.media2,
@@ -225,11 +362,7 @@
       }
     });
 
-    const b0 = bundles[activeIdx % bundles.length];
-    if (b0 && ctxEl) {
-      liveState.lastSyncedKey = `${b0.id}:${liveState.history.length}`;
-      applyBundleToContext(ctxEl, b0);
-    }
+    if (contextBundle && ctxEl) applyBundleToContext(ctxEl, contextBundle);
   }
 
   async function hydrate(flow, ctxEl) {
@@ -264,29 +397,24 @@
         }
       };
 
-      // 카드 하단 새로고침(↻) 클릭 시 미노출 Pill 조합으로 교체
+      // 카드 하단 새로고침(↻): 칸을 새로 나누고 알약을 새로 짠다. 지금 알약은 빠르게 물러나고 새 알약이 떠오른다.
       flow.addEventListener("spotial-card-refresh", e => {
         const unit = e.detail?.unit;
         if (!unit || !unit._bundle || typeof unit.setSummaryPills !== "function") return;
-        const prevShown = unit._shownPillSaveIds instanceof Set ? unit._shownPillSaveIds : new Set();
-        const nextPacked = buildAlternatePills(unit._bundle, db, prevShown);
-        if (!nextPacked.length) return;
-        unit._shownPillSaveIds = new Set(nextPacked.map(p => p.saveId));
-        unit.setSummaryPills(nextPacked);
+        const next = packRandom(unit._bundle, db, unit._pillSignature) || { packed: buildAlternatePills(unit._bundle, db, unit._shownPillSaveIds instanceof Set ? unit._shownPillSaveIds : new Set()) };
+        if (!next.packed.length) return;
+        e.preventDefault(); // 처리했다고 알린다(생성 전체를 다시 재생하지 않는다).
+        unit._pillSignature = next.signature;
+        unit._shownPillSaveIds = new Set(next.packed.map(p => p.saveId));
+        if (typeof unit.replacePills === "function") unit.replacePills(next.packed);
+        else unit.setSummaryPills(next.packed);
       });
 
-      // 카드 전환 시 상단 맥락전달 동기화
+      // 카드를 넘길 때에는 그 카드의 알약만 준비한다. 상단 맥락은 그대로 둔다.
       flow.addEventListener("card-frame", e => {
         const nextIdx = e.detail?.activeIndex;
         if (typeof nextIdx !== "number" || !liveState.bundles.length) return;
         ensurePillsMounted(nextIdx);
-        const len = flow.cards.length || 1;
-        const normIdx = ((nextIdx % len) + len) % len;
-        const b = liveState.bundles[normIdx % liveState.bundles.length];
-        const syncKey = `${b?.id}:${liveState.history.length}`;
-        if (!b || syncKey === liveState.lastSyncedKey) return;
-        liveState.lastSyncedKey = syncKey;
-        applyBundleToContext(ctxEl, b);
       });
 
       return { db, bundles, entryKey: "maps" };

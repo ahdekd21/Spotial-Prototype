@@ -70,6 +70,11 @@ html[data-keyboard] .phone.is-typing .sf-input{left:20px;width:calc(100% - 40px)
 html[data-keyboard] .phone.is-typing .sf-field{width:calc(100% - 54 * var(--u))}
 .feed-input-handles{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;fill:none;stroke-linecap:round;overflow:hidden}
 .phone.is-full-open .feed-input-handles{opacity:0}
+/* 키보드가 올라오면 카드와 맥락칩이 위로 올라가, 입력하는 동안에도 바꾸려는 카드가 보인다(feedInput.ts의 lift).
+   맥락칩은 올라가며 옅어진다. */
+#deck,.phone > spotial-context,.phone > .edge-wrap{transition-property:opacity,translate;transition-duration:320ms,400ms;transition-timing-function:cubic-bezier(.22,.8,.24,1);transition-delay:0s,90ms}
+html[data-keyboard] .phone #deck,html[data-keyboard] .phone > spotial-context,html[data-keyboard] .phone > .edge-wrap{translate:0 calc(-1 * var(--typing-lift,0px))}
+html[data-keyboard] .phone > spotial-context{opacity:0;pointer-events:none}
 /* 키보드 뒤의 어두운 그라디언트(피그마 260:1487, feedShade.ts). 바닥의 흰 빛은 그동안 거둔다.
    그림의 y391이 키보드 윗선이다(높이 818 가운데 아래 427은 키보드 뒤). */
 .feed-kb-shade{position:absolute;left:0;width:100%;height:calc(818 * var(--u));bottom:calc(var(--keyboard,0px) - 427 * var(--u));z-index:6;pointer-events:none;background-size:100% 100%;opacity:0;transition:opacity 400ms cubic-bezier(.22,.8,.24,1) 90ms,bottom 400ms cubic-bezier(.22,.8,.24,1) 90ms}

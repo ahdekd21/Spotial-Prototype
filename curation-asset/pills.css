@@ -227,6 +227,21 @@ spotial-card[embedded] .asset-form .sp-pill{
   -webkit-line-clamp:3;
 }
 
+/* 세로 세 칸을 다 쓰는 메모(재생성에서 나온다). 글이 많이 들어가고 위에서부터 읽힌다. */
+.asset-form[data-variant="note-tall"] .sp-pill--note{
+  --pill-glow-pos:92% 10%;
+  padding:22px 22px 20px;
+  gap:9px;
+}
+.asset-form[data-variant="note-tall"] .sp-note-label{
+  font-size:11px;
+}
+.asset-form[data-variant="note-tall"] .sp-note-body{
+  font-size:17px;
+  line-height:1.26;
+  -webkit-line-clamp:9;
+}
+
 /* === Calendar Pill === */
 .asset-form .sp-pill--calendar{
   --pill-glow-pos:50% 8%;

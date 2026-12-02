@@ -775,10 +775,17 @@
               // 펼친 카드의 화살표는 Full로 들어간다. 받아 주는 곳이 없으면 접는다.
               if (this.requestFull()) this.setExpanded(false);
             } else if (btn.dataset.action === "refresh") {
-              if (unit) { unit.replayGeneration(); return; }
               btn.classList.remove("spinning");
               void btn.offsetWidth;
               btn.classList.add("spinning");
+              if (unit) {
+                // 재생성은 받아 주는 곳(feed-live-curation.js)이 알약을 새로 짠다. 받는 곳이 없으면 생성만 다시 재생한다.
+                const handled = !unit.dispatchEvent(
+                  new CustomEvent("spotial-card-refresh", { bubbles: true, composed: true, cancelable: true, detail: { unit } })
+                );
+                if (!handled) unit.replayGeneration();
+                return;
+              }
               this.showGesturePill("Summary 위젯 재생성");
             }
             return;
@@ -1117,18 +1124,8 @@
             if (hit && this.stackEl.contains(hit)) {
               const index = Number(hit.dataset.index);
               if (index === this.activeIndex) {
-                // 1) 하단 새로고침(↻) 버튼 탭 → 미노출 Pill 조합으로 교체 + 생성 재생
-                const refreshBtn = topEl?.closest('[data-action="refresh"]');
-                if (refreshBtn) {
-                  const unit = hit.querySelector("spotial-card");
-                  refreshBtn.classList.remove("spinning");
-                  void refreshBtn.offsetWidth;
-                  refreshBtn.classList.add("spinning");
-                  if (unit) {
-                    unit.dispatchEvent(new CustomEvent("spotial-card-refresh", { bubbles: true, composed: true, detail: { unit } }));
-                    if (typeof unit.replayGeneration === "function") unit.replayGeneration();
-                  }
-                } else if (!topEl?.closest(".sp-clover-dot, .sp-text-dot")) {
+                // 새로고침(↻)은 위의 click 처리가 맡는다(pointerdown이 [data-action]에서 먼저 빠진다).
+                if (!topEl?.closest('[data-action="refresh"], .sp-clover-dot, .sp-text-dot')) {
                   // 2) 개별 미디어(.sc-media-item) / 위젯 Pill(.sc-widget) 탭 감지
                   const itemEl = topEl?.closest(".sc-media-item, .sc-media-plus, .sc-widget");
                   if (itemEl) {

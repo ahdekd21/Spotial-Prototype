@@ -178,6 +178,9 @@
     ease: "cubic-bezier(0.2, 0.7, 0.2, 1)",
     leaveEase: "cubic-bezier(0.35, 0, 0.65, 1)"
   };
+  // 재생성의 박자(ms): 바이브토크 전환의 투두둑보다 촘촘하고, 떠오르는 시간도 짧다.
+  const REGEN_BEATS = [0, 40, 75, 105, 130, 155];
+  const REGEN_PACE = 0.62;
   const between = ([min, max]) => min + (max - min) * Math.random();
 
   // 카드 안의 SVG 그라디언트 id를 카드마다 다르게 붙인다.
@@ -477,7 +480,18 @@
         pill.className = syncClass ? "sc-inline-pill sync" : "sc-inline-pill";
         const label = document.createElement("span");
         label.className = "sc-inline-label";
-        label.textContent = text;
+        // 서체: 칩의 글자는 Familjen Grotesk이고, 숫자만 Syncopate다(Syncopate는 숫자와 맨 위 맥락칩의 전치사에만 쓴다).
+        for (const part of String(text).split(/(\d[\d.,:%]*)/)) {
+          if (!part) continue;
+          if (/^\d/.test(part)) {
+            const number = document.createElement("span");
+            number.className = "sc-num";
+            number.textContent = part;
+            label.append(number);
+          } else {
+            label.append(part);
+          }
+        }
         pill.append(label);
         this.summaryCopyEl.append(pill);
         this.summaryItems.push({ type: "pill", el: pill, labelEl: label, targetW: 94 });
@@ -664,7 +678,35 @@
       this.measureDynamicMetrics();
     }
 
-    setSummaryPills(packedItems) {
+    // 재생성: 지금의 알약이 빠르게 흐려지며 물러난 뒤, 새 알약이 투두둑 떠오른다.
+    // 바이브토크를 열 때의 박자와 같되 더 빠르다(물러나는 데 약 0.24초, 떠오르는 박자는 0.18초 안에 다 시작).
+    replacePills(packedItems) {
+      if (this._regenerating) return;
+      const old = this.widgetEls.slice();
+      if (!old.length || !this.surfaced || this.reduced.matches) {
+        this.setSummaryPills(packedItems);
+        return;
+      }
+      this._regenerating = true;
+      for (const el of old) {
+        el.surfacing?.cancel();
+        el.surfacing = null;
+        const size = 0.86 + Math.random() * 0.06;
+        el.animate(
+          [
+            { opacity: 1, filter: "blur(0px) brightness(1)", scale: "1" },
+            { opacity: 0, filter: "blur(10px) brightness(0.55)", scale: String(size) }
+          ],
+          { delay: Math.random() * 60, duration: 150 + Math.random() * 60, easing: SURFACE.leaveEase, fill: "forwards" }
+        );
+      }
+      window.setTimeout(() => {
+        this._regenerating = false;
+        this.setSummaryPills(packedItems, { regenerate: true });
+      }, 240);
+    }
+
+    setSummaryPills(packedItems, options = {}) {
       if (!this.summaryWidgetsEl) return;
       if (!this._defaultWidgetsClone) {
         this._defaultWidgetsClone = this.widgetEls.map(w => w.cloneNode(true));
@@ -688,18 +730,26 @@
         slotEl.style.left = (item.col * 174) + "px";
         slotEl.style.top = (item.row * 91) + "px";
         slotEl.style.width = "174px";
-        slotEl.style.height = (item.rowSpan === 2 ? 180 : 90) + "px";
+        slotEl.style.height = (item.rowSpan >= 3 ? 270 : item.rowSpan === 2 ? 180 : 90) + "px";
         slotEl.append(item.node);
         this.summaryWidgetsEl.insertBefore(slotEl, this.footerBarEl);
         return slotEl;
       });
       this._sfWidgetsShown = false;
-      this.setSurfaced(false, false);
+      // 재생성에서는 ↙·↻ 단추는 그대로 두고 알약만 다시 띄운다.
+      const only = options.regenerate ? this.widgetEls : undefined;
+      this.setSurfaced(false, false, undefined, 1, only);
       this.render();
       if (this.expandValue >= 0.5 || this.expandTarget >= 0.5) {
         requestAnimationFrame(() => {
           if (this.expandValue >= 0.5 || this.expandTarget >= 0.5) {
-            this.setSurfaced(true, true);
+            if (options.regenerate) {
+              // 알약마다 박자를 무작위로 받아, 위에서 아래로 차례가 아니라 투두둑 흩어져 뜬다.
+              const beats = REGEN_BEATS.slice().sort(() => Math.random() - 0.5).slice(0, this.widgetEls.length);
+              this.setSurfaced(true, true, beats, REGEN_PACE, this.widgetEls);
+            } else {
+              this.setSurfaced(true, true);
+            }
           }
         });
       }
@@ -1361,9 +1411,9 @@
     }
 
     // beats: 부분마다 떠오를 때(ms). 없으면 SURFACE의 범위에서 무작위로 고른다.
-    setSurfaced(shown, animate, beats) {
+    setSurfaced(shown, animate, beats, pace = 1, only) {
       this.surfaced = shown;
-      const parts = this.surfaceParts();
+      const parts = only || this.surfaceParts();
       const moving = animate && !this.reduced.matches;
       const middle = CARD_W / 2;
       parts.forEach((el, index) => {
@@ -1385,7 +1435,7 @@
           : [{ ...near, ...from, filter: from.filter === "none" ? near.filter : from.filter, scale: from.scale === "none" ? "1" : from.scale, translate: from.translate === "none" ? "0px 0px" : from.translate }, far];
         el.surfacing = el.animate(frames, {
           delay: Array.isArray(beats) ? (beats[index] ?? beats[beats.length - 1] ?? 0) : between(beats ?? timing.delay),
-          duration: between(Array.isArray(beats) ? SURFACE.beatDuration : timing.duration),
+          duration: between(Array.isArray(beats) ? SURFACE.beatDuration : timing.duration) * pace,
           easing: Array.isArray(beats) ? SURFACE.beatEase : shown ? SURFACE.ease : SURFACE.leaveEase,
           fill: "backwards"
         });

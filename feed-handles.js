@@ -139,5 +139,5 @@ function createFeedHandles(flow, phone, frame) {
       }
     };
   };
-  return { move, atFull: () => phase === "full" };
+  return { move, atFull: () => phase === "full", active: () => phase !== "summary" };
 }

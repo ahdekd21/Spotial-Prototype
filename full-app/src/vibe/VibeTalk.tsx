@@ -51,11 +51,18 @@ const STYLE = {
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
 
+const IS_IOS =
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 function errorNotice(reason: string) {
   if (reason === 'no-speech' || reason === 'timeout') return NOT_HEARD;
+  if (reason === 'insecure') return 'Voice input requires HTTPS. Type your question instead.';
   if (reason === 'not-allowed') return 'Microphone access is off. Type your question instead.';
   if (reason === 'audio-capture') return 'No microphone found. Type your question instead.';
   if (reason === 'network') return "Voice input can't connect right now. Type your question instead.";
+  if (reason === 'unsupported') return "Microphone recording isn't supported here. Type your question instead.";
   return "Voice input isn't available. Type your question instead.";
 }
 
@@ -341,14 +348,18 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     current.recognition.stop();
   };
 
-  // SpeechRecognition이 차단/미지원인 브라우저·iframe에서도 동작하는 Gemini 멀티모달 오디오 전사 폴백
+  // SpeechRecognition이 차단/미지원인 브라우저·iOS iframe/PWA에서도 동작하는 Gemini 멀티모달 오디오 전사
   const startAudioFallback = async () => {
+    if (!window.isSecureContext) {
+      return failTranscription('insecure');
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       return failTranscription('unsupported');
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+      const mimeType = candidates.find((type) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type)) || '';
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       const recSession: AudioRecorderSession = { recorder, stream, chunks: [], cancelled: false };
       audioSession.current = recSession;
@@ -360,7 +371,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
         stream.getTracks().forEach((t) => t.stop());
         if (audioSession.current === recSession) audioSession.current = null;
         if (recSession.cancelled) return;
-        const blob = new Blob(recSession.chunks, { type: recorder.mimeType || 'audio/webm' });
+        const resolvedMime = recorder.mimeType || mimeType || (IS_IOS ? 'audio/mp4' : 'audio/webm');
+        const blob = new Blob(recSession.chunks, { type: resolvedMime });
         if (blob.size < 400) return failTranscription('no-speech');
         setStatus('thinking');
         setSpoken('음성을 해석하고 있습니다…');
@@ -374,7 +386,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
           reader.readAsDataURL(blob);
         });
         if (!base64) return failTranscription('no-speech');
-        const apiRes = await callGeminiCurate({ audioBase64: base64, audioMimeType: blob.type || 'audio/webm' });
+        const apiRes = await callGeminiCurate({ audioBase64: base64, audioMimeType: resolvedMime });
         if (!apiRes?.transcriptKo && !apiRes?.translatedQueryEn) return failTranscription('no-speech');
         const ko = (apiRes.transcriptKo || apiRes.translatedQueryEn || '').trim();
         resolve(ko, apiRes);
@@ -382,17 +394,37 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
 
       setStatus('listening');
       recorder.start();
-      schedule(stopAudioFallback, 6000);
+      schedule(stopAudioFallback, 8000);
     } catch (err) {
       const name = err instanceof Error ? err.name : 'not-allowed';
-      failTranscription(name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture');
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+        failTranscription('not-allowed');
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        failTranscription('audio-capture');
+      } else {
+        failTranscription('unsupported');
+      }
     }
   };
 
-  // iOS Safari는 사용자 탭 안에서 동기로 start()를 불러야 한다.
+  // iOS Safari는 사용자 탭 안에서 동기로 start()/getUserMedia()를 불러야 한다.
   const startListening = () => {
     reset();
     input.current?.blur();
+
+    if (!window.isSecureContext) {
+      failTranscription('insecure');
+      return;
+    }
+
+    // iOS iframe/PWA에서는 webkitSpeechRecognition이 시도조차 없이 즉시 실패(service-not-allowed/aborted)하므로
+    // 사용자 탭 제스처 안에서 곧바로 MediaRecorder(audio/mp4) + Gemini 멀티모달 전사로 진입한다.
+    const isEmbeddedOrPwa =
+      window.parent !== window || window.matchMedia('(display-mode: standalone)').matches;
+    if (IS_IOS && isEmbeddedOrPwa && typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined') {
+      void startAudioFallback();
+      return;
+    }
 
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
@@ -403,8 +435,8 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     const recognition = new Recognition();
     recognition.lang = 'ko-KR';
     recognition.interimResults = true;
-    // 문장 중간에 잠깐 쉬어도 이어서 듣고, 끝은 SILENCE_MS로 판단한다.
-    recognition.continuous = true;
+    // iOS Safari에서는 continuous=true가 즉시 오류를 내는 경우가 있어 데스크톱·Android에서만 켠다.
+    recognition.continuous = !IS_IOS;
 
     const current: Session = { recognition, transcript: '', stopping: false, heard: 'nothing' };
     const isCurrent = () => session.current === current;
@@ -435,7 +467,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       if (!isCurrent()) return;
       if (current.transcript.trim() || current.stopping) {
         finishListening();
-      } else if (error === 'service-not-allowed' || error === 'network' || error === 'not-allowed') {
+      } else if (error !== 'no-speech') {
         closeSession();
         void startAudioFallback();
       } else {

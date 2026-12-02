@@ -467,7 +467,7 @@
         : go(el, { opacity: 0, translate: up }, { opacity: 1, translate: "0px 0px" }, { delay: 200 + i * 30, fill: "backwards" })
     );
     if (away) go(deckEl, { opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: down }, { fill: "forwards" });
-    else go(deckEl, { opacity: 0, translate: down }, { opacity: 1, translate: "0px 0px" }, { delay: 60, fill: "backwards" });
+    else go(deckEl, { opacity: 0, translate: down }, { opacity: 1, translate: "0px 0px" }, { duration: 500, delay: 0, fill: "backwards" });
   }
 
   function playSummaryFullChoreography(away, split = false) {
@@ -989,9 +989,15 @@
         swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
       }
 
-      // 1) 핸들 Smart Animate 역전환 (SourceView/Full 모서리 → Summary 카드 모서리).
-      //    핸들이 실제로 이동한 상태일 때만 역모핑하고, 착지 프레임에 맞춰 카드 핸들로 깔끔히 인계한다.
-      if (handles.atFull()) {
+      // 1) 직행(directOpen) 진입 시 #deck에 걸려 있던 translate(0, +120px) forwards 애니메이션을 먼저 해제해야
+      //    summaryGeometry()가 카드의 실제 정착 좌표(0px)를 정확히 측정한다. 그동안 #deck은 투명 유지.
+      for (const a of summaryTransAnims) a.cancel();
+      summaryTransAnims = [];
+      if (directOpen) deck.style.opacity = "0";
+
+      // 2) 핸들 Smart Animate 역전환 (SourceView/Full 모서리 → Summary 카드 모서리).
+      //    핸들이 이동했거나 이동 중일 때 역모핑하고, 착지 프레임(620ms)에 맞춰 카드 핸들로 깔끔히 인계한다.
+      if (handles.active()) {
         handles.move(false, SOURCE_HANDLE.ms, () => {
           screen.classList.remove("is-full-morphing");
         }, SOURCE_HANDLE.ease);
@@ -999,18 +1005,20 @@
         screen.classList.remove("is-full-morphing");
       }
 
-      // 2) Full 콘텐츠가 순차 블러 퇴장하는 동안 340ms부터 Summary·맥락칩이 순차 블러 복귀
+      // 3) Full/SourceView가 퇴장하는 동안 120ms(직행)/320ms(Full) 시점부터 Summary·맥락칩 복귀 (120+500=620ms로 핸들 착지와 동기화)
       fullMorphTimers.push(
         window.setTimeout(() => {
+          deck.style.opacity = "";
           restoreTakenCard();
           fullOverlay.classList.remove("is-open");
           playSummaryFullChoreography(false);
         }, directOpen ? 120 : 320)
       );
 
-      // 3) 1520ms 시점에 완전 정착 및 백그라운드 Warm 유지
+      // 4) 1520ms 시점에 완전 정착 및 백그라운드 Warm 유지
       fullMorphTimers.push(
         window.setTimeout(() => {
+          deck.style.opacity = "";
           fullOverlay.hidden = true;
           screen.classList.remove("is-full-morphing");
           for (const a of summaryTransAnims) a.cancel();

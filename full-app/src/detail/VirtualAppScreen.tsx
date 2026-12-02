@@ -148,25 +148,15 @@ export function VirtualAppScreen({ save, preview = false }: Props) {
   const body = save.quote || save.body || save.title;
   const dateLabel = save.savedAt ? save.savedAt.replace('T', ' ').slice(0, 16) : 'Nov 30, 2026';
 
-  const frameStyle: CSSProperties = preview
-    ? {
-        position: 'absolute',
-        left: '50%',
-        top: 0,
-        transform: 'translateX(-50%) scale(0.985)',
-        transformOrigin: 'top center',
-        borderRadius: 0,
-        boxShadow: 'none',
-        pointerEvents: 'none',
-      }
-    : {
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        borderRadius: 0,
-        boxShadow: 'none',
-      };
+  const frameStyle: CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    borderRadius: 0,
+    boxShadow: 'none',
+    ...(preview ? { pointerEvents: 'none' } : {}),
+  };
 
   return (
     <div className={`vas-phone ${light ? 'vas-phone--light' : ''}`} style={frameStyle}>

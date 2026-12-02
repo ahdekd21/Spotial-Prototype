@@ -1,5 +1,5 @@
 /* === Pill Base: Card-tinted translucent white + directional lime (#CEFF5B) radial glow === */
-.sp-pill{
+.asset-form .sp-pill{
   position:relative;
   width:100%;
   height:100%;
@@ -33,7 +33,7 @@
 }
 
 /* === Map Pill (4 variants: Time / Destination / Destination Max / Open) === */
-.sp-pill--map{
+.asset-form .sp-pill--map{
   --pill-glow-pos:50% 0%;
   border-radius:46px;
 }
@@ -164,7 +164,7 @@
 }
 
 /* === Note Pill (Short & Long) === */
-.sp-pill--note{
+.asset-form .sp-pill--note{
   --pill-glow-pos:50% 100%;
   padding:15px 22px 14px;
   display:flex;
@@ -203,7 +203,7 @@
 }
 
 /* === Calendar Pill === */
-.sp-pill--calendar{
+.asset-form .sp-pill--calendar{
   --pill-glow-pos:50% 8%;
   padding:17px 22px 14px;
   display:flex;
@@ -248,7 +248,7 @@
 }
 
 /* === Action Pill (Short & Long with gradient clipping mask + infinite marquee) === */
-.sp-pill--action{
+.asset-form .sp-pill--action{
   --pill-glow-pos:3% 57%;
   border-radius:44px;
   display:flex;

@@ -146,17 +146,6 @@
         if (typeof nextIdx === "number") syncContextForIndex(nextIdx);
       });
 
-      // 상단 맥락전달 탭 시 칩 ↔ 3줄 텍스트 모드 전환 지원
-      if (ctxEl && !ctxEl.dataset.liveToggleBound) {
-        ctxEl.dataset.liveToggleBound = "true";
-        ctxEl.style.cursor = "pointer";
-        ctxEl.addEventListener("click", () => {
-          if (typeof ctxEl.setMode === "function") {
-            ctxEl.setMode(ctxEl.mode === "text" ? "chips" : "text");
-          }
-        });
-      }
-
       return { db, bundles, entryKey };
     } catch (err) {
       console.warn("[SpotialFeedLive] Live curation hydration skipped:", err);

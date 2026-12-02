@@ -26,45 +26,48 @@
     "1) Group ONLY valid existing saveIds from the DB into 1 to 3 distinct Spotlight bundles, sorted by relevanceScore (highest first).",
     "2) NEVER invent saveIds, places, times, or URLs. Use only facts present in the selected saves.",
     "3) Put the most directly relevant saveIds for the latest user utterance first in highlightSaveIds (used to prioritize Feed Card Pills).",
-    "4) Generate concise, natural UI copy per bundle: titleFeed (2 short lines with \\n, <= 24 chars), titleSummary (1 line), summaryCopy (2 short lines with \\n using [[!accentChip]] and [[chip]] inline highlights tailored to this bundle), contextChips (place, time, source, intent), contextText (a rich 3-line narrative separated by \\n: Line 1 = what Olivia was doing / where she is right now; Line 2 = why these saves were grouped together for one clear purpose; Line 3 = how it helps right now and what to look at first, plus 2-3 exact highlight phrases)."
+    "4) STRICT LENGTH BUDGETS — never overflow:",
+    "   - titleFeed: 2 short lines with \\n (<= 24 chars total). titleSummary: 1 short line.",
+    "   - summaryCopy: MUST fill EXACTLY 2 full lines inside the card margin (~54-68 chars total, NO forced \\n), embedding 2 short inline chips [[!accent]] and [[chip]].",
+    "   - contextText.speech: MUST fill EXACTLY 3 lines (~88-106 English chars or ~48-60 Korean chars total, NO extra lines) covering (1) current activity/situation, (2) why this card was grouped for one purpose, (3) what to check first, plus 2-3 exact highlight phrases."
   ].join("\n");
 
-  // Spotlight별 맞춤 2줄 카드 요약(인라인 칩 포함) & 3줄 맥락전달 서사 프리셋
+  // Spotlight별 엄격한 2줄 카드 요약(마진 내 꽉 찬 2줄) & 3줄 맥락전달 서사(정확히 3줄 분량)
   const SPOTLIGHT_NARRATIVES = {
     sp_bondi: {
-      summaryCopy: "Along [[!Bondi Coast]]. [[4 spots]] ready.\nStart with [[Coastal Walk]] before noon.",
-      speech: "You were checking the route toward Bondi.\nWe grouped your walk guide, ocean pool, and brunch stops into one coastal day.\nStart with Mia’s early-walk tip before the headland gets crowded.",
-      highlights: ["toward Bondi", "one coastal day", "Mia’s early-walk tip"]
+      summaryCopy: "Headed to [[!Bondi]] with 4 coastal stops ready. Start with [[Mia’s walk tip]] before noon.",
+      speech: "You were checking the Bondi route. We grouped your walk guide, pool, and brunch into one day—start with Mia’s tip.",
+      highlights: ["Bondi route", "into one day", "Mia’s tip"]
     },
     sp_eat: {
-      summaryCopy: "Near [[!Surry Hills]]. [[Open late]] tonight.\n[[Margherita]] is Jordan’s top pick.",
-      speech: "You’re around Crown St looking for dinner right now.\nYour friends’ pizza notes, menus, and local food picks are bundled for tonight.\nCheck Jordan’s Margherita recommendation first while kitchens are still open.",
-      highlights: ["looking for dinner", "bundled for tonight", "Jordan’s Margherita"]
+      summaryCopy: "Near [[!Crown St]] and still open late tonight. [[Margherita]] is Jordan’s top dinner pick.",
+      speech: "You’re near Crown St looking for dinner. We bundled your friends’ pizza picks for tonight—check Jordan’s note first.",
+      highlights: ["Crown St", "for tonight", "Jordan’s note"]
     },
     sp_harbour: {
-      summaryCopy: "By [[!Sydney Harbour]]. [[Golden hour]] view.\nCatch [[ferry & lookout]] in one loop.",
-      speech: "You’re mapping out the harbourfront for this afternoon.\nWe pulled your ferry timings, sunset viewpoints, and photo spots into one route.\nLook at the lookout angle first so you arrive right before golden hour.",
-      highlights: ["harbourfront", "ferry timings", "before golden hour"]
+      summaryCopy: "By [[!Harbour]] right before golden hour. Catch [[ferry & lookout]] stops in one smooth loop.",
+      speech: "Mapping the harbourfront this afternoon. Your ferry times and viewpoints are grouped—check the lookout before sunset.",
+      highlights: ["harbourfront", "ferry times", "before sunset"]
     },
     sp_quay: {
-      summaryCopy: "At [[!Circular Quay]]. [[Culture & drinks]] set.\nCheck [[gallery hours]] before sunset.",
-      speech: "You were browsing Circular Quay reels and gallery posts.\nThis bundle pairs your exhibition saves with nearby dining so the evening flows smoothly.\nDouble-check the gallery closing time first before locking in your table.",
-      highlights: ["Circular Quay", "exhibition saves", "gallery closing time"]
+      summaryCopy: "At [[!Circular Quay]] for art and drinks tonight. Check [[gallery hours]] before booking.",
+      speech: "Browsing Circular Quay reels just now. We paired your gallery saves with nearby dining—check closing hours first.",
+      highlights: ["Circular Quay", "gallery saves", "closing hours"]
     },
     sp_kit: {
-      summaryCopy: "Packing for [[!Sydney]]. [[Gear list]] ready.\nCompare [[film & essentials]] before checkout.",
-      speech: "You were comparing travel gear and camera essentials.\nWe gathered your saved product links, packing notes, and store picks in one checklist.\nFocus on the camera film and adapter items you still need to pick up today.",
-      highlights: ["travel gear", "one checklist", "camera film and adapter"]
+      summaryCopy: "Packing for [[!Sydney]] with your gear list ready. Compare [[film & adapter]] before checkout.",
+      speech: "Comparing travel gear just now. Your saved products and packing notes are in one checklist—check film and adapters.",
+      highlights: ["travel gear", "one checklist", "film and adapters"]
     },
     sp_prep: {
-      summaryCopy: "Before [[!Departure]]. [[Flight & hotel]] synced.\nCheck [[check-in time]] and transit pass.",
-      speech: "You’re getting everything in order for your Sydney stay.\nYour flight details, hotel booking, and arrival reminders are grouped for quick access.\nConfirm your hotel check-in window and airport transfer note first.",
-      highlights: ["Sydney stay", "flight details", "hotel check-in window"]
+      summaryCopy: "Before [[!Sydney]] with flight and hotel synced. Confirm [[check-in time]] and transit pass.",
+      speech: "Getting ready for your Sydney stay. Flight, hotel, and arrival reminders are grouped—confirm your check-in window.",
+      highlights: ["Sydney stay", "arrival reminders", "check-in window"]
     },
     sp_jordan: {
-      summaryCopy: "From [[!Jordan’s texts]]. [[Local picks]] saved.\nTry [[Crown St spots]] while nearby.",
-      speech: "You were catching up on Jordan’s local recommendations in Messages.\nAll the spots, dishes, and neighborhood tips he sent are pulled together here.\nStart with the Crown St dinner spot he flagged as a must-visit.",
-      highlights: ["Jordan’s local", "tips he sent", "Crown St dinner spot"]
+      summaryCopy: "From [[!Jordan]] with local spots saved nearby. Try [[Crown St picks]] while you’re close.",
+      speech: "Catching up on Jordan’s Messages. Every spot and dish he recommended is bundled here—start with his Crown St pick.",
+      highlights: ["Jordan’s Messages", "bundled here", "Crown St pick"]
     }
   };
 
@@ -545,16 +548,16 @@
     };
 
     const spotlightPreset = SPOTLIGHT_NARRATIVES[rawBundle.spotlightId] || SPOTLIGHT_NARRATIVES[rawBundle.id] || null;
-    const topSaveTitle = trimText(orderedSaves[0]?.title || titleSummary, 20);
+    const topSaveTitle = trimText(orderedSaves[0]?.title || titleSummary, 16);
     const dynamicSummaryCopy =
       rawBundle.card?.summaryCopy ||
       spotlightPreset?.summaryCopy ||
-      `Around [[!${trimText(ctxChips.place, 16)}]]. [[${orderedSaves.length} saves]] ready.\nStart with [[${topSaveTitle}]] from ${source1}.`;
+      `Around [[!${trimText(ctxChips.place, 12)}]] with ${orderedSaves.length} saves ready. Start with [[${topSaveTitle}]] first.`;
 
     const dynamicSpeech =
       rawBundle.context?.text?.speech ||
       spotlightPreset?.speech ||
-      `You were exploring ${ctxChips.source} around ${ctxChips.place}.\nWe grouped ${orderedSaves.length} related saves for ${titleSummary} into one focused bundle.\nStart with ${topSaveTitle} first so everything you need is right at hand.`;
+      `Exploring ${ctxChips.source} near ${ctxChips.place}. We grouped ${orderedSaves.length} saves for ${titleSummary}—check ${topSaveTitle} first.`;
 
     const ctxText = {
       caption: rawBundle.context?.text?.caption || "Spotial Suggest",
@@ -800,14 +803,14 @@
             context: {
               text: {
                 caption: "Spotial Suggest",
-                speech: `방금 “${utterShort}” 맥락을 찾고 있었어요.\n지금 목적에 맞는 ${item.sp.title}의 저장물 ${item.sortedIds.length}건을 한 카드로 묶어두었습니다.\n먼저 ‘${topTitle}’부터 확인하면 바로 다음 행동을 정하기 좋습니다.`,
-                highlights: [utterShort, item.sp.title, topTitle]
+                speech: `방금 “${trimText(utterShort, 18)}” 맥락을 찾고 있었어요. ${item.sp.title} 관련 ${item.sortedIds.length}건을 묶었으니 ‘${trimText(topTitle, 14)}’부터 확인해 보세요.`,
+                highlights: [trimText(utterShort, 18), item.sp.title, trimText(topTitle, 14)]
               }
             },
             card: {
               titleSummary: item.sp.title,
               summary: `“${utterShort}” 요청에 맞춰 핵심 정보와 Pill을 재구성했습니다.`,
-              summaryCopy: `Matched [[!${trimText(item.sp.intents?.[0] || "Context", 14)}]]. [[${item.sortedIds.length} saves]] ready.\nCheck [[${topTitle}]] first.`
+              summaryCopy: `Matched [[!${trimText(item.sp.intents?.[0] || "Context", 12)}]] with ${item.sortedIds.length} saves ready. Check [[${trimText(topTitle, 16)}]] first.`
             }
           },
           idx,

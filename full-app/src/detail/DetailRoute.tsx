@@ -460,10 +460,19 @@ export function DetailRoute() {
           closing={!openKey}
           morphing={Boolean(returning)}
           onBack={goBack}
+          onOpenOriginal={() => {
+            if (view.source && !view.original) open({ ...view, original: true });
+          }}
         />
       )}
       {original && (
-        <OriginalView key={`original:${original}`} save={getSaves([original])[0]} theme={card.theme} closing={!originalOpen} />
+        <OriginalView
+          key={`original:${original}`}
+          save={getSaves([original])[0]}
+          theme={card.theme}
+          closing={!originalOpen}
+          onBack={goBack}
+        />
       )}
       {shown?.gallery && (
         <DetailGallery

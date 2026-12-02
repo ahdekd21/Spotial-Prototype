@@ -90,8 +90,8 @@ const DEFAULT_SYSTEM_PROMPT = [
   "- Each bundle should contain 3 to 9 thematically cohesive saveIds so the Full screen has rich chunks.",
   "- Order highlightSaveIds with the 2 to 3 items most directly answering the latest user utterance first (they become the top Feed Card Pills).",
   "- Propose one contextual card.actionPill ({ verb, target, platform }) suggesting a helpful next action across diverse apps (e.g., Instagram, Maps, Messages, Notes, Notion, Reminders, Calendar, Shopping, Spotify, YouTube, Pinterest, Voice Memos, Chrome, Camera).",
-  "- Write card.summaryCopy as a tailored 2-line card footer copy separated by \\n using [[!accentChip]] and [[chip]] inline highlight tokens (e.g., 'Near [[!Bondi Coast]]. [[4 spots]] ready.\\nStart with [[Coastal Walk]] before noon.').",
-  "- Write context.text.speech as a rich 3-line narrative separated by \\n: Line 1 = what the user was doing / where they are now; Line 2 = why these saves were grouped into this card for one clear purpose; Line 3 = how it helps right now and what to look at first, with 2-3 exact highlight phrases in context.text.highlights.",
+  "- Write card.summaryCopy as a single flowing paragraph (~54-68 chars total, NO forced \\n) that fills EXACTLY 2 full lines inside the card margin, embedding 2 short inline highlight tokens [[!accent]] and [[chip]] (e.g., 'Headed to [[!Bondi]] with 4 coastal stops ready. Start with [[Mia’s walk tip]] before noon.').",
+  "- Write context.text.speech as a tight 3-line narrative (~88-106 English chars or ~48-60 Korean chars total, NO overflow past 3 lines) covering: (1) what the user was doing right now, (2) why these saves were grouped for one clear purpose, and (3) what to check first, with 2-3 exact highlight phrases in context.text.highlights.",
   "- Match the user's language (Korean or English) naturally in generated reason/context.text.speech if helpful, while keeping short crisp card titles/chips legible in Spotial's UI.",
   "- Choose a fitting hex theme color from: #E3361C, #3CA4CA, #0011FF, #F08FA8, #F2A93B, #8A7CFF."
 ].join("\n");

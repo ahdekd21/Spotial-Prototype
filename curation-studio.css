@@ -641,7 +641,7 @@
 .type-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;margin-bottom:32px}.type-gallery article{background:white;border:1px solid #d5d8ce;border-radius:14px;padding:14px}.type-gallery h3{margin:0 0 12px}.type-stage{min-height:290px;background:#1e2022;border-radius:10px;display:grid;place-items:center}.type-gallery:first-of-type .type-stage{min-height:195px}.type-gallery small{color:#586050}.type-gallery p{font-size:14px}
 
 /* === Pill Base: Card-tinted translucent white + directional lime (#CEFF5B) radial glow === */
-.sp-pill{
+.asset-form .sp-pill{
   position:relative;
   width:100%;
   height:100%;
@@ -675,7 +675,7 @@
 }
 
 /* === Map Pill (4 variants: Time / Destination / Destination Max / Open) === */
-.sp-pill--map{
+.asset-form .sp-pill--map{
   --pill-glow-pos:50% 0%;
   border-radius:46px;
 }
@@ -806,7 +806,7 @@
 }
 
 /* === Note Pill (Short & Long) === */
-.sp-pill--note{
+.asset-form .sp-pill--note{
   --pill-glow-pos:50% 100%;
   padding:15px 22px 14px;
   display:flex;
@@ -845,7 +845,7 @@
 }
 
 /* === Calendar Pill === */
-.sp-pill--calendar{
+.asset-form .sp-pill--calendar{
   --pill-glow-pos:50% 8%;
   padding:17px 22px 14px;
   display:flex;
@@ -890,7 +890,7 @@
 }
 
 /* === Action Pill (Short & Long with gradient clipping mask + infinite marquee) === */
-.sp-pill--action{
+.asset-form .sp-pill--action{
   --pill-glow-pos:3% 57%;
   border-radius:44px;
   display:flex;
@@ -1141,3 +1141,4 @@
   opacity:1;
   transform:scale(1.1);
 }
+

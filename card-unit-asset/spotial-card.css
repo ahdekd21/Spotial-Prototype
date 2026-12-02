@@ -372,11 +372,19 @@ spotial-card .sc-feed-summary {
 spotial-card .sc-summary-copy {
   position: relative;
   margin: 0;
+  max-width: 100%;
   color: rgba(255, 255, 255, 0.85);
   font-size: 16px;
   line-height: 29px;
   letter-spacing: -0.02em;
   text-align: left;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: 58px;
 }
 
 spotial-card .sc-sum-glyph {
@@ -400,8 +408,10 @@ spotial-card .sc-inline-pill {
   letter-spacing: -0.02em;
   line-height: 1;
   vertical-align: baseline;
+  max-width: 190px;
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   isolation: isolate;
 }
 

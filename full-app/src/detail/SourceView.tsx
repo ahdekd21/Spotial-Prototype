@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import linkIcon from './assets/link.svg';
 import openIcon from './assets/open.svg';
 import { dateParts } from './compose';
@@ -30,14 +30,32 @@ type Props = {
   closing?: boolean; // 닫히는 동안(핸들이 돌아가는 사이에 흐려진다)
   morphing?: boolean; // 가운데 카드가 타일로 모핑하며 닫힌다(sourceMorph.ts).
   onBack: () => void;
+  onOpenOriginal?: () => void;
 };
 
 const EDGE = 28; // 왼쪽 가장자리에서 시작한 밀기만 뒤로 가기로 본다(px).
 const SWIPE = 70;
+const VAS_REVEAL_DELAY_MS = 380; // Full → Source 전환이 안정된 뒤 한 박자 늦게 앱스크린 디졸브
 
 // 저장했던 원래 앱 화면을 보여 준다(콘텐츠 이미지를 크게 보는 화면이 아니다).
-export function SourceView({ save, theme, closing = false, morphing = false, onBack }: Props) {
+export function SourceView({ save, theme, closing = false, morphing = false, onBack, onOpenOriginal }: Props) {
   const start = useRef<number | null>(null);
+  const [vasMounted, setVasMounted] = useState(false);
+  const [vasVisible, setVasVisible] = useState(false);
+
+  useEffect(() => {
+    setVasMounted(false);
+    setVasVisible(false);
+    const mountTimer = window.setTimeout(() => {
+      setVasMounted(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVasVisible(true));
+      });
+    }, VAS_REVEAL_DELAY_MS);
+    return () => window.clearTimeout(mountTimer);
+  }, [save.id]);
+
+  const showVas = vasVisible && !closing && !morphing;
   const date = dateParts(save.savedAt);
   // 앱 화면 캡처는 아직 데이터에 없다. 없으면 회색 자리표시이며, 콘텐츠 이미지로 채우지 않는다.
   const captures = save as Save & { appScreenAssetId?: string; savedScreenAssetId?: string };
@@ -98,12 +116,22 @@ export function SourceView({ save, theme, closing = false, morphing = false, onB
 
       <Squircle size={{ w: 384, h: 610 }} radii={[54, 54, 54, 54]} smoothing={0.7} className="sf-capture">
         {capture ? (
-          <div role="img" aria-label="Saved app screen">
+          <div role="img" aria-label="Saved app screen" onDoubleClick={onOpenOriginal}>
             <Photo path={capture} className="sf-capture-shot" />
             <Photo path={capture} className="sf-capture-shot sf-capture-soft" />
           </div>
         ) : (
-          <VirtualAppScreen save={save} preview />
+          <div
+            className="sf-capture-vas-stage"
+            data-ready={showVas ? 'true' : 'false'}
+            onDoubleClick={onOpenOriginal}
+          >
+            {vasMounted && (
+              <div className="sf-capture-vas-scale">
+                <VirtualAppScreen save={save} preview />
+              </div>
+            )}
+          </div>
         )}
       </Squircle>
 

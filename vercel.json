@@ -3,6 +3,10 @@
   "rewrites": [
     {
       "source": "/",
+      "destination": "/app-switcher.html"
+    },
+    {
+      "source": "/feed",
       "destination": "/feed.html"
     },
     {

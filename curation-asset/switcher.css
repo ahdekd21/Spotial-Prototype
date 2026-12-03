@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #161719; }
+#device { position: absolute; top: 50%; left: 50%; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; isolation: isolate; transform: translate(-50%,-50%) scale(var(--fit,1)); font-family: -apple-system,BlinkMacSystemFont,sans-serif; user-select: none; background: #000; }
+#wallpaper, #deck, .app-card { position: absolute; inset: 0; }
+#wallpaper { background: center / cover url("art/switcher-home.jpg"); transition: filter .32s, transform .32s; }
+#deck { pointer-events: none; }
+.app-card { transform-origin: center; transition: transform .39s cubic-bezier(.2,.8,.2,1); }
+.app-card .vas-phone { box-shadow: 0 8px 26px #0005; }
+.app-card .vas-statusbar { display: flex !important; position: absolute; top: 12px; left: 28px; right: 28px; justify-content: space-between; pointer-events: none; }
+.app-card .vas-home-bar { visibility: hidden; }
+.app-name { position: absolute; bottom: calc(100% + 12px); left: 16px; color: white; font-weight: 600; font-size: 21px; text-shadow: 0 1px 6px #0006; }
+.app-select { position: absolute; inset: 0; border: 0; background: transparent; border-radius: 50px; cursor: pointer; touch-action: none; }
+.app-select:focus-visible { outline: 4px solid white; outline-offset: -4px; }
+#handle { position: absolute; z-index: 20; bottom: 0; left: 0; width: 100%; height: 48px; border: 0; background: transparent; touch-action: none; cursor: grab; }
+#handle::after { content: ''; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 126px; height: 5px; border-radius: 5px; background: white; box-shadow: 0 1px 4px #0004; }
+#device.tracking .app-card, #device.tracking #wallpaper { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #device.releasing .app-card { transition: transform 1s var(--release-spring); }
+}
+@media (prefers-reduced-motion: reduce) { .app-card, #wallpaper { transition-duration: .01s; } }
+
+#device spotial-entry { width: 100%; height: 100%; border-radius: inherit; touch-action: auto; }
+#screen-content { position: absolute; inset: 0; overflow: clip; background: #000; border-radius: inherit; }
+#device .se-app-frame {
+  --radius: calc(46px - 4px * var(--act, 0));
+  inset: 0;
+  background: #000;
+  transform-origin: center;
+  border-radius: var(--radius);
+}
+#device .se-app-frame .app-card:not([inert]) .vas-phone { border-radius: var(--radius); }
+#device .is-active .se-app-veil { pointer-events: auto; z-index: 30; }
+#device .se-pull-cue { display: none; }
+#spot-return { position: absolute; z-index: 21; bottom: 0; left: 25%; width: 50%; height: 40px; background: transparent; border: 0; cursor: pointer; }
+#spot-return::after { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 126px; height: 5px; border-radius: 4px; background: #fff; }
+#feed-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms cubic-bezier(.22,.8,.24,1);
+  border-radius: inherit;
+  overflow: hidden;
+}
+#feed-overlay.is-live {
+  opacity: 1;
+  pointer-events: auto;
+}
+#feed-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}

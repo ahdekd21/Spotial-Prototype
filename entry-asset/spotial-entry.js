@@ -894,6 +894,41 @@
       if (exiting) this._stopScan();
     }
 
+    // Feed에서 좌측 엣지를 오른쪽으로 스와이프해 복귀할 때: 스포셜라이징 없이 앱스크린만 리버스로 복귀
+    setReverseReturn(progress) {
+      const r = clamp(Number(progress) || 0, 0, 1);
+      this._stopScan();
+      this.$splash?.classList.remove("is-live", "is-exiting");
+      this.dragging = true;
+      this.act = 0;
+      this.actTarget = 0;
+      this.actVel = 0;
+      this.pull = 1 - r;
+      this.pullTarget = 1 - r;
+      this.pullVel = 0;
+      this._applyVisuals();
+      // 스포셜라이징 레이어는 숨김 유지
+      this.style.setProperty("--splash", "0");
+    }
+
+    finishReverseReturn(commit) {
+      this.dragging = false;
+      if (commit) {
+        this.phase = "idle";
+        this.actTarget = 0;
+        this.pullTarget = 0;
+        this.$splash?.classList.remove("is-live", "is-exiting");
+        this._ensureLoop();
+        this._emitState();
+      } else {
+        this.pull = 1;
+        this.pullTarget = 1;
+        this.act = 1;
+        this.actTarget = 1;
+        this._applyVisuals();
+      }
+    }
+
     setPullProgress(value) {
       const p = clamp(Number(value) || 0, 0, 1);
       this.dragging = false;

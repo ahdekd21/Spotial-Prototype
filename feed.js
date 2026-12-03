@@ -1292,6 +1292,69 @@
     window.setTimeout(preloadFullFrame, 450);
   }
 
+  // 임베드(가상 홈 → 피드) 환경: 화면 왼쪽 가장자리를 잡고 오른쪽으로 스와이프하면
+  // 스포셜라이징 없이 앱스크린으로 리버스 복귀
+  if (isStagedEntry && window.parent && window.parent !== window) {
+    let edgeSwipe = null;
+    screen.addEventListener("pointerdown", e => {
+      if (activeOverlay || document.documentElement.hasAttribute("data-keyboard")) return;
+      if (!e.isPrimary || e.button !== 0) return;
+      const rect = screen.getBoundingClientRect();
+      const localX = e.clientX - rect.left;
+      if (localX > 36) return;
+      edgeSwipe = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastT: performance.now(),
+        vx: 0,
+        active: false,
+        width: rect.width || 390
+      };
+    }, true);
+
+    screen.addEventListener("pointermove", e => {
+      if (!edgeSwipe || e.pointerId !== edgeSwipe.id) return;
+      const dx = e.clientX - edgeSwipe.startX;
+      const dy = e.clientY - edgeSwipe.startY;
+      const now = performance.now();
+      const dt = Math.max(8, now - edgeSwipe.lastT);
+      edgeSwipe.vx = (e.clientX - edgeSwipe.lastX) / dt;
+      edgeSwipe.lastX = e.clientX;
+      edgeSwipe.lastT = now;
+
+      if (!edgeSwipe.active) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (dx > 0 && dx > Math.abs(dy) * 1.15) {
+          edgeSwipe.active = true;
+          try { screen.setPointerCapture(e.pointerId); } catch {}
+        } else {
+          edgeSwipe = null;
+          return;
+        }
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const progress = Math.max(0, Math.min(1, dx / (edgeSwipe.width * 0.52)));
+      window.parent.postMessage({ type: "spotial-feed-swipe", progress }, location.origin);
+    }, true);
+
+    const endEdgeSwipe = e => {
+      if (!edgeSwipe || e.pointerId !== edgeSwipe.id) return;
+      const s = edgeSwipe;
+      edgeSwipe = null;
+      if (!s.active) return;
+      try { screen.releasePointerCapture(e.pointerId); } catch {}
+      const dx = Math.max(0, e.clientX - s.startX);
+      const progress = Math.max(0, Math.min(1, dx / (s.width * 0.52)));
+      const commit = e.type === "pointerup" && (progress >= 0.30 || (s.vx > 0.42 && progress > 0.10));
+      window.parent.postMessage({ type: commit ? "spotial-feed-return-commit" : "spotial-feed-return-cancel" }, location.origin);
+    };
+    screen.addEventListener("pointerup", endEdgeSwipe, true);
+    screen.addEventListener("pointercancel", endEdgeSwipe, true);
+  }
+
   // Shift+Esc 또는 Esc 2회 연속 입력으로 에셋 스튜디오(studio.html) 진입
   let lastEscAt = 0;
   window.addEventListener("keydown", e => {

@@ -70,12 +70,50 @@
 
   window.addEventListener("message", e => {
     if (e.source !== feedFrame?.contentWindow) return;
-    if (e.data?.type === "spotial-feed-staged") {
+    const msg = e.data;
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "spotial-feed-staged") {
       feedReady = true;
       if (feedEnterPending) {
         feedEnterPending = false;
         revealFeedOverlay();
       }
+    } else if (msg.type === "spotial-feed-swipe" && feedLive && feedOverlay) {
+      const r = Math.max(0, Math.min(1, Number(msg.progress) || 0));
+      feedOverlay.style.transition = "none";
+      feedOverlay.style.opacity = String(1 - Math.pow(r, 0.9));
+      feedOverlay.style.transform = `translate3d(${(r * 44).toFixed(1)}px, 0, 0) scale(${(1 - r * 0.04).toFixed(4)})`;
+      feedOverlay.style.filter = r > 0.02 ? `blur(${(r * 14).toFixed(1)}px)` : "";
+      entry.setReverseReturn?.(r);
+    } else if (msg.type === "spotial-feed-return-commit" && feedLive && feedOverlay) {
+      feedLive = false;
+      feedOverlay.style.transition = "opacity 320ms cubic-bezier(.22,.8,.24,1), transform 340ms cubic-bezier(.22,.8,.24,1), filter 320ms ease-out";
+      feedOverlay.style.opacity = "0";
+      feedOverlay.style.transform = "translate3d(48px, 0, 0) scale(0.95)";
+      feedOverlay.style.filter = "blur(16px)";
+      feedOverlay.style.pointerEvents = "none";
+      entry.finishReverseReturn?.(true);
+      setTimeout(() => {
+        feedOverlay.style.transition = "";
+        feedOverlay.style.opacity = "";
+        feedOverlay.style.transform = "";
+        feedOverlay.style.filter = "";
+        feedOverlay.style.pointerEvents = "";
+        closeFeedOverlay();
+      }, 360);
+    } else if (msg.type === "spotial-feed-return-cancel" && feedLive && feedOverlay) {
+      feedOverlay.style.transition = "opacity 260ms cubic-bezier(.22,.8,.24,1), transform 280ms cubic-bezier(.22,.8,.24,1), filter 260ms ease-out";
+      feedOverlay.style.opacity = "1";
+      feedOverlay.style.transform = "translate3d(0, 0, 0) scale(1)";
+      feedOverlay.style.filter = "";
+      entry.finishReverseReturn?.(false);
+      setTimeout(() => {
+        if (feedLive) {
+          feedOverlay.style.transition = "";
+          feedOverlay.style.transform = "";
+          feedOverlay.style.filter = "";
+        }
+      }, 300);
     }
   });
 

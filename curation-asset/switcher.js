@@ -262,7 +262,7 @@
       device.style.setProperty("--fit", 1);
       return;
     }
-    fit = Math.min(1, innerWidth / 402, innerHeight / 874);
+    fit = Math.min(innerWidth / 402, innerHeight / 874);
     device.style.setProperty("--fit", fit);
   }
   // 지정된 인터랙션 외 브라우저 기본 스크롤·러버밴딩·풀투리프레시 완전 차단

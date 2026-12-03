@@ -35,10 +35,15 @@ html, body {
   touch-action: none;
   background: #000;
 }
-#wallpaper, #deck, .app-card { position: absolute; inset: 0; }
-/* 상단 가짜 상태바(시간·배터리 인디케이터 영역 ~52px)만 정확히 잘라내고 하단 독·라운딩은 바닥에 딱 맞춤 */
+#deck, .app-card { position: absolute; inset: 0; }
+/* 상단 가짜 상태바(시간·배터리 인디케이터 ~54px)만 위로 오려내고 비율 왜곡 없이 하단 독·라운딩을 바닥에 딱 맞춤 */
 #wallpaper {
-  background: center bottom / 100% calc(100% + 54px) no-repeat url("art/switcher-home.jpg");
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: -54px;
+  background: center bottom / cover no-repeat url("art/switcher-home.jpg");
   transition: filter .32s, transform .32s;
 }
 #deck { pointer-events: none; }
@@ -64,7 +69,7 @@ html, body {
 }
 @media (prefers-reduced-motion: reduce) { .app-card, #wallpaper { transition-duration: .01s; } }
 
-#device spotial-entry { width: 100%; height: 100%; border-radius: inherit; touch-action: none; }
+#device spotial-entry { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; touch-action: none; }
 #screen-content { position: absolute; inset: 0; overflow: clip; background: #000; border-radius: inherit; touch-action: none; }
 #device .se-app-frame {
   --radius: calc(56px - 5px * var(--act, 0));
@@ -101,15 +106,14 @@ html, body {
   background: #000;
 }
 
-/* 실기기(아이폰 17 프로 등 모바일) 풀스크린: 이중 프레임 없이 화면·하단 라운딩에 정확히 밀착 */
+/* 실기기(아이폰 17 프로 등 모바일) 풀스크린: 실제 보이는 뷰포트(100dvh)에 정확히 밀착 */
 @media (max-width: 540px), (pointer: coarse) {
-  html, body { background: #000; height: 100%; min-height: 100lvh; }
+  html, body { background: #000; height: 100dvh; }
   #device {
     position: fixed;
     inset: 0;
     width: 100%;
-    height: 100%;
-    min-height: 100lvh;
+    height: 100dvh;
     left: 0;
     top: 0;
     transform: none;

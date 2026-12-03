@@ -1,28 +1,73 @@
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #161719; }
-#device { position: absolute; top: 50%; left: 50%; width: 390px; height: 844px; overflow: hidden; border-radius: 46px; isolation: isolate; transform: translate(-50%,-50%) scale(var(--fit,1)); font-family: -apple-system,BlinkMacSystemFont,sans-serif; user-select: none; background: #000; }
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+  background: #161719;
+}
+/* iPhone 17 Pro 기준(402 × 874, 코너 반경 56px) */
+#device {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  border-radius: 56px;
+  isolation: isolate;
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+  touch-action: none;
+  background: #000;
+}
 #wallpaper, #deck, .app-card { position: absolute; inset: 0; }
-#wallpaper { background: center / cover url("art/switcher-home.jpg"); transition: filter .32s, transform .32s; }
+/* 상단 가짜 상태바(시간·배터리 인디케이터 영역 ~52px)만 정확히 잘라내고 하단 독·라운딩은 바닥에 딱 맞춤 */
+#wallpaper {
+  background: center bottom / 100% calc(100% + 54px) no-repeat url("art/switcher-home.jpg");
+  transition: filter .32s, transform .32s;
+}
 #deck { pointer-events: none; }
 .app-card { transform-origin: center; transition: transform .39s cubic-bezier(.2,.8,.2,1); }
-.app-card .vas-phone { box-shadow: 0 8px 26px #0005; }
-.app-card .vas-statusbar { display: flex !important; position: absolute; top: 12px; left: 28px; right: 28px; justify-content: space-between; pointer-events: none; }
+.app-card .vas-phone {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: 0 8px 26px #0005;
+  touch-action: none;
+}
+/* 실기기 상단 상태바와 이중 노출되지 않도록 시뮬 상태바·홈바 숨김 */
+.app-card .vas-statusbar { display: none !important; }
 .app-card .vas-home-bar { visibility: hidden; }
 .app-name { position: absolute; bottom: calc(100% + 12px); left: 16px; color: white; font-weight: 600; font-size: 21px; text-shadow: 0 1px 6px #0006; }
-.app-select { position: absolute; inset: 0; border: 0; background: transparent; border-radius: 50px; cursor: pointer; touch-action: none; }
+.app-select { position: absolute; inset: 0; border: 0; background: transparent; border-radius: inherit; cursor: pointer; touch-action: none; }
 .app-select:focus-visible { outline: 4px solid white; outline-offset: -4px; }
-#handle { position: absolute; z-index: 20; bottom: 0; left: 0; width: 100%; height: 48px; border: 0; background: transparent; touch-action: none; cursor: grab; }
-#handle::after { content: ''; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 126px; height: 5px; border-radius: 5px; background: white; box-shadow: 0 1px 4px #0004; }
+#handle { position: absolute; z-index: 20; bottom: 0; left: 0; width: 100%; height: calc(48px + var(--safe-bottom)); border: 0; background: transparent; touch-action: none; cursor: grab; }
+#handle::after { content: ''; position: absolute; bottom: max(8px, calc(var(--safe-bottom) * 0.25)); left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 5px; background: white; box-shadow: 0 1px 4px #0004; }
 #device.tracking .app-card, #device.tracking #wallpaper { transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   #device.releasing .app-card { transition: transform 1s var(--release-spring); }
 }
 @media (prefers-reduced-motion: reduce) { .app-card, #wallpaper { transition-duration: .01s; } }
 
-#device spotial-entry { width: 100%; height: 100%; border-radius: inherit; touch-action: auto; }
-#screen-content { position: absolute; inset: 0; overflow: clip; background: #000; border-radius: inherit; }
+#device spotial-entry { width: 100%; height: 100%; border-radius: inherit; touch-action: none; }
+#screen-content { position: absolute; inset: 0; overflow: clip; background: #000; border-radius: inherit; touch-action: none; }
 #device .se-app-frame {
-  --radius: calc(46px - 4px * var(--act, 0));
+  --radius: calc(56px - 5px * var(--act, 0));
   inset: 0;
   background: #000;
   transform-origin: center;
@@ -31,8 +76,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #161719; }
 #device .se-app-frame .app-card:not([inert]) .vas-phone { border-radius: var(--radius); }
 #device .is-active .se-app-veil { pointer-events: auto; z-index: 30; }
 #device .se-pull-cue { display: none; }
-#spot-return { position: absolute; z-index: 21; bottom: 0; left: 25%; width: 50%; height: 40px; background: transparent; border: 0; cursor: pointer; }
-#spot-return::after { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 126px; height: 5px; border-radius: 4px; background: #fff; }
+#spot-return { position: absolute; z-index: 21; bottom: 0; left: 25%; width: 50%; height: calc(40px + var(--safe-bottom)); background: transparent; border: 0; cursor: pointer; touch-action: none; }
+#spot-return::after { content: ""; position: absolute; bottom: max(8px, calc(var(--safe-bottom) * 0.25)); left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 4px; background: #fff; }
 #feed-overlay {
   position: absolute;
   inset: 0;
@@ -54,4 +99,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #161719; }
   height: 100%;
   border: 0;
   background: #000;
+}
+
+/* 실기기(아이폰 17 프로 등 모바일) 풀스크린: 이중 프레임 없이 화면·하단 라운딩에 정확히 밀착 */
+@media (max-width: 540px), (pointer: coarse) {
+  html, body { background: #000; height: 100%; min-height: 100lvh; }
+  #device {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100lvh;
+    left: 0;
+    top: 0;
+    transform: none;
+    border-radius: 0;
+  }
+  #device .se-app-frame {
+    --radius: calc(54px * var(--act, 0));
+  }
 }

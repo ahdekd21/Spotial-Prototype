@@ -609,7 +609,7 @@
           pull: p,
           glow: this.config.rimGlow,
           spotY: (this.config.spotY ?? 53.2) / 100,
-          radius: this.hasAttribute("live-screen") ? 46 / 390 : 62 / 440
+          radius: this.hasAttribute("live-screen") ? 56 / 402 : 62 / 440
         });
       }
 

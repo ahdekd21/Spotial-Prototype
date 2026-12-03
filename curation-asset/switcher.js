@@ -210,7 +210,8 @@
       if (sideBySide) {
         // 아이폰 하단 바 프레스 중: 앱스크린들이 나란히 배치되어 수평 스와이프로 자연스럽게 교체 가능
         const scale = 1 - 0.24 * lift;
-        const stride = 390 * scale + 20;
+        const cardW = device.clientWidth || 402;
+        const stride = cardW * scale + 20;
         const x = -distance * stride;
         const y = -lift * 24;
         card.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
@@ -256,9 +257,18 @@
     handle.focus({preventScroll:true});
   }
   function resize() {
-    fit = Math.min(innerWidth / 390, innerHeight / 844);
+    if (innerWidth <= 540 || matchMedia("(pointer: coarse)").matches) {
+      fit = 1;
+      device.style.setProperty("--fit", 1);
+      return;
+    }
+    fit = Math.min(1, innerWidth / 402, innerHeight / 874);
     device.style.setProperty("--fit", fit);
   }
+  // 지정된 인터랙션 외 브라우저 기본 스크롤·러버밴딩·풀투리프레시 완전 차단
+  document.addEventListener("touchmove", e => {
+    if (!feedLive) e.preventDefault();
+  }, { passive: false });
   function down(e) {
     if (entry.phase !== "idle") return;
     if (gesture || !e.isPrimary || e.button !== 0) return;

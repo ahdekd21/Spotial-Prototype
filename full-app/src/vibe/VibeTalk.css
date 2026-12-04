@@ -95,9 +95,9 @@ html[data-keyboard] .vt-underlight {
 
 /* 말할 때만 보이는 가장자리 겹. 세기와 위치는 Glow.tsx가 매 프레임 정한다. */
 .vt-bg-edge {
+  visibility: hidden;
   opacity: 0;
   mix-blend-mode: screen;
-  will-change: opacity, transform;
 }
 
 /* origin의 백분율은 화면 모서리가 이미지 안에서 놓인 위치: 10.3/121, 100/109.38 */
@@ -109,21 +109,18 @@ html[data-keyboard] .vt-underlight {
 
 .vt-bg-right {
   transform-origin: 91.5% 50%;
-  filter: hue-rotate(28deg);
   -webkit-mask-image: linear-gradient(to left, #000, transparent 55%);
   mask-image: linear-gradient(to left, #000, transparent 55%);
 }
 
 .vt-bg-bottom {
   transform-origin: 50% 91.4%;
-  filter: hue-rotate(-14deg);
   -webkit-mask-image: linear-gradient(to top, #000, transparent 45%);
   mask-image: linear-gradient(to top, #000, transparent 45%);
 }
 
 .vt-bg-left {
   transform-origin: 8.5% 50%;
-  filter: hue-rotate(45deg);
   -webkit-mask-image: linear-gradient(to right, #000, transparent 55%);
   mask-image: linear-gradient(to right, #000, transparent 55%);
 }

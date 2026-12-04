@@ -2,13 +2,18 @@ import { useEffect, useRef } from 'react';
 // bg.svg(안쪽 그림자와 흐림)를 PC에서 1.5배로 그려 둔 것. 아이폰 Safari는 큰 SVG 필터를 그리지 못해 테두리 빛이 사라진다.
 // bg.svg를 바꾸면 이 PNG도 다시 만든다.
 import bg from './assets/bg.png';
+import bgBottom from './assets/bg-bottom.png';
+import bgLeft from './assets/bg-left.png';
+import bgRight from './assets/bg-right.png';
+import bgTop from './assets/bg-top.png';
 
 // 가장자리마다 한 겹씩. axis는 빛이 화면 안쪽으로 두꺼워지는 축.
+// 색조(hue-rotate)를 이미지에 미리 입혀 두어 iOS에서 실시간 필터 버퍼가 쌓이지 않게 한다.
 const EDGES = [
-  { name: 'top', axis: 'Y' },
-  { name: 'right', axis: 'X' },
-  { name: 'bottom', axis: 'Y' },
-  { name: 'left', axis: 'X' },
+  { name: 'top', axis: 'Y', src: bgTop },
+  { name: 'right', axis: 'X', src: bgRight },
+  { name: 'bottom', axis: 'Y', src: bgBottom },
+  { name: 'left', axis: 'X', src: bgLeft },
 ];
 const MAX_SWELL = 0.9; // 가장 크게 말할 때 두께가 늘어나는 비율
 const AMBIENT = 0.5; // 인사말이 올라오는 동안의 숨. 말할 때의 절반
@@ -30,6 +35,7 @@ type Props = {
 // speech가 바뀔 때마다 힘을 얻어 숨쉬고, 조용하면 피그마의 정지 화면으로 돌아간다.
 // 마이크 음량 대신 전사 변화를 쓴다: iOS에서 getUserMedia를 함께 열면 음성인식이 방해받을 수 있다.
 export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }: Props) {
+  const root = useRef<HTMLDivElement | null>(null);
   const layers = useRef<(HTMLImageElement | null)[]>([]);
   const motion = useRef({
     frame: 0,
@@ -63,8 +69,10 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }:
       if (!layer) return;
       const swell = resting ? 0 : state.energy * edge.value;
       // transform-origin이 화면 모서리라서 바깥 경계는 그대로이고 안쪽만 번진다.
+      // 정지 상태에서는 visibility를 내려 iOS GPU 레이어 점유를 즉시 푼다.
+      layer.style.visibility = resting ? 'hidden' : 'visible';
       layer.style.opacity = String(swell);
-      layer.style.transform = `scale${EDGES[i].axis}(${1 + swell * MAX_SWELL})`;
+      layer.style.transform = resting ? '' : `scale${EDGES[i].axis}(${1 + swell * MAX_SWELL})`;
     });
 
     state.frame = resting ? 0 : requestAnimationFrame(step);
@@ -106,12 +114,16 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }:
     () => () => {
       cancelAnimationFrame(motion.current.frame);
       motion.current.frame = 0;
+      // 언마운트 시 이미지 소스를 비워 iOS Safari가 GPU 텍스처를 즉시 회수하도록 유도한다.
+      root.current?.querySelectorAll('img').forEach((img) => {
+        img.src = '';
+      });
     },
     [],
   );
 
   return (
-    <div className="vt-glow" aria-hidden="true">
+    <div ref={root} className="vt-glow" aria-hidden="true">
       <img className="vt-bg" src={bg} alt="" />
       {/* 홈 화면 앱에서 iOS가 위에 덮는 어두운 층을 상쇄한다(VibeTalk.css). */}
       <img className="vt-bg vt-bg-lift" src={bg} alt="" />
@@ -122,7 +134,7 @@ export function Glow({ speech, breatheMs = 0, breatheKey = 0, breathePace = 1 }:
             layers.current[i] = element;
           }}
           className={`vt-bg vt-bg-edge vt-bg-${edge.name}`}
-          src={bg}
+          src={edge.src}
           alt=""
         />
       ))}

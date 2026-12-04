@@ -44,9 +44,11 @@ export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
   const [index, setIndex] = useState(() => Math.max(0, firstPage()));
   const [dot, setDot] = useState<number>(); // 넘기는 동안의 점
   const [paging, setPaging] = useState(false); // 카드가 줄어 있는 동안
+  const [mountNeighbors, setMountNeighbors] = useState(false); // 넘기는 동안에만 양옆 페이지를 DOM에 올린다
   const stack = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const settle = useRef(0);
+  const unmount = useRef(0);
   const swiped = useRef(0); // 마지막으로 넘긴 때
   const unwatch = useRef<() => void>(null); // 타일 밖에서 손을 떼는 것을 지켜보기를 그만둔다.
   const wheel = useRef({ sum: 0, quiet: 0, done: false });
@@ -64,6 +66,7 @@ export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
     () => () => {
       unwatch.current?.();
       window.clearTimeout(settle.current);
+      window.clearTimeout(unmount.current);
       window.clearTimeout(wheel.current.quiet);
     },
     [],
@@ -71,11 +74,16 @@ export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
 
   const lift = () => {
     window.clearTimeout(settle.current);
+    window.clearTimeout(unmount.current);
+    setMountNeighbors(true);
     setPaging(true);
   };
   const rest = () => {
     window.clearTimeout(settle.current);
+    window.clearTimeout(unmount.current);
     settle.current = window.setTimeout(() => setPaging(false), SWIPE.settleMs);
+    // .sf-page 슬라이드 전환이 완전히 끝난 뒤 보이지 않는 페이지를 메모리에서 내린다.
+    unmount.current = window.setTimeout(() => setMountNeighbors(false), SWIPE.settleMs + 380);
   };
 
   const release = (cancelled: boolean) => {
@@ -181,6 +189,7 @@ export function Tile({ item, card, style, widget: Widget, onSelect }: Props) {
       <Squircle size={size} radii={radii} className="sf-clip">
         <div ref={stack} className="sf-stack">
           {pages.map((page, i) => {
+            if (i !== shown && !(mountNeighbors && Math.abs(i - shown) <= 1)) return null;
             const face = getSaves(page.saveIds)[0];
             const props = { save: face, saves, page, size, theme: card.theme };
             const content = chunk.studioForm

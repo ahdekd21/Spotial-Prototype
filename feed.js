@@ -693,6 +693,7 @@
           .forEach(repaint);
         fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
         activeOverlay = null;
+        window.setTimeout(warmVibe, 600);
         if (typeof flow.setPaused === "function") flow.setPaused(false);
       }, wait + 900)
     );
@@ -862,6 +863,7 @@
     if (activeOverlay) return;
     input.blur();
     activeOverlay = "full";
+    sleepVibe();
     clearFullMorphTimers();
     if (typeof flow.setPaused === "function") flow.setPaused(true);
 
@@ -1030,6 +1032,7 @@
           }
           activeOverlay = null;
           directOpen = false;
+          window.setTimeout(warmVibe, 600);
           if (typeof flow.setPaused === "function") flow.setPaused(false);
         }, 1520)
       );
@@ -1057,9 +1060,17 @@
   // 바이브토크의 창을 미리 읽어 둔다.
   let vibeWarm = false;
   function warmVibe() {
-    if (vibeWarm || activeOverlay === "vibe") return;
+    // Full이 열려 있으면 미루고, Full이 닫힐 때 다시 부른다.
+    if (vibeWarm || activeOverlay) return;
     vibeFrame.onload = null;
     vibeFrame.src = "full-app/dist/index.html#/vibe?standby";
+  }
+  // Full 안에는 자체 바이브토크가 있다. 그동안 대기 중인 앱 한 벌을 내려 아이폰의 메모리 한도를 넘지 않게 한다.
+  function sleepVibe() {
+    if (activeOverlay === "vibe") return;
+    vibeWarm = false;
+    vibeFrame.onload = null;
+    if (vibeFrame.getAttribute("src") !== "about:blank") vibeFrame.src = "about:blank";
   }
   window.setTimeout(warmVibe, 1600);
 

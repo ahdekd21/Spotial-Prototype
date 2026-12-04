@@ -2,7 +2,7 @@
   const DEFAULT_SCREENSHOT = "entry-asset/feat/app-screen.png";
 
   const DEFAULT_CONFIG = {
-    inwardScale: 0.9773,
+    inwardScale: 0.8796,
     rimBlur: 14,
     rimDistort: 14,
     rimGlow: 1.0,
@@ -757,8 +757,8 @@
       this.extractTimer = setTimeout(() => {
         this.querySelector(".se-extract-saved").replaceChildren(buildSwapWords("Saved", 0, "vt-rise").frag);
         this.dataset.extraction = "saved";
-        this.extractTimer = setTimeout(() => this.setPhase("idle"), 500);
-      }, 1500);
+        this.extractTimer = setTimeout(() => this.setPhase("idle"), 1000);
+      }, 1300);
     }
 
     _highlightExtraction() {

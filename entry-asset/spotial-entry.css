@@ -1010,3 +1010,24 @@ spotial-entry,spotial-entry .se-stage{overflow:clip}
 .sf-region{position:absolute}
 
 .sf-answer.is-boxed{padding:12px 14px;margin-left:-14px;border-radius:16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+.se-extract-region { position: relative; }
+.se-extract-region::after {
+  content: ""; position: absolute; inset: -3px; z-index: 2; border-radius: 6px;
+  background: linear-gradient(90deg, rgb(206 255 91 / .4), rgb(194 251 255 / .3));
+  mix-blend-mode: screen; pointer-events: none; animation: se-extract-reveal .2s ease-out both;
+}
+@keyframes se-extract-reveal { from { opacity: 0; } to { opacity: 1; } }
+.se-extract-glass {
+  position:absolute; inset:-32%; z-index:2; display:grid; place-items:center; border-radius:50%;
+  background:linear-gradient(135deg,#ffffff40,#ffffff10); border:1px solid #ffffff69;
+  backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); pointer-events:none;
+  opacity:0; transform:scale(.55); transition:opacity .24s,transform .32s;
+}
+.se-extract-glass img { width:58%; height:58%; }
+spotial-entry[data-extraction] .se-extract-glass { opacity:1; transform:none; }
+spotial-entry[data-extraction] :is(.se-spot-orb-svg,.se-orb-glass) { visibility:hidden; }
+spotial-entry[data-extraction="reading"] .se-extract-glass img { animation:se-extract-spin .8s linear infinite; }
+@keyframes se-extract-spin { to { transform:rotate(360deg); } }
+.se-extract-saved { display:none; position:absolute; top:50%; right:158%; transform:translateY(-50%); padding:7px 13px; border-radius:22px; background:linear-gradient(90deg,#29292955,#6669); color:white; font:14px/1.4 system-ui; }
+spotial-entry[data-extraction="saved"] .se-extract-saved { display:block; }

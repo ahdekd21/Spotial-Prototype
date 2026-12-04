@@ -152,7 +152,7 @@
   });
   entry.setPhase("idle");
   spot.addEventListener("click", e => {
-    if (!e.detail) entry.setPhase(entry.phase === "idle" ? "active" : "splash");
+    if (!e.detail) entry.tapSpot();
   });
   function leaveSpot() {
     closeFeedOverlay();

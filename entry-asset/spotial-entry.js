@@ -276,6 +276,7 @@
     }
 
     disconnectedCallback() {
+      this._clearExtraction();
       this._ro?.disconnect();
       this._rimShader?.destroy();
       this._stopLoop();
@@ -382,7 +383,7 @@
               </div>
 
               <button type="button" class="se-spot-hit" aria-label="측면 스팟 활성화 및 당기기">
-                <span class="se-spot-orb">
+                <span class="se-spot-orb"><span class="se-extract-glass"><img src="full-app/src/vibe/assets/spot-mark.svg" alt=""></span><span class="se-extract-saved" role="status">Saved</span>
                   <span class="se-orb-glass" aria-hidden="true"></span>
                   <svg class="se-spot-orb-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                     <defs>
@@ -622,7 +623,7 @@
 
     _bindEvents() {
       this.$spotHit.addEventListener("pointerdown", (e) => {
-        if (this.phase === "splash" || (this.feat && this.feat !== "memo-saved")) return;
+        if (this.dataset.extraction || this.phase === "splash" || (this.feat && this.feat !== "memo-saved")) return;
         e.preventDefault();
         e.stopPropagation();
         this.$spotHit.setPointerCapture(e.pointerId);
@@ -699,7 +700,7 @@
         }
 
         if (!this.dragMoved) {
-          if (this.phase === "idle") this.setPhase("active");
+          this.tapSpot();
           return;
         }
         if (this.phase !== "active") return;
@@ -743,6 +744,34 @@
           this.setPhase("idle");
         }
       });
+    }
+
+    tapSpot() {
+      if (this.dataset.extraction || this.menuOpen || this.feat) return;
+      if (this.phase === "idle") { this.setPhase("active"); return; }
+      if (this.phase !== "active") return;
+      const selectors = {
+        Maps: ".vas-maps-card",
+        Instagram: ".vas-reels-caption",
+        Shopping: ".vas-shop-info",
+        Messages: ".vas-msg-bubble"
+      };
+      const selector = selectors[this.config.sourceApp];
+      this.extractTarget = selector && this.querySelector(".app-card.is-fullscreen " + selector);
+      this.extractTarget?.classList.add("se-extract-region");
+      this.dataset.extraction = "reading";
+      this.extractTimer = setTimeout(() => {
+        this.extractTarget?.classList.remove("se-extract-region");
+        this.dataset.extraction = "saved";
+        this.extractTimer = setTimeout(() => this.setPhase("idle"), 600);
+      }, 1600);
+    }
+
+    _clearExtraction() {
+      clearTimeout(this.extractTimer);
+      this.extractTarget?.classList.remove("se-extract-region");
+      this.extractTarget = null;
+      delete this.dataset.extraction;
     }
 
     _highlight(i) {
@@ -1453,6 +1482,7 @@
     }
 
     setPhase(nextPhase) {
+      this._clearExtraction();
       if (this.menuOpen) { this.menuOpen = false; this.$appLayer?.classList.remove("is-menu"); }
       if (this.feat && this.feat !== "memo-saved" && this.$appLayer) { this._clearFeatTimers(); this.feat = null; this.$appLayer.classList.remove("is-feat"); delete this.$appLayer.dataset.feat; }
       this.phase = nextPhase;

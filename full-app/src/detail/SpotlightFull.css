@@ -1528,7 +1528,7 @@ html[data-keyboard] .sf-glow::after {
   height: calc(24 * var(--u));
 }
 
-/* 저장 날짜 (오른쪽 끝 x420, y119), 출처 앱 (y150): 12 / 100% / -2% / 70% */
+/* 저장 날짜·출처 앱은 아래 끝을 제목 아래 끝(y198)에 맞춘다: 앱 y186, 날짜 y155 (오른쪽 끝 x420): 12 / 100% / -2% / 70% */
 .sf p.sf-source-saved,
 .sf p.sf-source-app {
   position: absolute;
@@ -1540,11 +1540,11 @@ html[data-keyboard] .sf-glow::after {
 }
 
 .sf p.sf-source-saved {
-  top: calc(119 * var(--u));
+  top: calc(155 * var(--u));
 }
 
 .sf p.sf-source-app {
-  top: calc(150 * var(--u));
+  top: calc(186 * var(--u));
   font-weight: 700;
 }
 
@@ -1759,6 +1759,139 @@ html[data-keyboard] .sf-glow::after {
   background: linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 85%) calc(91 * var(--u)));
   opacity: 0;
   pointer-events: none;
+}
+
+/* --- 카드에서 곧바로 온 이미지 상세(피그마 357:13) ---
+   카드가 384×592 틀로 모핑하고, 눌렀던 이미지가 그 안을 채운다. 뒤쪽의 그라디언트는 카드의 그라디언트를 따른다. */
+.sf-imgplain {
+  display: contents;
+}
+
+.sf-imgback {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: calc(440 * var(--u)) calc(1067.5 * var(--u));
+  background-position: 0 0;
+  -webkit-mask-image: linear-gradient(#000, transparent 34%);
+  mask-image: linear-gradient(#000, transparent 34%);
+  pointer-events: none;
+}
+
+.sf-imgcard {
+  position: absolute;
+  left: calc(28 * var(--u));
+  top: calc(212 * var(--u));
+  width: calc(384 * var(--u));
+  height: calc(592 * var(--u));
+  overflow: hidden;
+  background-repeat: no-repeat;
+}
+
+.sf-imgcard[data-filled] {
+  background-image: none !important;
+}
+
+.sf-imgstack {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 넘기는 동안 카드가 줄어 드러나는 유리 바탕(젠유아이 타일과 같다) */
+.sf-imgstack::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 18%);
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+
+.sf-imgstack[data-paging]::before {
+  opacity: 1;
+  transition-duration: 160ms;
+}
+
+/* 놓으면 튕기듯 앉는다: 지나쳤다가 돌아온다 */
+.sf-imgpage {
+  position: absolute;
+  inset: 0;
+  translate: calc(var(--at, 0) * (100% + 4 * var(--u)) + var(--drag, 0px)) 0;
+  transition:
+    translate 640ms cubic-bezier(0.34, 1.36, 0.46, 1),
+    visibility 0s 640ms;
+}
+
+.sf-imgpage:not([data-on]) {
+  visibility: hidden;
+}
+
+.sf-imgstack[data-paging] .sf-imgpage {
+  visibility: visible;
+  transition: translate 640ms cubic-bezier(0.34, 1.36, 0.46, 1);
+}
+
+.sf-imgstack[data-dragging] .sf-imgpage {
+  transition: none !important; /* 손가락을 따른다 */
+}
+
+.sf-imgpage-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: scale 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sf-imgstack[data-paging] .sf-imgpage-card {
+  scale: 0.9;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.sf-imgpage-card .sf-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 넘기는 동안은 카드 바탕(그라디언트)이 비친다 */
+.sf-imgcard:has(.sf-imgstack[data-paging])[data-filled] {
+  background-image: var(--sf-field-image, none) !important;
+}
+
+.sf-gallery-card .sf-gallery-track {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sf-gallery-card .sf-gallery-track .sf-photo {
+  object-fit: cover;
+}
+
+.sf.sf-gallery-card .sf-gallery-dots {
+  top: calc(776 * var(--u));
+}
+
+/* 다른 이미지로 넘어가면 제목과 출처가 올라오며 선명해진다. */
+.sf-gallery-card .sf-swap {
+  animation: sf-swap 420ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+
+@keyframes sf-swap {
+  from {
+    opacity: 0;
+    translate: 0 calc(6 * var(--u));
+    filter: blur(4px);
+  }
+}
+
+.sf.sf-gallery-card button.sf-grabber {
+  top: calc(803 * var(--u));
 }
 
 /* 손잡이의 누르는 영역. 흰 막대는 핸들(SharedHandles)이 옮겨 와 그린다. */

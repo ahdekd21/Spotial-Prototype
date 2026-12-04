@@ -1,6 +1,6 @@
 // Feed·Summary에서 바이브토크를 열 때의 깊이 전환. Full과 같은 것(detail/vibeTransition.ts)을 Feed의 모듈에 쓴다.
 // 머리글의 칩(At·For·의도 칩 포함), 가장자리 빛, 카드 한 장씩, 핸들, 입력창과 버튼이 무작위로 물러난다.
-import { RETURN_TO_FEED, emerge, recedeThese } from './detail/vibeTransition';
+import { EMERGE_FROM_IMAGE, RETURN_TO_FEED, emerge, recedeThese, recedeToImage } from './detail/vibeTransition';
 
 const PARTS = [
   'spotial-context .sp-group',
@@ -29,6 +29,16 @@ if (phone) {
       element.matches('.edge-wrap, .feed-glow, .scf-handle-layer') ||
       (element.matches('.scf-card-wrap') && element !== front);
   };
+  // 이미지 상세: 칩과 가장자리 빛만 제각각 뒤로 물러난다(카드와 핸들은 따로 움직인다).
+  const CHIPS = ['spotial-context .sp-group', 'spotial-context .sp-row > .sp-pill', '.edge-wrap', '.feed-glow'].join(', ');
+  const chips = () => Array.from(phone.querySelectorAll<HTMLElement>(CHIPS));
+  const soft = (element: Element) => element.matches('.edge-wrap, .feed-glow');
+  Object.assign(window, {
+    spotialImageDepth: {
+      recede: () => recedeToImage(phone, chips(), soft),
+      emerge: (receding: Animation[]) => emerge(phone, receding, chips(), EMERGE_FROM_IMAGE, soft),
+    },
+  });
   Object.assign(window, {
     spotialVibeDepth: {
       recede: () => recedeThese(phone, parts(), light()),

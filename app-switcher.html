@@ -11,19 +11,24 @@
   <title>가상 홈 · Spotial</title>
   <link rel="stylesheet" href="curation-asset/app-screens.css">
   <link rel="stylesheet" href="entry-asset/spotial-entry.css">
-  <link rel="stylesheet" href="curation-asset/switcher.css">
+  <link rel="stylesheet" href="curation-asset/switcher.css?v=3">
   <script defer src="curation-asset/app-screens.js"></script>
   <link rel="stylesheet" href="entry-asset/feed-edge.css">
   <script defer src="feed-edge.js"></script>
   <script defer src="entry-asset/spot-rim-shader.js"></script>
   <script defer src="entry-asset/spotial-entry.js"></script>
-  <script defer src="curation-asset/switcher.js"></script>
+  <script defer src="curation-asset/switcher.js?v=3"></script>
 </head>
 <body>
   <main id="device" aria-label="가상 홈과 앱 전환기">
     <spotial-entry live-screen>
       <div id="screen-content">
-        <div id="wallpaper"></div>
+        <div id="wallpaper">
+          <div class="home-app-icon" aria-hidden="true">
+            <img src="curation-asset/art/icon-appstore.png" alt="">
+            <span>App Store</span>
+          </div>
+        </div>
         <div id="deck"></div>
         <button id="handle" aria-label="앱 전환기 열기"></button>
       </div>

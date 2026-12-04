@@ -9,8 +9,6 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
-  position: fixed;
-  inset: 0;
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
@@ -37,8 +35,35 @@ html, body {
 }
 #wallpaper, #deck, .app-card { position: absolute; inset: 0; }
 #wallpaper {
-  background: center / cover no-repeat url("art/switcher-home.jpg");
+  background: center bottom / cover no-repeat url("art/switcher-home-clean.jpg");
   transition: filter .32s, transform .32s;
+}
+.home-app-icon {
+  position: absolute;
+  left: 7.95%;
+  top: max(calc(var(--safe-top) + 28px), min(89px, 10.2%));
+  width: 15.9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.home-app-icon img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22.5%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+.home-app-icon span {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 #deck { pointer-events: none; }
 .app-card { transform-origin: center; transition: transform .39s cubic-bezier(.2,.8,.2,1); }

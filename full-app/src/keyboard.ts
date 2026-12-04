@@ -8,6 +8,7 @@ const TAP_MS = 600; // 누른 뒤 이 안에 들어간 초점은 손으로 누�
 const SETTLE_MS = 450; // 키보드가 올라오는 동안. 이때까지 입력칸을 화면 위쪽에 숨겨 둔다.
 const PARKED_TOP = 80; // 숨겨 두는 자리(화면 위에서의 거리). 키보드에 가려지지 않아 iOS가 밀 이유가 없다.
 const MEMORY = 'spotial.keyboard';
+const BAR_GAP = 90; // 입력 보조 막대(∧ ∨ ✓)와 그 둘레를 넉넉히 덮는 높이(pt)
 
 export const KEYBOARD_EVENT = 'spotial:keyboard'; // --keyboard가 바뀔 때마다 window에 알린다.
 // 키보드 위의 입력 행은 아이폰의 입력 보조 막대(∧ ∨ ✓)와 같은 너비다. 막대가 좌우에서 떨어진 거리(pt).
@@ -65,6 +66,11 @@ export function park(field: HTMLInputElement | HTMLTextAreaElement) {
   };
 }
 
+// 창 안에서 잰 높이가 예상보다 조금(막대 하나쯤) 작으면 예상한 높이를 쓴다. 키보드가 없으면(0) 그대로 0이다.
+export function raiseToExpected(measured: number, expected: number) {
+  return measured > 0 && measured < expected && expected - measured <= BAR_GAP ? expected : measured;
+}
+
 // 키보드가 올라오기 전에 예상하는 높이. 지난번에 본 값이 그럴듯하면 그것을 쓴다.
 export function expectedKeyboard(layoutHeight: number, remembered: number) {
   const plausible = remembered > layoutHeight * 0.25 && remembered < layoutHeight * 0.6;
@@ -106,15 +112,10 @@ export function watchKeyboard() {
       scale: viewport.scale,
     };
     if (!frame) return keyboardCover(seen);
-    // 데이터를 잇기 전에는 창 자신의 보이는 영역으로 쟀고 바이브토크의 키보드가 잘 맞았다. 창 자신이 줄어드는 아이폰에서는
-    // 그 값을 먼저 믿고, 줄지 않을 때에만 바깥 화면에서 잰 값으로 대신한다.
-    const own = window.visualViewport;
-    if (own) {
-      const covered = keyboardCover({ layoutHeight: layoutHeight(), visualHeight: own.height, scale: own.scale });
-      if (covered) return covered;
-    }
     const box = frame.getBoundingClientRect();
-    return coverInFrame(seen, { bottom: box.bottom, height: box.height, innerHeight: window.innerHeight });
+    const covered = coverInFrame(seen, { bottom: box.bottom, height: box.height, innerHeight: window.innerHeight });
+    // 창 안에서 잰 값은 입력 보조 막대만큼 모자라게 나오는 일이 있어, Feed에서 본 키보드 높이보다 조금 작으면 그 높이로 맞춘다.
+    return raiseToExpected(covered, expectedKeyboard(layoutHeight(), recall()));
   };
   // 밀린 화면(바깥 화면 포함)을 제자리로
   const rewind = () => {
@@ -152,7 +153,7 @@ export function watchKeyboard() {
     const covered = measure();
     if (covered) {
       stopWaiting();
-      if (onScreen) remember(covered);
+      if (onScreen && !frame) remember(covered); // 창 안에서 잰 값은 막대를 빼먹을 수 있어, Feed가 잰 값만 기억한다.
     } else if (waiting) return; // 아직 올라오기 전
     show(covered);
   };

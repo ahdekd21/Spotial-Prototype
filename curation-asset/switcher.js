@@ -207,6 +207,7 @@
       const distance = i - position;
       const depth = Math.min(3, Math.max(0, distance));
       const selected = mode === "app" && i === index;
+      card.classList.toggle("is-fullscreen", selected && !sideBySide && overview === 0);
       if (sideBySide) {
         // 아이폰 하단 바 프레스 중: 앱스크린들이 나란히 배치되어 수평 스와이프로 자연스럽게 교체 가능
         const scale = 1 - 0.24 * lift;

@@ -1014,7 +1014,7 @@ spotial-entry,spotial-entry .se-stage{overflow:clip}
 
 spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1)); }
 .se-extract-face {
-  position:absolute; z-index:13; pointer-events:none; border-radius:calc(5.52 * var(--eu));
+  position:absolute; z-index:31; pointer-events:none; border-radius:calc(5.52 * var(--eu));
   mix-blend-mode:screen;
   background:linear-gradient(96deg,#ceff5b32,#dcffac45,#c2fbff26,#ceff5b32);
   background-size:240% 100%;
@@ -1060,7 +1060,22 @@ spotial-entry .se-pocket-green {
 .se-pocket-green canvas { filter:blur(5px); }
 .se-pocket-green canvas + canvas { filter:blur(12px); }
 .se-pocket-green canvas:last-child { filter:blur(22px); }
-spotial-entry[data-extraction] .se-pocket-green { opacity:.45; }
+/* Bloom behind the existing Spotial Active contour, anchored at the orb. */
+.se-pocket-green::before {
+  content:""; position:absolute; inset:20% 6%;
+  background:radial-gradient(ellipse at 55% 50%,rgb(176 247 91 / .68),rgb(96 209 92 / .34) 28%,transparent 68%);
+  filter:blur(calc(10 * var(--eu)));
+}
+spotial-entry[data-extraction] .se-pocket-green { opacity:.6; }
+@media (prefers-reduced-motion:no-preference) {
+  spotial-entry[data-extraction] .se-pocket-green::before {
+    animation:se-green-breathe 1.55s ease-in-out infinite;
+  }
+}
+@keyframes se-green-breathe {
+  0%,100% { opacity:.5; transform:scale(.86); }
+  50% { opacity:1; transform:scale(1.16); }
+}
 .se-app-layer.is-active :is(.se-live-shot,.se-app-shot) { filter:url(#se-chroma); }
 
 spotial-entry[data-extraction] .se-extract-glass { opacity:1; transform:scale(1.60714); transition-duration:1s; }
@@ -1073,7 +1088,7 @@ spotial-entry[data-extraction] .se-extract-ink::before { animation:se-extract-sp
 @keyframes se-extract-spin { to { transform:rotate(360deg); } }
 .se-extract-saved {
   position:absolute; right:146%; top:50%; padding:7px 14px; border-radius:24px; pointer-events:none;
-  color:white; font:14px/1.4 system-ui; background:linear-gradient(90deg,#282a29df,#41463feb);
+  color:white; font:14px/1.4 system-ui; background:linear-gradient(90deg,#282a2966,#41463f66);
   transform-origin:right center; opacity:0; filter:blur(5px);
   transform:translate(16px,-50%) scale(.8); clip-path:inset(0 0 0 95% round 24px);
   transition:opacity .5s var(--spot-spring),filter .5s var(--spot-spring),

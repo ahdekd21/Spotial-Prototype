@@ -771,10 +771,10 @@
       const app = this.querySelector(".app-card.is-fullscreen");
       const selector = selectors[this.config.sourceApp];
       if (!app || !selector) return;
-      const bounds = this.$appLayer.getBoundingClientRect();
+      const bounds = this.$appFrame.getBoundingClientRect();
       const orb = this.$spotHit.querySelector(".se-spot-orb").getBoundingClientRect();
-      const sx = this.$appLayer.clientWidth / bounds.width;
-      const sy = this.$appLayer.clientHeight / bounds.height;
+      const sx = this.$appFrame.clientWidth / bounds.width;
+      const sy = this.$appFrame.clientHeight / bounds.height;
       const boxes = Array.from(app.querySelectorAll(selector), el => el.getBoundingClientRect())
         .filter(r => r.width && r.height && r.top < bounds.bottom && r.bottom > bounds.top)
         .sort((a,b) => a.top - b.top || a.left - b.left);
@@ -791,7 +791,7 @@
         const stagger = i / Math.max(1,boxes.length-1);
         face.style.setProperty("--appear",stagger * 330 + "ms");
         face.style.setProperty("--collect",(960 + stagger * 90) + "ms");
-        this.$appLayer.append(face);
+        this.$appFrame.append(face);
         return face;
       });
     }

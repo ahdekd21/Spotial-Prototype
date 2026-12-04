@@ -1020,7 +1020,7 @@ spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1));
   background-size:240% 100%;
   animation:se-face-in 170ms var(--spot-spring) var(--appear) backwards,
     se-face-wave 1.1s ease-in-out infinite alternate,
-    se-face-collect 450ms ease-in var(--collect) forwards;
+    se-face-collect 440ms ease-in var(--collect) forwards;
 }
 @keyframes se-face-in { from { opacity:0; filter:blur(6px); transform:translateY(5px) scale(.96); } }
 @keyframes se-face-wave { to { background-position:100% 50%; } }
@@ -1028,7 +1028,7 @@ spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1));
   0% { opacity:1; transform:none; filter:blur(0); }
   22% { opacity:.85; filter:blur(16px); }
   65% { opacity:.55; filter:blur(58px); }
-  100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.09); filter:blur(110px); }
+  100% { opacity:0; transform:translate(var(--join-x),var(--join-y)) scale(.13); filter:blur(90px); }
 }
 .se-extract-glass {
   position:absolute; inset:0; display:grid; place-items:center; border-radius:50%;
@@ -1128,3 +1128,26 @@ spotial-entry[data-extraction] .se-app-frame::after {
 @media(prefers-reduced-motion:reduce) {
   spotial-entry[data-extraction] .se-app-frame::after { animation:none; opacity:.35; }
 }
+
+.se-extract-cloud {
+  position:absolute; z-index:31; pointer-events:none; width:19%; aspect-ratio:1.3;
+  translate:-50% -50%; mix-blend-mode:screen; border-radius:50%;
+  background:radial-gradient(ellipse,#dcffac77,rgba(194,251,255,.16) 40%,transparent 72%);
+  filter:blur(5px); animation:se-cloud-collect 650ms linear 930ms both;
+}
+@keyframes se-cloud-collect {
+  0% { opacity:0; transform:scale(.8); }
+  26%,50% { opacity:.85; transform:none; animation-timing-function:ease-in; }
+  100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.16); }
+}
+/* Cover the chromatic fringe at the right of the source, inside its rounded clip. */
+.se-app-layer.is-active .se-app-frame::before {
+  content:""; position:absolute; inset:0 0 0 auto; width:3px; background:black;
+  z-index:31; pointer-events:none;
+}
+.se-pocket-rig::after {
+  content:""; position:absolute; left:calc(-2 * var(--eu)); top:calc(-120 * var(--eu));
+  width:calc(20 * var(--eu)); height:calc(240 * var(--eu)); background:black;
+  mask-image:linear-gradient(transparent,black 14%,black 86%,transparent);
+}
+@media(prefers-reduced-motion:reduce) { .se-extract-cloud { display:none; } }

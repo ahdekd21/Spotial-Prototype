@@ -778,6 +778,11 @@
       const boxes = Array.from(app.querySelectorAll(selector), el => el.getBoundingClientRect())
         .filter(r => r.width && r.height && r.top < bounds.bottom && r.bottom > bounds.top)
         .sort((a,b) => a.top - b.top || a.left - b.left);
+      if (!boxes.length) return;
+      const centerX = (orb.left + orb.width/2 - bounds.left) * sx;
+      const centerY = (orb.top + orb.height/2 - bounds.top) * sy;
+      const joinX = centerX - this.$appFrame.clientWidth * .24;
+      const joinY = centerY + this.$appFrame.clientHeight * .035;
       this.extractFaces = boxes.map((r,i) => {
         const face = document.createElement("span");
         face.className = "se-extract-face";
@@ -786,14 +791,23 @@
           left: (r.left - bounds.left) * sx + "px", top: (r.top - bounds.top) * sy + "px",
           width: r.width * sx + "px", height: r.height * sy + "px"
         });
-        face.style.setProperty("--dx",(orb.left + orb.width/2 - r.left - r.width/2) * sx + "px");
-        face.style.setProperty("--dy",(orb.top + orb.height/2 - r.top - r.height/2) * sy + "px");
+        face.style.setProperty("--join-x",joinX - (r.left + r.width/2 - bounds.left) * sx + "px");
+        face.style.setProperty("--join-y",joinY - (r.top + r.height/2 - bounds.top) * sy + "px");
         const stagger = i / Math.max(1,boxes.length-1);
         face.style.setProperty("--appear",stagger * 330 + "ms");
-        face.style.setProperty("--collect",(960 + stagger * 90) + "ms");
+        face.style.setProperty("--collect",(680 + stagger * 60) + "ms");
         this.$appFrame.append(face);
         return face;
       });
+      const cloud = document.createElement("span");
+      cloud.className = "se-extract-cloud";
+      cloud.setAttribute("aria-hidden","true");
+      cloud.style.left = joinX + "px";
+      cloud.style.top = joinY + "px";
+      cloud.style.setProperty("--dx",centerX - joinX + "px");
+      cloud.style.setProperty("--dy",centerY - joinY + "px");
+      this.$appFrame.append(cloud);
+      this.extractFaces.push(cloud);
     }
 
     _clearExtraction() {

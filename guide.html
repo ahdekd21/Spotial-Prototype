@@ -209,6 +209,7 @@
   .phone .live img.kb{position:absolute;inset:auto 0 0 0;width:100%;height:auto;transform:translateY(101%);transition:transform .4s cubic-bezier(.22,.8,.24,1);z-index:5}
   .phone .live img.kb.on{transform:none}
   .phone.is-live .regen,.phone.is-live .pscr,.phone.is-live .szs,.phone.is-live .artzoom,.phone.is-live .arthit,.phone.is-live>.ring{visibility:hidden !important}
+  .tapr{display:none !important}
   .tapr{position:absolute;z-index:32;border-radius:999px;box-shadow:0 0 0 3px #BAFF71,0 0 26px 6px rgba(186,255,113,.55);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .35s}
   .tapr.on{opacity:1;pointer-events:auto}
   .tapr::before,.tapr::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2.5px solid rgba(186,255,113,.85);animation:tapRip 1.8s cubic-bezier(.2,.7,.3,1) infinite}
@@ -504,7 +505,7 @@
   /* ---- tap hints on the original screens: highlight the real touch area + "탭하여 …" ---- */
   const IMGHINT = (() => {
     const pg = PAGES.find(p => p.phone && p.frames.includes(11)); if (!pg) return null;
-    const ring = document.createElement('b'); ring.className = 'tapr'; pg.phone.appendChild(ring);
+    const ring = document.createElement('b'); ring.className = 'tapr';   // highlight ring not shown (kept detached)
     const tip = document.createElement('div'); tip.className = 'taptip'; tip.innerHTML = '<i></i><span></span>'; pg.phone.appendChild(tip);
     const H = {
       11: { r:[280, 613, 45, 45, 23], txt:'탭하여 다시 생성해 보세요', act: () => regenerate() },
@@ -595,7 +596,7 @@
     const box = document.createElement('div'); box.className = 'live';
     box.innerHTML = '<iframe class="sw" tabindex="-1" title="Spotial · 가상 홈" allow="microphone"></iframe><iframe class="fd" tabindex="-1" title="Spotial · Feed" allow="microphone"></iframe><img class="kb" alt="" src="entry-asset/feat/keyboard-kr.png">';
     pg.phone.appendChild(box);
-    const ring = document.createElement('b'); ring.className = 'tapr'; pg.phone.appendChild(ring);
+    const ring = document.createElement('b'); ring.className = 'tapr';   // highlight ring not shown (kept detached)
     const tip = document.createElement('div'); tip.className = 'taptip'; tip.innerHTML = '<i></i><span></span>'; pg.phone.appendChild(tip);
     const sw = box.querySelector('.sw'), fd = box.querySelector('.fd'), kb = box.querySelector('.kb');
     const S = { bad:new Set(), want:null, run:0, sw:null, swSplashed:false, fd:null, ready:0, hint:null, typing:0, busy:false };
@@ -1375,14 +1376,14 @@
     Object.values(pg.parts).forEach(list => {
       const same = vtOn && list[VT.from] && list[VT.from].dataset.key === list[tSub].dataset.key;
       list.forEach((el, k) => {
-        const old = vtOn && !same && k === VT.from && k !== tSub && vt < 1200;
+        const old = vtOn && !same && k === VT.from && k !== tSub && vt < 400;
         const showIt = isTarget ? (k === tSub || old) : k === Math.round(sub);
         el.style.opacity = showIt ? 1 : 0; el.style.pointerEvents = k === tSub && isTarget ? 'auto' : 'none';
         el.style.transform = 'none'; el.style.filter = 'none';
         if (!showIt) return;
         const W = el._w || [];
-        if (old) W.forEach((w, n) => { const u = EASE.easeInOut(clamp((vt - n * 22) / 460)); vwSet(w, -.85 * u, 10 * u, 1 - u, null, 1); });
-        else if (vtOn && !same && k === tSub) W.forEach((w, n) => { const u = vtOut(clamp((vt - 300 - n * 60) / 600)); vwSet(w, .85 * (1 - u), 12 * (1 - u), clamp(u * 1.5), el._c, u); });
+        if (old){ const u = clamp(vt / 380); W.forEach(w => vwSet(w, -.5 * u, 6 * u, 1 - u, null, 1)); }   // whole block, linear
+        else if (vtOn && !same && k === tSub){ const u = clamp((vt - 260) / 560); W.forEach(w => vwSet(w, .6 * (1 - u), 8 * (1 - u), u, el._c, 1)); }   // whole block rises together, linear
         else W.forEach(w => vwSet(w, 0, 0, 1, el._c, 1));
       });
     });

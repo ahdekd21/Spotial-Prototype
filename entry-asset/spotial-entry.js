@@ -750,27 +750,53 @@
       if (this.dataset.extraction || this.menuOpen || this.feat) return;
       if (this.phase === "idle") { this.setPhase("active"); return; }
       if (this.phase !== "active") return;
-      const selectors = {
-        Maps: ".vas-maps-card",
-        Instagram: ".vas-reels-caption",
-        Shopping: ".vas-shop-info",
-        Messages: ".vas-msg-bubble"
-      };
-      const selector = selectors[this.config.sourceApp];
-      this.extractTarget = selector && this.querySelector(".app-card.is-fullscreen " + selector);
-      this.extractTarget?.classList.add("se-extract-region");
       this.dataset.extraction = "reading";
+      this._highlightExtraction();
       this.extractTimer = setTimeout(() => {
-        this.extractTarget?.classList.remove("se-extract-region");
         this.dataset.extraction = "saved";
         this.extractTimer = setTimeout(() => this.setPhase("idle"), 600);
       }, 1600);
     }
 
+    _highlightExtraction() {
+      const selectors = {
+        Maps: ".vas-maps-title,.vas-maps-meta,.vas-maps-card,.vas-maps-cta--primary,.vas-maps-photo",
+        Instagram: ".vas-reels-media,.vas-reels-author,.vas-reels-caption",
+        Shopping: ".vas-shop-hero,.vas-shop-title,.vas-shop-price",
+        Messages: ".vas-msg-pill,.vas-msg-bubble"
+      };
+      const app = this.querySelector(".app-card.is-fullscreen");
+      const selector = selectors[this.config.sourceApp];
+      if (!app || !selector) return;
+      const bounds = this.$appLayer.getBoundingClientRect();
+      const orb = this.$spotHit.querySelector(".se-spot-orb").getBoundingClientRect();
+      const sx = this.$appLayer.clientWidth / bounds.width;
+      const sy = this.$appLayer.clientHeight / bounds.height;
+      const boxes = Array.from(app.querySelectorAll(selector), el => el.getBoundingClientRect())
+        .filter(r => r.width && r.height && r.top < bounds.bottom && r.bottom > bounds.top)
+        .sort((a,b) => a.top - b.top || a.left - b.left);
+      this.extractFaces = boxes.map((r,i) => {
+        const face = document.createElement("span");
+        face.className = "se-extract-face";
+        face.setAttribute("aria-hidden","true");
+        Object.assign(face.style,{
+          left: (r.left - bounds.left) * sx + "px", top: (r.top - bounds.top) * sy + "px",
+          width: r.width * sx + "px", height: r.height * sy + "px"
+        });
+        face.style.setProperty("--dx",(orb.left + orb.width/2 - r.left - r.width/2) * sx + "px");
+        face.style.setProperty("--dy",(orb.top + orb.height/2 - r.top - r.height/2) * sy + "px");
+        const stagger = i / Math.max(1,boxes.length-1);
+        face.style.setProperty("--appear",stagger * 460 + "ms");
+        face.style.setProperty("--collect",(1110 + stagger * 110) + "ms");
+        this.$appLayer.append(face);
+        return face;
+      });
+    }
+
     _clearExtraction() {
       clearTimeout(this.extractTimer);
-      this.extractTarget?.classList.remove("se-extract-region");
-      this.extractTarget = null;
+      for (const face of this.extractFaces || []) face.remove();
+      this.extractFaces = [];
       delete this.dataset.extraction;
     }
 
@@ -1394,7 +1420,7 @@
         // 1) 활성화 전환 (스프링 바운스 없이 과감쇠로 은은하고 매끄럽게 확산)
         if (Math.abs(this.act - this.actTarget) > 0.0008 || Math.abs(this.actVel) > 0.0008) {
           const k = 120;
-          const d = 24;
+          const d = 20;
           const acc = k * (this.actTarget - this.act) - d * this.actVel;
           this.actVel += acc * dt;
           this.act = clamp(this.act + this.actVel * dt, 0, 1);

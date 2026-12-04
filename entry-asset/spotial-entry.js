@@ -759,6 +759,11 @@
       if (this.dataset.extraction || this.menuOpen || this.feat) return;
       if (this.phase === "idle") { this.setPhase("active"); return; }
       if (this.phase !== "active") return;
+      this._startExtraction();
+    }
+
+    _startExtraction() {
+      this._clearExtraction();
       this.dataset.extraction = "reading";
       this._highlightExtraction();
       this.extractTimer = setTimeout(() => {
@@ -959,7 +964,7 @@
         input.addEventListener("blur", () => this.$appLayer.classList.remove("is-native-kbd"));
       });
 
-      // 01 Quick Memo 저장: 사용자가 직접 입력한 메모가 스팟으로 빨려 들고, 스팟이 체크로 답한다
+      // 01 Quick Memo 저장: 키보드는 피드와 동일하게 내려가고, 이후 스팟 탭과 동일한 추출·Saved 연출로 이어진다
       memoForm.addEventListener("submit", (e) => {
         e.preventDefault();
         if (!this.$memoInput.value.trim()) {
@@ -968,11 +973,8 @@
         }
         this.$memoInput.blur();
         this._clearFeatTimers();
-        this._setFeat("memo-saved");
-        this.$appLayer.classList.add("is-sending");
-        this._later(() => this.$appLayer.classList.add("is-saved"), 340);
-        this._later(() => this.$appLayer.classList.remove("is-sending"), 820);
-        this._later(() => { this.$appLayer.classList.remove("is-saved"); this._setFeat(null); this.setPhase("idle"); }, 2100);
+        this._setFeat(null);
+        this._startExtraction();
       });
 
       // 02 Shadowing 시작 → 앱으로 돌아와 테두리 빛 + 녹화 점, 스팟을 다시 당기면 패널

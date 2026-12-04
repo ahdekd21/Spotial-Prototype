@@ -110,8 +110,16 @@
       this.observer.observe(this);
       this.reduced.addEventListener("change", this.motionPreference);
       this.ready = this.prepare();
+      document.fonts.addEventListener("loadingdone", this.remeasure);
     }
+    // 글꼴이 늦게 도착하면 글자 폭이 달라져 칩에 고정해 둔 폭이 모자라게 된다. 다시 재서 맞춘다.
+    remeasure = () => {
+      if (!this.isConnected || !this.metrics) return;
+      this.measure();
+      this.render(this.position);
+    };
     disconnectedCallback() {
+      document.fonts.removeEventListener("loadingdone", this.remeasure);
       cancelAnimationFrame(this.frame);
       this.observer.disconnect();
       this.reduced.removeEventListener("change", this.motionPreference);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverInFrame, expectedKeyboard, keyboardCover, park } from './keyboard';
+import { coverInFrame, expectedKeyboard, keyboardCover, park, raiseToExpected } from './keyboard';
 
 const phone = { layoutHeight: 932, visualHeight: 932, scale: 1 };
 
@@ -91,5 +91,20 @@ describe('iOS가 화면을 밀지 않게 입력칸 숨기기', () => {
     expect(element.standIns).toHaveLength(0);
     expect(element.marks.size).toBe(0);
     expect(element.style.transform).toBe('');
+  });
+});
+
+describe('raiseToExpected', () => {
+  it('막대만큼 모자라게 잰 값은 예상한 높이로 올린다', () => {
+    expect(raiseToExpected(300, 336)).toBe(336);
+  });
+  it('키보드가 없으면 0 그대로다', () => {
+    expect(raiseToExpected(0, 336)).toBe(0);
+  });
+  it('예상보다 크면 잰 값을 쓴다', () => {
+    expect(raiseToExpected(400, 336)).toBe(400);
+  });
+  it('차이가 너무 크면 잰 값을 믿는다', () => {
+    expect(raiseToExpected(200, 336)).toBe(200);
   });
 });

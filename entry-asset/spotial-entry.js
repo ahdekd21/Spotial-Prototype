@@ -287,7 +287,13 @@
 
     _syncUnit() {
       const w = this.clientWidth;
-      if (w > 0) { this.style.setProperty("--eu", `${w / 440}px`); this.style.setProperty("--eus", String(w / 440)); }
+      const h = this.clientHeight;
+      if (w > 0) {
+        const s = w / 440;
+        this.style.setProperty("--eu", `${s}px`);
+        this.style.setProperty("--eus", String(s));
+        if (h > 0) this.style.setProperty("--efh", `${h / s}px`);
+      }
     }
 
     _rectOfTarget(t) {
@@ -464,7 +470,6 @@
                     <svg class="sf-i-send" viewBox="0 0 24 24"><path d="M3.5 11.6 20.3 4 13.9 20.6l-2.3-6.9z"/></svg>
                   </button>
                 </form>
-                <button type="button" class="sf-kbd" aria-label="Type the sample memo"><img src="entry-asset/feat/keyboard-kr.png" alt=""></button>
               </section>
 
               <!-- 02 Shadowing 설정 (296:2260) -->
@@ -867,10 +872,16 @@
         window.setTimeout(() => { this._closeMenu(false); this.setPhase("splash"); }, 220);
         return;
       }
-      // Shadowing · Quick Memo: 메뉴를 닫고 이어서 기능 화면으로
+      if (opt === "memo") {
+        // Quick Memo: 사용자 탭 제스처 안에서 바로 포커스해 실제 키보드(Spotial Layer 키보드)를 올린다
+        this._closeMenu(false);
+        this._openFeat("memo");
+        return;
+      }
+      // Shadowing: 메뉴를 닫고 이어서 기능 화면으로
       window.setTimeout(() => {
         this._closeMenu(false);
-        this._openFeat(opt === "memo" ? "memo" : "shadow-setup");
+        this._openFeat("shadow-setup");
       }, 220);
     }
 
@@ -912,8 +923,11 @@
       if (name === "memo") { this.$memoInput.value = ""; this._syncMemo(); }
       if (name === "shadow-setup") this.$shadowInput.value = "";
       this._setFeat(name);
-      const input = name === "memo" ? this.$memoInput : name === "shadow-setup" ? this.$shadowInput : null;
-      if (input && !TOUCH) this._later(() => input.focus({ preventScroll: true }), 380);
+      if (name === "memo") {
+        this.$memoInput.focus({ preventScroll: true });
+      } else if (name === "shadow-setup" && !TOUCH) {
+        this._later(() => this.$shadowInput.focus({ preventScroll: true }), 380);
+      }
     }
 
     _closeFeat() {
@@ -931,26 +945,27 @@
       this._syncMemo = () => memoForm.classList.toggle("has-text", this.$memoInput.value.trim().length > 0);
       this.$memoInput.addEventListener("input", this._syncMemo);
 
-      // 가짜 키보드: 탭할 때마다 예시 문장을 한 낱말씩 친다 (터치 기기에서는 입력창을 눌러 실제 키보드)
+      // 가짜 키보드(Shadowing · Select): 탭할 때마다 예시 문장을 한 낱말씩 친다
       const typer = (input, sentence) => () => {
         const words = sentence.split(" ");
         const have = input.value.trim() ? input.value.trim().split(/\s+/).length : 0;
         input.value = words.slice(0, Math.min(words.length, have + 1)).join(" ");
         input.dispatchEvent(new Event("input", { bubbles: true }));
       };
-      const MEMO_SAMPLE = "Vacanza in Surry Hills. Get the margherita.";
       const SHADOW_SAMPLE = "Looking for places to visit in Sydney";
-      sf.querySelector(".sf-memo .sf-kbd").addEventListener("click", typer(this.$memoInput, MEMO_SAMPLE));
       sf.querySelector(".sf-shadow .sf-kbd").addEventListener("click", typer(this.$shadowInput, SHADOW_SAMPLE));
       sf.querySelectorAll(".sf-field input").forEach((input) => {
         input.addEventListener("focus", () => { if (TOUCH) this.$appLayer.classList.add("is-native-kbd"); });
         input.addEventListener("blur", () => this.$appLayer.classList.remove("is-native-kbd"));
       });
 
-      // 01 Quick Memo 저장: 메모가 스팟으로 빨려 들고, 스팟이 체크로 답한다
+      // 01 Quick Memo 저장: 사용자가 직접 입력한 메모가 스팟으로 빨려 들고, 스팟이 체크로 답한다
       memoForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        if (!this.$memoInput.value.trim()) return typer(this.$memoInput, MEMO_SAMPLE)();
+        if (!this.$memoInput.value.trim()) {
+          this.$memoInput.focus({ preventScroll: true });
+          return;
+        }
         this.$memoInput.blur();
         this._clearFeatTimers();
         this._setFeat("memo-saved");

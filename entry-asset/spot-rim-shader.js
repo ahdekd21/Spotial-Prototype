@@ -120,13 +120,6 @@
       float breathe = 0.92 + 0.08 * sin(t * 1.15);
       vec3 glowRgb = auraCol * auraMask * (0.26 * glowStrength * breathe);
 
-      // 3) Hairline angular lime bezel glint (Figma paint10_angular: bright on right near Spot, dark on left)
-      float rimLine = (1.0 - smoothstep(0.001, 0.0048, d)) * smoothstep(0.0, 0.0012, d + 0.0008);
-      vec2 angP = vec2((uv.x - 0.68), (uv.y - u_spotY) * 1.15);
-      float rightBias = smoothstep(0.05, 0.96, normalize(angP + vec2(0.0001)).x);
-      float rimGlint = rimLine * (0.38 * rightBias + 0.28 * spotProx) * glowStrength;
-      glowRgb += vec3(0.806, 1.0, 0.356) * rimGlint * 0.52;
-
       // Apply overall activation visibility & band-free dithering
       float finalA = clamp(blackA * vis, 0.0, 1.0);
       vec3 finalRgb = glowRgb * vis;

@@ -218,16 +218,17 @@
           const wispB = makeBlackWisp(wispSoftB, 0.32, grainB, fineB, "edge-wisp edge-wisp-late");
           variantTemplates.set(key, [core, wispA, wispB]);
         } else {
-          // 추출 중일 때 블랙 언덕 뒤로 한 겹 더 쌓이는 그린 프로그레시브 블러
-          const coreMid = blur(coreShape, 6.5);
-          const coreSoft = blur(coreShape, 13.5);
-          const bloomSoft = blur(bloomShape, 17.5);
-          const bloomWide = blur(bloomShape, 24.0);
-          const wispSoftA = blur(bloomShape, 18.0);
-          const wispSoftB = blur(bloomShape, 23.0);
+          // 추출 중일 때 블랙 언덕 꼭짓점 뒤로 자연스럽게 연결되는 그린 프로그레시브 블러
+          // 상·하단 가장자리로 번지지 않도록 꼭짓점(y=167.72) 중심으로 밀도 있게 집중시킨다.
+          const bloomNear = blur(bloomShape, 7.2);
+          const bloomMid = blur(bloomShape, 13.5);
+          const bloomWide = blur(bloomShape, 20.0);
+          const wispSoftA = blur(bloomShape, 15.0);
+          const wispSoftB = blur(bloomShape, 19.5);
 
-          const GREEN_INNER = [126, 166, 86];
-          const GREEN_OUTER = [170, 208, 120];
+          // 블랙 언덕과 맞닿는 안쪽은 깊은 다크 올리브, 바깥으로 확산될수록 부드러운 세이지 그린
+          const GREEN_INNER = [58, 82, 42];
+          const GREEN_OUTER = [154, 196, 102];
 
           const paintGreen = (alphaAt, className) => {
             const el = makeCanvas();
@@ -236,13 +237,14 @@
             const image = ctx.createImageData(W, H);
             for (let j = 0; j < H; j++) {
               const y = VIEW.y + (j + 0.5) / SCALE;
-              const wingFade = clamp((y - 24) / 42) * clamp((312 - y) / 42);
-              if (wingFade <= 0) continue;
+              const dy = Math.abs(y - 167.72);
+              const peakMask = Math.pow(clamp(1 - dy / 76), 2.05);
+              if (peakMask <= 0) continue;
               for (let i = 0; i < W; i++) {
                 const x = VIEW.x + (i + 0.5) / SCALE;
-                const alpha = clamp(alphaAt(j * W + i, x, y) * wingFade);
+                const alpha = clamp(alphaAt(j * W + i, x, y, peakMask) * peakMask);
                 if (alpha <= 0) continue;
-                const t = clamp(x / 54);
+                const t = clamp((x - 10) / 36);
                 const p = (j * W + i) * 4;
                 for (let c = 0; c < 3; c++) image.data[p + c] = lerp(GREEN_INNER[c], GREEN_OUTER[c], t);
                 image.data[p + 3] = clamp(alpha * 255 + Math.random() - 0.5, 0, 255);
@@ -252,25 +254,23 @@
             return el;
           };
 
-          const core = paintGreen((p, x, y) => {
-            const dy = Math.abs(y - 167.72);
-            const peak = Math.pow(clamp(1 - dy / 118), 1.45);
-            const body = lerp(coreMid[p], coreSoft[p], peak) * 0.72;
-            const bloomA = bloomSoft[p] * (0.68 * Math.pow(peak, 0.7));
-            const bloomB = bloomWide[p] * (0.48 * Math.pow(peak, 0.55));
-            return 1 - (1 - body) * (1 - bloomA) * (1 - bloomB);
+          const core = paintGreen((p, x, y, peakMask) => {
+            const near = bloomNear[p] * 0.72;
+            const mid = bloomMid[p] * (0.64 * Math.pow(peakMask, 0.35));
+            const wide = bloomWide[p] * (0.42 * Math.pow(peakMask, 0.5));
+            return 1 - (1 - near) * (1 - mid) * (1 - wide);
           }, "edge-core");
 
           const makeGreenWisp = (soft, strength, grain, fine, className) =>
             paintGreen((p, x, y) => {
               const dy = Math.abs(y - 167.72);
-              const peak = Math.pow(clamp(1 - dy / 82), 1.6);
+              const tight = Math.pow(clamp(1 - dy / 56), 1.8);
               const n = grain(x, y) * 0.7 + fine(x, y) * 0.3;
-              return soft[p] * strength * peak * clamp(n * 2.1 - 0.42);
+              return soft[p] * strength * tight * clamp(n * 2.1 - 0.44);
             }, className);
 
-          const wispA = makeGreenWisp(wispSoftA, 0.42, grainA, fineA, "edge-wisp");
-          const wispB = makeGreenWisp(wispSoftB, 0.36, grainB, fineB, "edge-wisp edge-wisp-late");
+          const wispA = makeGreenWisp(wispSoftA, 0.28, grainA, fineA, "edge-wisp");
+          const wispB = makeGreenWisp(wispSoftB, 0.22, grainB, fineB, "edge-wisp edge-wisp-late");
           variantTemplates.set(key, [core, wispA, wispB]);
         }
       } else {

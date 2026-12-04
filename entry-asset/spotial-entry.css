@@ -1051,14 +1051,14 @@ spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1));
   pointer-events:none;
 }
 spotial-entry .se-pocket-rig { scale:1; transition:scale .4s var(--spot-spring); }
-spotial-entry[data-extraction] .se-pocket-rig { scale:1.18 1.08; }
-/* 추출 중일 때만 기존 블랙 언덕 뒤로 그린 프로그레시브 블러 한 겹을 부드럽게 쌓는다. */
+spotial-entry[data-extraction] .se-pocket-rig { scale:1.14 1.06; }
+/* 추출 중일 때만 블랙 언덕 꼭짓점 뒤로 그린 프로그레시브 블러 한 겹을 자연스럽게 연결한다. */
 spotial-entry .se-pocket-green {
   z-index:0; opacity:0;
-  transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.48,1.16) translateX(calc(-32 * var(--eu))) scaleX(-1);
+  transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.24,1.04) translateX(calc(-32 * var(--eu))) scaleX(-1);
   transition:opacity .42s var(--spot-spring),transform .42s var(--spot-spring);
 }
-spotial-entry[data-extraction] .se-pocket-green { opacity:.92; }
+spotial-entry[data-extraction] .se-pocket-green { opacity:.78; }
 @media (prefers-reduced-motion:no-preference) {
   spotial-entry[data-extraction] .se-pocket-green {
     animation:se-green-breathe 2.2s ease-in-out infinite;
@@ -1066,12 +1066,12 @@ spotial-entry[data-extraction] .se-pocket-green { opacity:.92; }
 }
 @keyframes se-green-breathe {
   0%,100% {
-    opacity:.82;
-    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.42,1.13) translateX(calc(-32 * var(--eu))) scaleX(-1);
+    opacity:.72;
+    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.20,1.02) translateX(calc(-32 * var(--eu))) scaleX(-1);
   }
   50% {
-    opacity:1;
-    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.58,1.19) translateX(calc(-32 * var(--eu))) scaleX(-1);
+    opacity:.86;
+    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.30,1.06) translateX(calc(-32 * var(--eu))) scaleX(-1);
   }
 }
 .se-app-layer.is-active :is(.se-live-shot,.se-app-shot) { filter:url(#se-chroma); }

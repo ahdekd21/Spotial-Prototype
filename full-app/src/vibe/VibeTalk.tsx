@@ -10,7 +10,7 @@ import { Floor } from './Floor';
 import { Greeting } from './Greeting';
 import { introTiming } from './greetingTiming';
 import { LONG_QUERIES } from './longQueries';
-import { matchUtterance } from './match';
+import { matchUtterance, rankCandidates } from './match';
 import { Notice } from './Notice';
 import { noiseImage } from './noise';
 import { getSpeechRecognition, type SpeechRecognitionLike } from './speech';
@@ -50,6 +50,8 @@ const STYLE = {
 } as CSSProperties;
 
 const NOT_HEARD = "I didn't hear anything. Tap the mic or type.";
+const NOT_UNDERSTOOD = "I didn't catch that. Try one of these or type.";
+const EXAMPLE_IDS = ['gq_01', 'gq_02', 'gq_04'];
 
 const IS_IOS =
   typeof navigator !== 'undefined' &&
@@ -88,7 +90,7 @@ const COMPACT_SPOTLIGHTS = data.spotlights.map((sp) => ({
   saveIds: sp.saveIds,
 }));
 
-function fallbackTranslateKoToEn(ko: string): { en: string; phrases: string[]; cardId: string } {
+function fallbackTranslateKoToEn(ko: string): { en: string; phrases: string[]; cardId: string } | null {
   const q = ko.trim().toLowerCase();
   if (/배고|음식|맛집|피자|식당|저녁|먹|hungry|food|pizza|dinner|eat/.test(q)) {
     return { en: "I'm hungry — what food spots are nearby?", phrases: ['food spots', 'nearby'], cardId: 'gq_01' };
@@ -111,11 +113,10 @@ function fallbackTranslateKoToEn(ko: string): { en: string; phrases: string[]; c
   if (/준비물|쇼핑|선크림|사야|체크|pack|kit|buy/.test(q)) {
     return { en: 'What items do I still need to pack for tomorrow?', phrases: ['need to pack', 'tomorrow'], cardId: 'gq_07' };
   }
-  return {
-    en: /[가-힣]/.test(ko) ? `Find my saved spots for "${ko.slice(0, 24)}"` : ko,
-    phrases: ['saved spots'],
-    cardId: 'gq_02',
-  };
+  if (!/[가-힣]/.test(ko) && /[a-zA-Z]/.test(ko)) {
+    return { en: ko.trim(), phrases: [], cardId: 'gq_02' };
+  }
+  return null;
 }
 
 async function callGeminiCurate(payload: { history?: string[]; audioBase64?: string; audioMimeType?: string }) {
@@ -289,16 +290,32 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       if (resolveToken.current !== token) return;
 
       const fb = fallbackTranslateKoToEn(transcript);
-      const queryEn =
-        (apiRes?.translatedQueryEn && apiRes.translatedQueryEn.trim()) ||
-        (localMatch.status === 'matched' ? localMatch.query_en : fb.en);
+      const hasGeminiEn = Boolean(apiRes?.translatedQueryEn && apiRes.translatedQueryEn.trim());
+      if (!hasGeminiEn && localMatch.status !== 'matched' && !fb) {
+        const ranked = rankCandidates(transcript, candidates).filter((entry) => entry.score > 0);
+        const examples = candidates.filter((candidate) => EXAMPLE_IDS.includes(candidate.id));
+        const picks = new Set([...ranked.map((entry) => entry.candidate), ...examples]);
+        setSuggestions([...picks].slice(0, 3));
+        setSpoken('');
+        setNotice(NOT_UNDERSTOOD);
+        setStatus('clarify');
+        return;
+      }
+
+      const queryEn = hasGeminiEn
+        ? apiRes!.translatedQueryEn!.trim()
+        : localMatch.status === 'matched'
+          ? localMatch.query_en
+          : fb!.en;
       const highlightPhrases =
-        Array.isArray(apiRes?.highlightPhrases) && apiRes.highlightPhrases.length
+        hasGeminiEn && Array.isArray(apiRes?.highlightPhrases) && apiRes.highlightPhrases.length
           ? apiRes.highlightPhrases
           : localMatch.status === 'matched'
             ? undefined
-            : fb.phrases;
-      const cardId = localMatch.status === 'matched' ? localMatch.cardId : fb.cardId;
+            : fb?.phrases.length
+              ? fb.phrases
+              : undefined;
+      const cardId = localMatch.status === 'matched' ? localMatch.cardId : fb?.cardId || 'gq_02';
       const result: Matched = {
         status: 'matched',
         cardId,
@@ -421,24 +438,14 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     }
   };
 
-  // iOS Safari는 사용자 탭 안에서 동기로 start()/getUserMedia()를 불러야 한다.
+  // iOS Safari는 사용자 탭 안에서 동기로 start()를 불러야 한다.
+  // 말하는 대로 실시간 한국어 전사(interimResults)를 띄우기 위해 SpeechRecognition을 최우선으로 사용한다.
   const startListening = () => {
     reset();
     input.current?.blur();
 
     if (!window.isSecureContext) {
       failTranscription('insecure');
-      return;
-    }
-
-    // iOS iframe/PWA에서는 webkitSpeechRecognition이 시도조차 없이 즉시 실패(service-not-allowed/aborted)하므로
-    // 사용자 탭 제스처 안에서 곧바로 MediaRecorder(audio/mp4) + Gemini 멀티모달 전사로 진입한다.
-    const isEmbeddedOrPwa =
-      window.parent !== window ||
-      window.matchMedia('(display-mode: standalone)').matches ||
-      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    if (IS_IOS && isEmbeddedOrPwa && typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined') {
-      void startAudioFallback();
       return;
     }
 

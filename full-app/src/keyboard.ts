@@ -106,6 +106,13 @@ export function watchKeyboard() {
       scale: viewport.scale,
     };
     if (!frame) return keyboardCover(seen);
+    // 데이터를 잇기 전에는 창 자신의 보이는 영역으로 쟀고 바이브토크의 키보드가 잘 맞았다. 창 자신이 줄어드는 아이폰에서는
+    // 그 값을 먼저 믿고, 줄지 않을 때에만 바깥 화면에서 잰 값으로 대신한다.
+    const own = window.visualViewport;
+    if (own) {
+      const covered = keyboardCover({ layoutHeight: layoutHeight(), visualHeight: own.height, scale: own.scale });
+      if (covered) return covered;
+    }
     const box = frame.getBoundingClientRect();
     return coverInFrame(seen, { bottom: box.bottom, height: box.height, innerHeight: window.innerHeight });
   };

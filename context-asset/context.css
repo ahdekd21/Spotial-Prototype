@@ -34,7 +34,7 @@ spotial-context .sp-pill{
   min-height:40px;border-radius:var(--sp-radius,20.308px);padding:7.897px var(--sp-padding,15.795px) 10.154px;overflow:hidden;
   font-size:var(--sp-chip-size,18px);font-weight:500;letter-spacing:-.04em;line-height:1.15;
 }
-spotial-context .sp-label{text-box-trim:trim-both;text-box-edge:cap alphabetic;overflow-wrap:anywhere;white-space:pre-wrap}
+spotial-context .sp-label{text-box-trim:trim-both;text-box-edge:cap alphabetic;overflow-wrap:normal;white-space:pre}
 spotial-context .sp-label[data-reference]{width:var(--reference-width);text-align:center}
 spotial-context .sp-axis{
   min-height:46px;border-radius:23px;padding-bottom:9.026px;font:700 22.564px/1.2 SpotialSyncopate,sans-serif;letter-spacing:-.9026px;

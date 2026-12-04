@@ -362,6 +362,9 @@
     e.preventDefault();
     draw();
   });
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) {
+    document.documentElement.classList.add("is-standalone");
+  }
   addEventListener("pageshow", e => { if (e.persisted) leaveSpot(); });
   addEventListener("resize", resize);
   resize();

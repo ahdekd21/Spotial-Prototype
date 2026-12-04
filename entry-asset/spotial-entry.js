@@ -79,9 +79,6 @@
   const MENU_OPTS = ["ask", "shadow", "memo"];
   const MENU_OPT_Y = [537.67, 600.41, 663.13];  // 메뉴 항목 가운데 y (440 × 956)
   const MENU_STEP = 46;        // 위아래로 이만큼 밀면 한 칸
-  const MENU_MIN_PULL = 0.04;  // 이만큼 당긴 채 머무르면 메뉴
-  const MENU_MAX_PULL = 0.3;   // 이보다 깊게 당기면 메뉴 없이 그대로 스포셜라이징
-  const MENU_HOLD_MS = 300;
   const MENU_SLIDE_PX = 18;    // 당긴 채 위아래로 이만큼 밀면 메뉴
   const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
   // 스크린샷 모드(entry.html 스튜디오)에서 섀도잉하는 사파리 페이지와 고를 수 있는 영역
@@ -220,7 +217,6 @@
       this.menuIdx0 = 0;
       this.menuY0 = 0;
       this.menuSlid = false;
-      this.holdTimer = 0;
       this.feat = null;        // null | memo | memo-saved | shadow-setup | shadow-panel | select | selected | answered
       this.shadowing = false;
       this.featTimers = [];
@@ -625,7 +621,6 @@
     }
 
     _bindEvents() {
-      // 측면 스팟: 탭 → 메뉴 / 살짝 당긴 채 위아래·머무르기 → 메뉴 / 쭉 당기기 → 스포셜라이징
       this.$spotHit.addEventListener("pointerdown", (e) => {
         if (this.phase === "splash" || (this.feat && this.feat !== "memo-saved")) return;
         e.preventDefault();
@@ -633,6 +628,7 @@
         this.$spotHit.setPointerCapture(e.pointerId);
         this.dragging = true;
         this.dragMoved = false;
+        this.dragDirection = null;
         this.dragStartX = e.clientX;
         this.dragStartY = e.clientY;
         this.dragStartPull = this.pull;
@@ -671,22 +667,15 @@
           if (Math.abs(e.clientY - this.menuY0) / unitPx > 14) this.menuSlid = true;
           return;
         }
-        // 살짝 당긴 채 위아래로 밀면 메뉴 (깊게 당기는 중이면 그대로 스포셜라이징)
-        const dy = (e.clientY - this.dragStartY) / unitPx;
-        if (Math.abs(dy) > MENU_SLIDE_PX && Math.abs(dy) > Math.max(0, dx) / unitPx * 0.8 && this.pull < MENU_MAX_PULL) {
-          this._openMenu(e.clientY);
-          return;
+        if (this.phase !== "active") return;
+        const dy = e.clientY - this.dragStartY;
+        if (!this.dragDirection) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < MENU_SLIDE_PX * unitPx) return;
+          this.dragDirection = Math.abs(dy) > Math.abs(dx)
+            ? (dy > 0 ? "down" : "ignore") : (dx > 0 ? "left" : "ignore");
+          if (this.dragDirection === "down") this._openMenu(e.clientY);
         }
-        // 살짝 당긴 채 머무르면 메뉴
-        window.clearTimeout(this.holdTimer);
-        this.holdTimer = window.setTimeout(() => {
-          if (this.dragging && !this.menuOpen && this.pull >= MENU_MIN_PULL && this.pull < MENU_MAX_PULL) this._openMenu(this.dragLastY);
-        }, MENU_HOLD_MS);
-
-        if (this.actTarget < 1) {
-          this.actTarget = 1;
-          this.phase = "active";
-        }
+        if (this.dragDirection !== "left") return;
         const dragSpan = 215 * unitPx;
         const nextPull = clamp(this.dragStartPull + Math.max(0, dx) / dragSpan, 0, 1);
         this.pull = nextPull;
@@ -701,7 +690,6 @@
         if (!this.dragging) return;
         this.dragging = false;
         this.$appLayer.classList.remove("is-dragging");
-        window.clearTimeout(this.holdTimer);
         try { this.$spotHit.releasePointerCapture(e.pointerId); } catch {}
 
         if (this.menuOpen) {
@@ -711,21 +699,13 @@
         }
 
         if (!this.dragMoved) {
-          // 탭: 스팟이 활성화되며 메뉴가 열린 채 남는다 (섀도잉 중이면 패널)
-          if (this.phase === "idle" || this.phase === "active") {
-            if (this.phase === "idle") this.setPhase("active");
-            this._openMenu(e.clientY);
-          }
+          if (this.phase === "idle") this.setPhase("active");
           return;
         }
-
+        if (this.phase !== "active") return;
         const fastFlick = this.dragVx > 0.45 && this.pull > 0.12;
-        if (this.pull >= this.config.pullThreshold || fastFlick) {
-          if (this.shadowing) { this._openMenu(e.clientY); return; }
+        if (this.dragDirection === "left" && (this.pull >= this.config.pullThreshold || fastFlick)) {
           this.setPhase("splash");
-        } else if (this.pull >= MENU_MIN_PULL) {
-          // 살짝 당겼다 놓으면 메뉴가 남는다
-          this._openMenu(e.clientY);
         } else {
           this.pullTarget = 0;
           this.actTarget = 1;
@@ -738,7 +718,6 @@
       this.$spotHit.addEventListener("pointercancel", () => {
         if (!this.dragging) return;
         this.dragging = false;
-        window.clearTimeout(this.holdTimer);
         this.$appLayer.classList.remove("is-dragging");
         if (!this.menuOpen) this.setPhase(this.phase === "idle" ? "idle" : "active");
       });
@@ -774,7 +753,6 @@
     }
 
     _openMenu(clientY) {
-      window.clearTimeout(this.holdTimer);
       if (this.feat) return;
       // 섀도잉 중에는 메뉴 대신 섀도잉 패널이 열린다
       if (this.shadowing) {

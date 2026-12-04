@@ -154,68 +154,125 @@
 
   const variantTemplates = new Map();
   function getVariantCanvases(variant) {
-    const key = variant === "black" ? "black" : "color";
+    const key = variant === "black" ? "black" : variant === "green" ? "green" : "color";
     if (!variantTemplates.has(key)) {
       const { levels, halo, soft13, soft17, grainA, fineA, grainB, fineB } = getFields();
 
-      if (key === "black") {
-        // 슬릭하고 얄쌍한 2중 블랙 언덕: 소멸 끝(y=32, 303)은 0.45px 안티앨리어싱으로
-        // 앱스크린 우측 경계선(x=0)과 접선으로 이어지고, 가운데로 올수록 부드럽게 블러가 풀린다.
+      if (key === "black" || key === "green") {
+        // 슬릭하고 얄쌍한 2중 언덕: 소멸 끝(y=32, 303)은 앱스크린 우측 경계선(x=0)과 접선으로 이어지고,
+        // 가운데로 올수록 부드럽게 프로그레시브 블러가 풀린다.
         const coreShape = coverageDirect(BLACK_CORE_PATH, 32.0, 303.4);
         const bloomShape = coverageDirect(BLACK_BLOOM_PATH, 79.22, 256.22);
 
-        const coreSharp = blur(coreShape, 0.65);
-        const coreMid = blur(coreShape, 4.4);
-        const coreSoft = blur(coreShape, 8.8);
-        const bloomSoft = blur(bloomShape, 10.6);
-        const wispSoftA = blur(bloomShape, 13.0);
-        const wispSoftB = blur(bloomShape, 16.5);
+        if (key === "black") {
+          const coreSharp = blur(coreShape, 0.65);
+          const coreMid = blur(coreShape, 4.4);
+          const coreSoft = blur(coreShape, 8.8);
+          const bloomSoft = blur(bloomShape, 10.6);
+          const wispSoftA = blur(bloomShape, 13.0);
+          const wispSoftB = blur(bloomShape, 16.5);
 
-        const paintBlack = (alphaAt, className) => {
-          const el = makeCanvas();
-          el.className = className;
-          const ctx = el.getContext("2d");
-          const image = ctx.createImageData(W, H);
-          for (let j = 0; j < H; j++) {
-            const y = VIEW.y + (j + 0.5) / SCALE;
-            const wingFade = clamp((y - 32) / 28) * clamp((303.4 - y) / 28);
-            if (wingFade <= 0) continue;
-            for (let i = 0; i < W; i++) {
-              const x = VIEW.x + (i + 0.5) / SCALE;
-              const alpha = clamp(alphaAt(j * W + i, x, y) * wingFade);
-              if (alpha <= 0) continue;
-              const p = (j * W + i) * 4;
-              image.data[p] = 0;
-              image.data[p + 1] = 0;
-              image.data[p + 2] = 0;
-              image.data[p + 3] = clamp(alpha * 255 + Math.random() - 0.5, 0, 255);
+          const paintBlack = (alphaAt, className) => {
+            const el = makeCanvas();
+            el.className = className;
+            const ctx = el.getContext("2d");
+            const image = ctx.createImageData(W, H);
+            for (let j = 0; j < H; j++) {
+              const y = VIEW.y + (j + 0.5) / SCALE;
+              const wingFade = clamp((y - 32) / 28) * clamp((303.4 - y) / 28);
+              if (wingFade <= 0) continue;
+              for (let i = 0; i < W; i++) {
+                const x = VIEW.x + (i + 0.5) / SCALE;
+                const alpha = clamp(alphaAt(j * W + i, x, y) * wingFade);
+                if (alpha <= 0) continue;
+                const p = (j * W + i) * 4;
+                image.data[p] = 0;
+                image.data[p + 1] = 0;
+                image.data[p + 2] = 0;
+                image.data[p + 3] = clamp(alpha * 255 + Math.random() - 0.5, 0, 255);
+              }
             }
-          }
-          ctx.putImageData(image, 0, 0);
-          return el;
-        };
+            ctx.putImageData(image, 0, 0);
+            return el;
+          };
 
-        const core = paintBlack((p, x, y) => {
-          const dy = Math.abs(y - 167.72);
-          const peak = Math.pow(clamp(1 - dy / 102), 1.65);
-          const body = peak < 0.5
-            ? lerp(coreSharp[p], coreMid[p], peak * 2)
-            : lerp(coreMid[p], coreSoft[p], (peak - 0.5) * 2);
-          const bloomAlpha = bloomSoft[p] * (0.70 * Math.pow(peak, 0.75));
-          return 1 - (1 - body) * (1 - bloomAlpha);
-        }, "edge-core");
-
-        const makeBlackWisp = (soft, strength, grain, fine, className) =>
-          paintBlack((p, x, y) => {
+          const core = paintBlack((p, x, y) => {
             const dy = Math.abs(y - 167.72);
-            const peak = Math.pow(clamp(1 - dy / 68), 1.9);
-            const n = grain(x, y) * 0.7 + fine(x, y) * 0.3;
-            return soft[p] * strength * peak * clamp(n * 2.1 - 0.45);
-          }, className);
+            const peak = Math.pow(clamp(1 - dy / 102), 1.65);
+            const body = peak < 0.5
+              ? lerp(coreSharp[p], coreMid[p], peak * 2)
+              : lerp(coreMid[p], coreSoft[p], (peak - 0.5) * 2);
+            const bloomAlpha = bloomSoft[p] * (0.70 * Math.pow(peak, 0.75));
+            return 1 - (1 - body) * (1 - bloomAlpha);
+          }, "edge-core");
 
-        const wispA = makeBlackWisp(wispSoftA, 0.38, grainA, fineA, "edge-wisp");
-        const wispB = makeBlackWisp(wispSoftB, 0.32, grainB, fineB, "edge-wisp edge-wisp-late");
-        variantTemplates.set(key, [core, wispA, wispB]);
+          const makeBlackWisp = (soft, strength, grain, fine, className) =>
+            paintBlack((p, x, y) => {
+              const dy = Math.abs(y - 167.72);
+              const peak = Math.pow(clamp(1 - dy / 68), 1.9);
+              const n = grain(x, y) * 0.7 + fine(x, y) * 0.3;
+              return soft[p] * strength * peak * clamp(n * 2.1 - 0.45);
+            }, className);
+
+          const wispA = makeBlackWisp(wispSoftA, 0.38, grainA, fineA, "edge-wisp");
+          const wispB = makeBlackWisp(wispSoftB, 0.32, grainB, fineB, "edge-wisp edge-wisp-late");
+          variantTemplates.set(key, [core, wispA, wispB]);
+        } else {
+          // 추출 중일 때 블랙 언덕 뒤로 한 겹 더 쌓이는 그린 프로그레시브 블러
+          const coreMid = blur(coreShape, 6.5);
+          const coreSoft = blur(coreShape, 13.5);
+          const bloomSoft = blur(bloomShape, 17.5);
+          const bloomWide = blur(bloomShape, 24.0);
+          const wispSoftA = blur(bloomShape, 18.0);
+          const wispSoftB = blur(bloomShape, 23.0);
+
+          const GREEN_INNER = [126, 166, 86];
+          const GREEN_OUTER = [170, 208, 120];
+
+          const paintGreen = (alphaAt, className) => {
+            const el = makeCanvas();
+            el.className = className;
+            const ctx = el.getContext("2d");
+            const image = ctx.createImageData(W, H);
+            for (let j = 0; j < H; j++) {
+              const y = VIEW.y + (j + 0.5) / SCALE;
+              const wingFade = clamp((y - 24) / 42) * clamp((312 - y) / 42);
+              if (wingFade <= 0) continue;
+              for (let i = 0; i < W; i++) {
+                const x = VIEW.x + (i + 0.5) / SCALE;
+                const alpha = clamp(alphaAt(j * W + i, x, y) * wingFade);
+                if (alpha <= 0) continue;
+                const t = clamp(x / 54);
+                const p = (j * W + i) * 4;
+                for (let c = 0; c < 3; c++) image.data[p + c] = lerp(GREEN_INNER[c], GREEN_OUTER[c], t);
+                image.data[p + 3] = clamp(alpha * 255 + Math.random() - 0.5, 0, 255);
+              }
+            }
+            ctx.putImageData(image, 0, 0);
+            return el;
+          };
+
+          const core = paintGreen((p, x, y) => {
+            const dy = Math.abs(y - 167.72);
+            const peak = Math.pow(clamp(1 - dy / 118), 1.45);
+            const body = lerp(coreMid[p], coreSoft[p], peak) * 0.72;
+            const bloomA = bloomSoft[p] * (0.68 * Math.pow(peak, 0.7));
+            const bloomB = bloomWide[p] * (0.48 * Math.pow(peak, 0.55));
+            return 1 - (1 - body) * (1 - bloomA) * (1 - bloomB);
+          }, "edge-core");
+
+          const makeGreenWisp = (soft, strength, grain, fine, className) =>
+            paintGreen((p, x, y) => {
+              const dy = Math.abs(y - 167.72);
+              const peak = Math.pow(clamp(1 - dy / 82), 1.6);
+              const n = grain(x, y) * 0.7 + fine(x, y) * 0.3;
+              return soft[p] * strength * peak * clamp(n * 2.1 - 0.42);
+            }, className);
+
+          const wispA = makeGreenWisp(wispSoftA, 0.42, grainA, fineA, "edge-wisp");
+          const wispB = makeGreenWisp(wispSoftB, 0.36, grainB, fineB, "edge-wisp edge-wisp-late");
+          variantTemplates.set(key, [core, wispA, wispB]);
+        }
       } else {
         const core = paintColor((p, x) => {
           const at = clamp(x / 28.4) * (levels.length - 1);

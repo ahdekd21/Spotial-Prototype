@@ -1051,24 +1051,28 @@ spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1));
   pointer-events:none;
 }
 spotial-entry .se-pocket-rig { scale:1; transition:scale .4s var(--spot-spring); }
-/* The reference is anchored at (440,510); its black lip sits directly under the orb. */
-.se-extraction-ridge {
-  position:absolute; right:calc(-28 * var(--eu)); top:calc(-265 * var(--eu));
-  width:calc(158 * var(--eu)); height:calc(530 * var(--eu)); z-index:2;
-  opacity:0; pointer-events:none; transition:opacity .36s var(--spot-spring);
+spotial-entry[data-extraction] .se-pocket-rig { scale:1.18 1.08; }
+/* 추출 중일 때만 기존 블랙 언덕 뒤로 그린 프로그레시브 블러 한 겹을 부드럽게 쌓는다. */
+spotial-entry .se-pocket-green {
+  z-index:0; opacity:0;
+  transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.48,1.16) translateX(calc(-32 * var(--eu))) scaleX(-1);
+  transition:opacity .42s var(--spot-spring),transform .42s var(--spot-spring);
 }
-.se-extraction-ridge::before,.se-extraction-ridge::after { content:""; position:absolute; inset:0; }
-.se-extraction-ridge::before {
-  backdrop-filter:blur(calc(9 * var(--eu))); -webkit-backdrop-filter:blur(calc(9 * var(--eu)));
-  mask-image:radial-gradient(ellipse 58% 39% at 82% 50%,black 35%,#0009 67%,transparent);
-}
-.se-extraction-ridge::after { background:center / contain no-repeat url("extraction-ridge.svg"); }
-spotial-entry[data-extraction] .se-extraction-ridge { opacity:1; }
-@media(prefers-reduced-motion:no-preference) {
-  spotial-entry[data-extraction] .se-extraction-ridge::after {
-    transform-origin:82% 50%; animation:se-ridge-breathe 1.65s ease-in-out infinite;
+spotial-entry[data-extraction] .se-pocket-green { opacity:.92; }
+@media (prefers-reduced-motion:no-preference) {
+  spotial-entry[data-extraction] .se-pocket-green {
+    animation:se-green-breathe 2.2s ease-in-out infinite;
   }
-  @keyframes se-ridge-breathe { 50% { transform:scale(1.045,1.02); } }
+}
+@keyframes se-green-breathe {
+  0%,100% {
+    opacity:.82;
+    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.42,1.13) translateX(calc(-32 * var(--eu))) scaleX(-1);
+  }
+  50% {
+    opacity:1;
+    transform:translateY(-49.93%) translateX(calc(32 * var(--eu))) scale(1.58,1.19) translateX(calc(-32 * var(--eu))) scaleX(-1);
+  }
 }
 .se-app-layer.is-active :is(.se-live-shot,.se-app-shot) { filter:url(#se-chroma); }
 

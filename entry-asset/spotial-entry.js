@@ -381,7 +381,7 @@
             <div class="se-spot-dock">
               <div class="se-spot-idle-aura" aria-hidden="true"></div>
               <div class="se-pocket-rig" aria-hidden="true">
-                <div class="se-extraction-ridge"></div>
+                <div class="edge-wrap se-pocket-edge se-pocket-green" data-spotial-edge data-edge-variant="green"></div>
                 <div class="edge-wrap se-pocket-edge" data-spotial-edge data-edge-variant="black"></div>
               </div>
 

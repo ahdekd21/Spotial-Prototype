@@ -11,8 +11,9 @@
   mix-blend-mode:screen;
   transition:opacity 320ms cubic-bezier(.22,.8,.24,1);
 }
-/* 블랙 변형(스팟 활성화 우측 언덕)은 screen 대신 일반 블렌드, 브리딩·연기는 Feed와 동일 */
-.edge-wrap[data-edge-variant="black"]{
+/* 블랙·그린 변형(스팟 활성화/추출 우측 언덕)은 screen 대신 일반 블렌드, 브리딩·연기는 Feed와 동일 */
+.edge-wrap[data-edge-variant="black"],
+.edge-wrap[data-edge-variant="green"]{
   mix-blend-mode:normal;
 }
 .edge-svg{

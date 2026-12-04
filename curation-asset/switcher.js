@@ -9,7 +9,7 @@
   const feedOverlay = document.querySelector("#feed-overlay");
   const feedFrame = document.querySelector("#feed-frame");
   const spot = entry.querySelector(".se-spot-hit");
-  entry.setConfig({inwardScale: 0.8796, scanContext: "Bondi Beach", sourceApp: "Home",
+  entry.setConfig({inwardScale: 0.975, scanContext: "Bondi Beach", sourceApp: "Home",
     phrases: ["Reading screen context", "Scanning related saves", "Grouping matching moments", "Spotting what matters now"]});
   const contexts = {
     Maps: ["maps", "Bondi Beach"],

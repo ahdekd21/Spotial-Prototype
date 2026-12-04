@@ -2,7 +2,7 @@
   const DEFAULT_SCREENSHOT = "entry-asset/feat/app-screen.png";
 
   const DEFAULT_CONFIG = {
-    inwardScale: 0.8796,
+    inwardScale: 0.975,
     rimBlur: 14,
     rimDistort: 14,
     rimGlow: 1.0,

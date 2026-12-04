@@ -515,7 +515,8 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
   position:absolute;
   inset:0;
   background:#000;
-  opacity:calc(0.12 * var(--act,0));
+  mix-blend-mode:multiply;
+  opacity:calc(0.30 * var(--act,0));
   pointer-events:none;
 }
 
@@ -1010,3 +1011,120 @@ spotial-entry,spotial-entry .se-stage{overflow:clip}
 .sf-region{position:absolute}
 
 .sf-answer.is-boxed{padding:12px 14px;margin-left:-14px;border-radius:16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1)); }
+.se-extract-face {
+  position:absolute; z-index:31; pointer-events:none; border-radius:calc(5.52 * var(--eu));
+  mix-blend-mode:screen;
+  background:linear-gradient(96deg,#ceff5b32,#dcffac45,#c2fbff26,#ceff5b32);
+  background-size:240% 100%;
+  animation:se-face-in 170ms var(--spot-spring) var(--appear) backwards,
+    se-face-wave 1.1s ease-in-out infinite alternate,
+    se-face-collect 450ms ease-in var(--collect) forwards;
+}
+@keyframes se-face-in { from { opacity:0; filter:blur(6px); transform:translateY(5px) scale(.96); } }
+@keyframes se-face-wave { to { background-position:100% 50%; } }
+@keyframes se-face-collect {
+  0% { opacity:1; transform:none; filter:blur(0); }
+  22% { opacity:.85; filter:blur(16px); }
+  65% { opacity:.55; filter:blur(58px); }
+  100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.09); filter:blur(110px); }
+}
+.se-extract-glass {
+  position:absolute; inset:0; display:grid; place-items:center; border-radius:50%;
+  background:rgb(255 255 255 / .30);
+  backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+  opacity:0; transform:scale(.75); pointer-events:none;
+  transition:opacity .5s var(--spot-spring),transform .5s var(--spot-spring);
+}
+/* Keep the voice mark stationary; rotate only the lighting inside its mask. */
+.se-extract-ink {
+  position:absolute; inset:0; mask:center / contain no-repeat url("../full-app/src/vibe/assets/spot-mark.svg");
+  -webkit-mask:center / contain no-repeat url("../full-app/src/vibe/assets/spot-mark.svg");
+}
+.se-extract-ink::before { content:""; position:absolute; inset:-20%;
+  background:conic-gradient(from 175deg, #ceff5b 0deg, #ceff5be6 80deg, #c1ec7066 200deg, #a8ca5c08 346deg, #ceff5b 360deg);
+}
+.se-extract-glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:.7px;
+  background:conic-gradient(from 140deg,#fffC,transparent 85deg,#fffB 170deg,transparent 260deg,#fffC);
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude;
+  pointer-events:none;
+}
+spotial-entry .se-pocket-rig { scale:1; transition:scale .4s var(--spot-spring); }
+spotial-entry[data-extraction] .se-pocket-rig { scale:1.23 1.1; }
+spotial-entry .se-pocket-green {
+  z-index:0; opacity:0; scale:1.34 1.13; transform-origin:68% 50%;
+  mask-image:radial-gradient(ellipse at 52% 51%,black 5%,#0009 37%,transparent 70%);
+  transition:opacity .4s var(--spot-spring);
+}
+.se-pocket-green canvas { filter:blur(5px); }
+.se-pocket-green canvas + canvas { filter:blur(12px); }
+.se-pocket-green canvas:last-child { filter:blur(22px); }
+/* Bloom behind the existing Spotial Active contour, anchored at the orb. */
+.se-pocket-green::before {
+  content:""; position:absolute; inset:20% 6%;
+  background:radial-gradient(ellipse at 55% 50%,rgb(176 247 91 / .68),rgb(96 209 92 / .34) 28%,transparent 68%);
+  filter:blur(calc(10 * var(--eu)));
+}
+spotial-entry[data-extraction] .se-pocket-green { opacity:.6; }
+@media (prefers-reduced-motion:no-preference) {
+  spotial-entry[data-extraction] .se-pocket-green::before {
+    animation:se-green-breathe 1.55s ease-in-out infinite;
+  }
+}
+@keyframes se-green-breathe {
+  0%,100% { opacity:.5; transform:scale(.86); }
+  50% { opacity:1; transform:scale(1.16); }
+}
+.se-app-layer.is-active :is(.se-live-shot,.se-app-shot) { filter:url(#se-chroma); }
+
+spotial-entry[data-extraction] .se-extract-glass { opacity:1; transform:scale(1.60714); transition-duration:1s; }
+.se-spot-orb-svg { transition:opacity .5s var(--spot-spring),transform .5s var(--spot-spring); }
+spotial-entry[data-extraction] .se-spot-orb-svg { opacity:0; transform:scale(1.8); }
+spotial-entry[data-extraction] .se-orb-glass { visibility:hidden; }
+spotial-entry[data-extraction] .se-extract-ink { animation:se-ink-form .7s var(--spot-spring) .3s both; }
+@keyframes se-ink-form { from { opacity:0; transform:scale(.45); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
+spotial-entry[data-extraction] .se-extract-ink::before { animation:se-extract-spin 1s linear .3s infinite; }
+@keyframes se-extract-spin { to { transform:rotate(360deg); } }
+.se-extract-saved {
+  position:absolute; right:146%; top:50%; padding:7px 14px; border-radius:24px; pointer-events:none;
+  color:white; font:14px/1.4 system-ui; background:linear-gradient(90deg,#282a2966,#41463f66);
+  transform-origin:right center; opacity:0; filter:blur(5px);
+  transform:translate(16px,-50%) scale(.8); clip-path:inset(0 0 0 95% round 24px);
+  transition:opacity .5s var(--spot-spring),filter .5s var(--spot-spring),
+    transform .4s var(--spot-spring),clip-path .4s var(--spot-spring);
+}
+spotial-entry[data-extraction="saved"] .se-extract-saved {
+  opacity:1; filter:blur(0); transform:translate(0,-50%); clip-path:inset(0 round 24px);
+}
+@media(prefers-reduced-motion:reduce) {
+  .se-extract-face { animation:se-face-in .12s ease var(--appear) backwards; }
+  spotial-entry[data-extraction="saved"] .se-extract-face { opacity:0; }
+  spotial-entry[data-extraction] :is(.se-extract-ink,.se-extract-ink::before) { animation:none; }
+  spotial-entry[data-extraction] .se-extract-ink::before { animation:none; }
+}
+
+/* A masked hairline follows the actual frame radius as the two pulses travel. */
+@property --se-light-position { syntax:"<percentage>"; inherits:false; initial-value:3%; }
+.se-app-frame::after {
+  content:""; position:absolute; inset:0; z-index:32; pointer-events:none;
+  padding:.8px; border-radius:inherit; opacity:0;
+  background:
+    linear-gradient(to bottom,transparent calc(var(--se-light-position) - 10%),#91d5ff55 calc(var(--se-light-position) - 3%),#e4faffed var(--se-light-position),transparent calc(var(--se-light-position) + 7%)),
+    linear-gradient(to top,transparent calc(var(--se-light-position) - 10%),#91d5ff55 calc(var(--se-light-position) - 3%),#e4faffed var(--se-light-position),transparent calc(var(--se-light-position) + 7%));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  transition:opacity .25s ease-out;
+}
+spotial-entry[data-extraction] .se-app-frame::after {
+  opacity:.82; animation:se-light-travel 2.3s ease-in-out both;
+}
+@keyframes se-light-travel {
+  0%,100% { --se-light-position:3%; }
+  50% { --se-light-position:50%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  spotial-entry[data-extraction] .se-app-frame::after { animation:none; opacity:.35; }
+}

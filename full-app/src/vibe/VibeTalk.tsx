@@ -356,23 +356,35 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       return failTranscription('unsupported');
     }
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
-      const mimeType = candidates.find((type) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type)) || '';
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      const recSession: AudioRecorderSession = { recorder, stream, chunks: [], cancelled: false };
+      const mimeType =
+        candidates.find(
+          (type) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type),
+        ) || '';
+      let recorder: MediaRecorder;
+      try {
+        recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      } catch {
+        // 일부 iOS WebKit에서 isTypeSupported가 true여도 옵션 지정 시 예외가 나므로 무옵션으로 폴백
+        recorder = new MediaRecorder(stream);
+      }
+      const activeStream = stream;
+      const recSession: AudioRecorderSession = { recorder, stream: activeStream, chunks: [], cancelled: false };
       audioSession.current = recSession;
 
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) recSession.chunks.push(ev.data);
       };
       recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        activeStream.getTracks().forEach((t) => t.stop());
         if (audioSession.current === recSession) audioSession.current = null;
         if (recSession.cancelled) return;
-        const resolvedMime = recorder.mimeType || mimeType || (IS_IOS ? 'audio/mp4' : 'audio/webm');
-        const blob = new Blob(recSession.chunks, { type: resolvedMime });
+        const rawMime = recorder.mimeType || mimeType || (IS_IOS ? 'audio/mp4' : 'audio/webm');
+        const cleanMime = rawMime.split(';')[0].trim() || (IS_IOS ? 'audio/mp4' : 'audio/webm');
+        const blob = new Blob(recSession.chunks, { type: rawMime });
         if (blob.size < 400) return failTranscription('no-speech');
         setStatus('thinking');
         setSpoken('음성을 해석하고 있습니다…');
@@ -386,8 +398,9 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
           reader.readAsDataURL(blob);
         });
         if (!base64) return failTranscription('no-speech');
-        const apiRes = await callGeminiCurate({ audioBase64: base64, audioMimeType: resolvedMime });
-        if (!apiRes?.transcriptKo && !apiRes?.translatedQueryEn) return failTranscription('no-speech');
+        const apiRes = await callGeminiCurate({ audioBase64: base64, audioMimeType: cleanMime });
+        if (!apiRes) return failTranscription('network');
+        if (!apiRes.transcriptKo && !apiRes.translatedQueryEn) return failTranscription('no-speech');
         const ko = (apiRes.transcriptKo || apiRes.translatedQueryEn || '').trim();
         resolve(ko, apiRes);
       };
@@ -396,6 +409,7 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
       recorder.start();
       schedule(stopAudioFallback, 8000);
     } catch (err) {
+      stream?.getTracks().forEach((t) => t.stop());
       const name = err instanceof Error ? err.name : 'not-allowed';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
         failTranscription('not-allowed');
@@ -420,7 +434,9 @@ export function VibeTalk({ context, candidates, onMatch, onCancel }: Props) {
     // iOS iframe/PWA에서는 webkitSpeechRecognition이 시도조차 없이 즉시 실패(service-not-allowed/aborted)하므로
     // 사용자 탭 제스처 안에서 곧바로 MediaRecorder(audio/mp4) + Gemini 멀티모달 전사로 진입한다.
     const isEmbeddedOrPwa =
-      window.parent !== window || window.matchMedia('(display-mode: standalone)').matches;
+      window.parent !== window ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     if (IS_IOS && isEmbeddedOrPwa && typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined') {
       void startAudioFallback();
       return;

@@ -357,6 +357,7 @@
 
           <!-- LAYER 2: 앱 스크린 + 상·하단 점진 블러 + WebGL 폴드 셰이더 + 우측 슬릭 블랙 언덕 & 유리 스팟 -->
           <section class="se-app-layer" aria-label="앱 화면 및 측면 스팟">
+            <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="se-chroma" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22256%22%20height%3D%22256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22x%22%3E%3Cstop%20stop-color%3D%22%23000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f00%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22y%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%230f0%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230f0%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22256%22%20height%3D%22256%22%20fill%3D%22url%28%23x%29%22%2F%3E%3Crect%20width%3D%22256%22%20height%3D%22256%22%20fill%3D%22url%28%23y%29%22%20style%3D%22mix-blend-mode%3Ascreen%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0%" y="0%" width="100%" height="100%" result="field"/><feDisplacementMap in="SourceGraphic" in2="field" scale="1" xChannelSelector="R" yChannelSelector="G" result="shift0"/><feColorMatrix in="shift0" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ch0"/><feColorMatrix in="SourceGraphic" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="ch1"/><feDisplacementMap in="SourceGraphic" in2="field" scale="-1" xChannelSelector="R" yChannelSelector="G" result="shift2"/><feColorMatrix in="shift2" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="ch2"/><feBlend in="ch0" in2="ch1" mode="screen" result="rg"/><feBlend in="rg" in2="ch2" mode="screen"/></filter></defs></svg>
             <div class="se-app-frame">
               <img class="se-app-shot" ${shot ? `src="${shot}"` : ""} alt="App screen">
               <div class="se-app-veil" aria-hidden="true"></div>
@@ -379,11 +380,12 @@
             <div class="se-spot-dock">
               <div class="se-spot-idle-aura" aria-hidden="true"></div>
               <div class="se-pocket-rig" aria-hidden="true">
+                <div class="edge-wrap se-pocket-edge se-pocket-green" data-edge-variant="color"></div>
                 <div class="edge-wrap se-pocket-edge" data-spotial-edge data-edge-variant="black"></div>
               </div>
 
               <button type="button" class="se-spot-hit" aria-label="측면 스팟 활성화 및 당기기">
-                <span class="se-spot-orb"><span class="se-extract-glass"><img src="full-app/src/vibe/assets/spot-mark.svg" alt=""></span><span class="se-extract-saved" role="status">Saved</span>
+                <span class="se-spot-orb"><span class="se-extract-glass" aria-hidden="true"><span class="se-extract-ink"></span></span><span class="se-extract-saved" role="status">Saved</span>
                   <span class="se-orb-glass" aria-hidden="true"></span>
                   <svg class="se-spot-orb-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                     <defs>
@@ -786,8 +788,8 @@
         face.style.setProperty("--dx",(orb.left + orb.width/2 - r.left - r.width/2) * sx + "px");
         face.style.setProperty("--dy",(orb.top + orb.height/2 - r.top - r.height/2) * sy + "px");
         const stagger = i / Math.max(1,boxes.length-1);
-        face.style.setProperty("--appear",stagger * 460 + "ms");
-        face.style.setProperty("--collect",(1110 + stagger * 110) + "ms");
+        face.style.setProperty("--appear",stagger * 850 + "ms");
+        face.style.setProperty("--collect",(1050 + stagger * 170) + "ms");
         this.$appLayer.append(face);
         return face;
       });

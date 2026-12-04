@@ -442,13 +442,16 @@
 
   // Summary ⇄ Full 1.6초 공유 배경·순차 블러·핸들 Smart Animate 전환 엔진
   const handles = createFeedHandles(flow, screen, fullFrame);
+  handles.onImageLanded(() => landFullHandles());
   let summaryTransAnims = [];
   // split: 카드의 배경은 남겨 두고 글과 그림만 빠르게 비킨다. 배경은 Full이 넘겨받아 타일로 가른다.
   // 카드의 이미지나 알약을 눌러 곧바로 갤러리·Source View로 갈 때: 칩은 위로, 카드는 아래로 스르륵 물러난다.
   // 돌아올 때는 같은 길을 거꾸로 간다. 제각각 흐려지며 끊기지 않는다.
   let directOpen = false;
+  let returnExpanded = true; // 직행으로 들어간 때의 카드 상태(Feed면 false). 돌아올 때 같은 상태로 돌려보낸다.
   const DIRECT = { ms: 520, lift: -22, drop: 120, ease: "cubic-bezier(0.4, 0, 0.2, 1)" };
-  function playDirectChoreography(away) {
+  // lead: 돌아올 때 모든 모션을 이만큼 미룬다. 취소와 같은 틱에 시작해야 칩이 한 프레임도 비치지 않는다.
+  function playDirectChoreography(away, lead = 0) {
     for (const a of summaryTransAnims) a.cancel();
     summaryTransAnims = [];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -464,20 +467,72 @@
     ctxEls.forEach((el, i) =>
       away
         ? go(el, { opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: up }, { delay: i * 30, fill: "forwards" })
-        : go(el, { opacity: 0, translate: up }, { opacity: 1, translate: "0px 0px" }, { delay: 200 + i * 30, fill: "backwards" })
+        : go(el, { opacity: 0, translate: up }, { opacity: 1, translate: "0px 0px" }, { delay: lead + 200 + i * 30, fill: "backwards" })
     );
     if (away) go(deckEl, { opacity: 1, translate: "0px 0px" }, { opacity: 0, translate: down }, { fill: "forwards" });
-    else go(deckEl, { opacity: 0, translate: down }, { opacity: 1, translate: "0px 0px" }, { duration: 500, delay: 0, fill: "backwards" });
+    else go(deckEl, { opacity: 0, translate: down }, { opacity: 1, translate: "0px 0px" }, { duration: 500, delay: lead, fill: "backwards" });
+  }
+
+  // --- 이미지 직행: 카드가 이미지 상세의 틀(384×592)로 천천히 모핑하고, 눌렀던 이미지가 그 안을 채운다 ---
+  // 카드는 내려가지 않는다. Feed 카드든 Summary 카드든 같은 틀로 가고(Feed는 더 많이 모핑한다), 같은 상태로 돌아온다.
+  // 모핑은 Full이 그린다(DetailGallery). 여기서는 카드를 넘겨주고, 칩과 핸들을 같은 진행에 맞춰 움직인다.
+  let imageMode = false; // 이미지로 직행하는 중
+  let imagePending = false; // 상세가 카드를 넘겨받기를 기다린다
+  let imageReceding = [];
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 칩과 가장자리 빛이 제각각, 깊이를 두고 물러난다(Full → 바이브토크와 같은 깊이). 돌아올 때는 거꾸로 떠오른다.
+  function imageDepth(away) {
+    const depth = window.spotialImageDepth;
+    if (!depth || reducedMotion()) return;
+    if (away) imageReceding = depth.recede();
+    else {
+      depth.emerge(imageReceding);
+      imageReceding = [];
+    }
+  }
+  // 상세가 틀을 놓는 같은 프레임에, 카드의 배경을 숨기고 자리를 넘긴다.
+  window.takeFeedImageCard = () => {
+    if (!imagePending || activeOverlay !== "full") return null;
+    imagePending = false;
+    const shell = activeShell();
+    if (!shell) return null;
+    const card = snapshotCard(shell);
+    shell.style.visibility = "hidden";
+    takenShell = shell;
+    fullOverlay.classList.add("is-split", "is-open");
+    return card;
+  };
+  // 돌아갈 카드의 자리. 들어올 때와 같은 상태(Feed면 접힌 채)로 돌려놓는다.
+  window.peekFeedImageCard = () => {
+    if (activeOverlay !== "full" || !imageMode || merging) return null;
+    flow.setExpanded(returnExpanded, true);
+    const shell = activeShell();
+    return shell ? snapshotCard(shell) : null;
+  };
+  let imageFallbackArmed = false;
+  // 상세가 카드를 넘겨받지 못해도 열리게 한다.
+  function armImageFallback() {
+    if (!imageMode || !imagePending || imageFallbackArmed) return;
+    imageFallbackArmed = true;
+    fullMorphTimers.push(
+      window.setTimeout(() => {
+        if (!imagePending) return;
+        imagePending = false;
+        revealFullOverlay();
+      }, 900)
+    );
   }
 
   function playSummaryFullChoreography(away, split = false) {
-    if (directOpen) return playDirectChoreography(away);
+    if (directOpen && !imageMode) return playDirectChoreography(away);
     // split은 들어갈 때에는 갈라짐, 돌아올 때에는 모임이다. 두 경우 모두 카드의 배경은 Full이 그린다.
     for (const a of summaryTransAnims) a.cancel();
     summaryTransAnims = [];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const ctxEls = [
+    // 이미지로 들어갈 때 칩은 imageDepth가 제각각 물러나게 한다.
+    const ctxEls = imageMode ? [] : [
       document.querySelector(".phone > spotial-context"),
       document.querySelector(".phone > .edge-wrap")
     ].filter(Boolean);
@@ -494,6 +549,7 @@
     const shellBg = activeWrap?.querySelector(".sc-shell");
 
     if (away) {
+      if (imageMode) imageDepth(true);
       // 1) 맥락칩 & 엣지 글로우가 위로 부드럽게 블러되며 사라짐
       ctxEls.forEach((el, idx) => {
         summaryTransAnims.push(
@@ -639,13 +695,16 @@
     revealedAt = 0;
     clearFullMorphTimers();
     screen.classList.add("is-merging");
-    flow.setExpanded(true, true);
+    flow.setExpanded(directOpen ? returnExpanded : true, true);
     screen.classList.remove("is-full-open");
     screen.classList.add("is-full-morphing");
     if (!input.value) swapPlaceholder(FULL_PLACEHOLDER, FEED_PLACEHOLDER);
-    // 갈라져 들어갈 때 숨긴 카드 바탕을 되돌린다.
-    if (takenShell) takenShell.style.visibility = "";
-    takenShell = null;
+    // 갈라져 들어갈 때 숨긴 카드 바탕을 되돌린다. 이미지에서는 카드가 거의 돌아온 뒤에 되돌린다(revealMergedCard).
+    if (!imageMode) {
+      if (takenShell) takenShell.style.visibility = "";
+      takenShell = null;
+    }
+    if (imageMode) imageDepth(false);
     playSummaryFullChoreography(false, true);
     // 카드의 배경은 위에 있는 Full의 조각들이 만든다. 조각이 거의 모일 때까지 카드 더미는 안 보이게 둔다.
     // 0이 아니라 0.001인 것은, 아이폰이 완전히 투명한 층을 그려 두지 않아 드러나는 순간 비어 보이지 않게 하려는 것이다.
@@ -660,6 +719,8 @@
   function revealMergedCard() {
     if (!merging || revealedAt) return;
     revealedAt = performance.now();
+    // 이미지에서는 Full의 틀이 카드 자리에 거의 닿았다. 그 아래의 카드 바탕을 드러낸다.
+    if (imageMode && takenShell) takenShell.style.visibility = "";
     deckHold?.cancel();
     riseCardParts();
     summaryTransAnims.push(
@@ -684,6 +745,7 @@
       window.setTimeout(() => {
         fullOverlay.hidden = true;
         fullOverlay.classList.remove("is-split");
+        handles.settleImage();
         screen.classList.remove("is-full-morphing", "is-merging");
         for (const a of summaryTransAnims) a.cancel();
         summaryTransAnims = [];
@@ -693,6 +755,8 @@
           .forEach(repaint);
         fullFrame.contentWindow?.postMessage({ type: "spotial-hide-full" }, location.origin);
         activeOverlay = null;
+        directOpen = false;
+        imageMode = imagePending = false;
         window.setTimeout(warmVibe, 600);
         if (typeof flow.setPaused === "function") flow.setPaused(false);
       }, wait + 900)
@@ -849,7 +913,7 @@
   }
 
   function revealFullOverlay() {
-    if (activeOverlay !== "full") return;
+    if (activeOverlay !== "full" || imagePending) return;
     if (fullOverlay.classList.contains("is-open")) return;
     requestAnimationFrame(() => {
       if (activeOverlay === "full") {
@@ -878,8 +942,15 @@
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     directOpen = Boolean(openTarget);
+    returnExpanded = openTarget ? flow.expanded : true;
+    imageMode = Boolean(openTarget?.gallery) && !reducedMotion();
+    imagePending = imageMode;
+    imageFallbackArmed = false;
+    imageReceding = [];
+    // 누르는 즉시 핸들을 전환용 층에 옮겨 둔다. 카드의 층이 숨겨져도 핸들이 사라졌다 다시 생기지 않는다.
+    if (imageMode) handles.holdImage();
     // 1) 공유 #000 배경 위에서 맥락전달 + Summary 내부 요소가 순차 블러되며 퇴장
-    playSummaryFullChoreography(true, split);
+    playSummaryFullChoreography(true, split || imageMode);
 
     // 2) 핸들 Smart Animate: 카드 직행(openTarget)일 때는 SourceView/Gallery 내부의 중앙 핸들만 쓰고 바깥 핸들은 숨김
     if (!openTarget) {
@@ -895,7 +966,7 @@
         if (activeOverlay === "full" && fullFrameWarm && fullFrame.contentWindow) landFullHandles();
       }, SOURCE_HANDLE.ease);
     }
-    // 이미지로 들어갈 때는 핸들을 움직이지 않는다. 카드와 함께 물러나고, 갤러리의 핸들은 제자리에 놓인다.
+    // 이미지로 들어갈 때는 Full이 카드를 모핑하는 진행에 맞춰 가까운 핸들이 손잡이로 간다(moveFeedImageHandles).
 
     // 3) 440ms 시점에 투명 배경 Full 스크린 진입 → Hero·타일이 순차 블러 리빌 (전체 ~1.6초)
     fullMorphTimers.push(
@@ -916,6 +987,8 @@
                 revealFullOverlay();
               }, 240)
             );
+          } else if (imageMode) {
+            armImageFallback();
           } else {
             revealFullOverlay();
           }
@@ -930,7 +1003,7 @@
             fullFrame.src = `full-app/dist/index.html#/full?id=${encodeURIComponent(spotId)}`;
           }
         }
-      }, split ? SPLIT_AT_MS : openTarget ? 140 : 440)
+      }, split || imageMode ? SPLIT_AT_MS : openTarget ? 140 : 440)
     );
 
     // 4) 콜드 스타트 안전망: 1600ms 시점까지 하단 바 제어권이 넘어가지 않았으면 강제 정리
@@ -984,7 +1057,7 @@
 
     if (kind === "full") {
       clearFullMorphTimers();
-      flow.setExpanded(true, true);
+      flow.setExpanded(directOpen ? returnExpanded : true, true);
       screen.classList.remove("is-full-open");
       screen.classList.add("is-full-morphing");
       if (!input.value) {
@@ -995,7 +1068,16 @@
       //    summaryGeometry()가 카드의 실제 정착 좌표(0px)를 정확히 측정한다. 그동안 #deck은 투명 유지.
       for (const a of summaryTransAnims) a.cancel();
       summaryTransAnims = [];
-      if (directOpen) deck.style.opacity = "0";
+      if (directOpen && imageMode) {
+        // 보통은 Full이 카드를 모아 돌려보낸다(closeFullByMerge). 여기까지 왔다면 카드가 넘어가지 못한 것이니, 제자리에서 다시 보인다.
+        imageDepth(false);
+        deck.style.opacity = "0";
+        summaryTransAnims.push(deck.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 120, duration: 500, fill: "backwards" }));
+      } else if (directOpen) {
+        deck.style.opacity = "0";
+        // 취소하고 나중에 다시 시작하면 그 사이 칩이 잠깐 비쳤다 사라진다. 같은 틱에 돌아오는 모션을 건다.
+        playDirectChoreography(false, 120);
+      }
 
       // 2) 핸들 Smart Animate 역전환 (SourceView/Full 모서리 → Summary 카드 모서리).
       //    핸들이 이동했거나 이동 중일 때 역모핑하고, 착지 프레임(620ms)에 맞춰 카드 핸들로 깔끔히 인계한다.
@@ -1013,7 +1095,7 @@
           deck.style.opacity = "";
           restoreTakenCard();
           fullOverlay.classList.remove("is-open");
-          playSummaryFullChoreography(false);
+          if (!directOpen) playSummaryFullChoreography(false);
         }, directOpen ? 120 : 320)
       );
 
@@ -1032,6 +1114,7 @@
           }
           activeOverlay = null;
           directOpen = false;
+          imageMode = imagePending = false;
           window.setTimeout(warmVibe, 600);
           if (typeof flow.setPaused === "function") flow.setPaused(false);
         }, 1520)
@@ -1101,6 +1184,7 @@
         pendingFullSpotId = null;
         pendingFullOpenTarget = null;
         fullFrame.contentWindow.postMessage({ type: "spotial-show-full", id, openTarget }, "*");
+        armImageFallback();
         if (handles.atFull()) {
           landFullHandles();
         }
@@ -1110,10 +1194,7 @@
       revealFullOverlay();
     } else if (msg.type === "spotial-exit-full") {
       if (msg.merge) closeFullByMerge();
-      else {
-        closeOverlay("full");
-        flow.setExpanded(true, true);
-      }
+      else closeOverlay("full");
     } else if (msg.type === "spotial-merge-near") {
       revealMergedCard();
     } else if (msg.type === "spotial-merged") {

@@ -73,42 +73,50 @@ function sample([a, b, c, d]: Point[], steps = 24): Point[] {
   });
 }
 
-// 지나가는 길: 위 핸들의 모서리 → 오른쪽 변 → 같은 모양의 아래 모서리 → y814의 가로선을 왼쪽으로.
-function route(): Point[] {
+// 지나가는 길: 위 핸들의 모서리 → 오른쪽 변 → 같은 모양의 아래 모서리 → y(기본 814)의 가로선을 왼쪽으로.
+function route(y: number): Point[] {
   const corner = FULL.map(fullTop);
   const top = [0, 3, 6].flatMap((i) => sample(corner.slice(i, i + 4)).slice(i ? 1 : 0));
   const [, startY] = corner[0];
   // 위 모서리를 위아래로 뒤집고 순서를 거꾸로 하면 아래 모서리가 된다.
-  const bottom = [...top].reverse().map(([x, y]): Point => [x, BAR.y + startY - y]);
-  return [...top, ...bottom, [BAR.to, BAR.y]];
+  const bottom = [...top].reverse().map(([x, py]): Point => [x, y + startY - py]);
+  return [...top, ...bottom, [BAR.to, y]];
 }
 
-const ROUTE = route();
-const LENGTHS = ROUTE.reduce<number[]>((sum, point, i) => {
-  if (i) sum.push(sum[i - 1] + Math.hypot(point[0] - ROUTE[i - 1][0], point[1] - ROUTE[i - 1][1]));
-  return sum;
-}, [0]);
+function build(y: number) {
+  const points = route(y);
+  const lengths = points.reduce<number[]>((sum, point, i) => {
+    if (i) sum.push(sum[i - 1] + Math.hypot(point[0] - points[i - 1][0], point[1] - points[i - 1][1]));
+    return sum;
+  }, [0]);
+  return { points, lengths, total: lengths[lengths.length - 1], corner: lengths[3 * 24] };
+}
 
-const TOTAL = LENGTHS[LENGTHS.length - 1];
-const CORNER = LENGTHS[3 * 24]; // 시작할 때의 길이(위 핸들 그대로)
+const routes = new Map<number, ReturnType<typeof build>>();
+const routeAt = (y: number) => {
+  if (!routes.has(y)) routes.set(y, build(y));
+  return routes.get(y)!;
+};
+
 const BAR_LENGTH = BAR.from - BAR.to;
 
-function pointAt(distance: number): Point {
-  const next = Math.max(1, LENGTHS.findIndex((length) => length >= distance));
-  const span = LENGTHS[next] - LENGTHS[next - 1];
-  return lerp(ROUTE[next - 1], ROUTE[next], span ? (distance - LENGTHS[next - 1]) / span : 0);
+function pointAt({ points, lengths }: ReturnType<typeof build>, distance: number): Point {
+  const next = Math.max(1, lengths.findIndex((length) => length >= distance));
+  const span = lengths[next] - lengths[next - 1];
+  return lerp(points[next - 1], points[next], span ? (distance - lengths[next - 1]) / span : 0);
 }
 
 const WINDOW_POINTS = 48;
 const STRETCH = 0.1; // 가는 동안 꼬리가 조금 늦어 몸이 늘어난다
 
-// progress 0은 Full의 위 핸들, 1은 상세 화면의 손잡이.
-export function dropPose(progress: number) {
+// progress 0은 Full의 위 핸들, 1은 상세 화면의 손잡이. y는 손잡이의 세로 자리(기본은 상단 이미지 상세).
+export function dropPose(progress: number, y: number = BAR.y) {
+  const path = routeAt(y);
   const p = Math.min(1, Math.max(0, progress));
-  const head = CORNER + (TOTAL - CORNER) * p;
-  const tail = (TOTAL - BAR_LENGTH) * Math.max(0, p - STRETCH * Math.sin(Math.PI * p));
-  const points = Array.from({ length: WINDOW_POINTS }, (_, i) => pointAt(tail + ((head - tail) * i) / (WINDOW_POINTS - 1)));
-  const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join('');
+  const head = path.corner + (path.total - path.corner) * p;
+  const tail = (path.total - BAR_LENGTH) * Math.max(0, p - STRETCH * Math.sin(Math.PI * p));
+  const points = Array.from({ length: WINDOW_POINTS }, (_, i) => pointAt(path, tail + ((head - tail) * i) / (WINDOW_POINTS - 1)));
+  const d = points.map(([x, py], i) => `${i ? 'L' : 'M'}${Math.round(x * 100) / 100} ${Math.round(py * 100) / 100}`).join('');
   return { points, path: d, width: 8 + (BAR.width - 8) * p };
 }
 

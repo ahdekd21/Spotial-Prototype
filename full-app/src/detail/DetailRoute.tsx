@@ -64,6 +64,8 @@ export function DetailRoute() {
   const [exitingToSummary, setExitingToSummary] = useState(false);
   const [fromFeedPrompt, setFromFeedPrompt] = useState(false);
   const [directMode, setDirectMode] = useState(false);
+  const [directImage, setDirectImage] = useState(false); // 카드의 이미지에서 이미지 상세(357:13)로 직행: 카드가 틀로 모핑하고, 가까운 핸들이 손잡이가 된다
+  const [leavingImage, setLeavingImage] = useState(false); // 이미지 상세가 카드로 다시 모핑하는 중
   const [directSource, setDirectSource] = useState(false); // 카드의 알약에서 Source View로 직행: Feed의 핸들이 모서리로 모핑해 넘어온다
   const pendingOpenTimer = useRef<number>(0);
   const splitWanted = useRef(false); // Feed의 카드가 타일로 갈라지며 들어오는 중
@@ -188,7 +190,12 @@ export function DetailRoute() {
 
   // 카드에서 이미지/Pill로 직행한 전용 화면에서 핀치줌아웃/뒤로가기 시 바로 카드 스크린으로 복귀
   const exitDirectToFeed = () => {
-    if (exitingToSummary) return;
+    if (exitingToSummary || leavingImage) return;
+    // 이미지 상세에서는 틀이 카드로 다시 모핑한다(DetailGallery). 핸들도 그 길을 거꾸로 간다.
+    if (directImage && window.parent !== window) {
+      setLeavingImage(true);
+      return;
+    }
     setExitingToSummary(true);
     setHandlesHiddenForMorph(true);
     if (window.parent !== window) {
@@ -307,13 +314,16 @@ export function DetailRoute() {
           // 카드 원형 이미지 직행 전용 모드: 중간 Full을 마운트하지 않고 갤러리만 단독 표시
           setDirectMode(true);
           setDirectSource(false);
-          setHandlesHiddenForMorph(false);
+          setDirectImage(true);
+          setLeavingImage(false);
+          setHandlesHiddenForMorph(feedPair);
           window.history.replaceState(entry({ gallery: 'hero' }), '');
           setView({ gallery: 'hero' });
           setShown({ gallery: 'hero' });
         } else if (typeof target?.source === 'string' && target.source) {
           // 카드 Pill 직행 전용 모드: 중간 Full을 마운트하지 않고 SourceView만 단독 표시
           setDirectMode(true);
+          setDirectImage(false);
           // Feed가 핸들을 Source View의 모서리까지 옮기고 나면(spotial-handles-landed) 넘겨받는다.
           setDirectSource(feedPair);
           setHandlesHiddenForMorph(feedPair);
@@ -323,6 +333,7 @@ export function DetailRoute() {
         } else {
           setDirectMode(false);
           setDirectSource(false);
+          setDirectImage(false);
           window.history.replaceState(entry({}), '');
         }
         requestAnimationFrame(() => {
@@ -334,6 +345,8 @@ export function DetailRoute() {
       } else if (msg.type === 'spotial-hide-full') {
         setDirectMode(false);
         setDirectSource(false);
+        setDirectImage(false);
+        setLeavingImage(false);
         setView({});
         setShown(undefined);
         setOriginal(undefined);
@@ -534,6 +547,8 @@ export function DetailRoute() {
           }
           closing={!openKey}
           instantOpen={directMode}
+          openRun={externalCard?.run}
+          leaving={leavingImage}
           onShow={
             shown.gallery === 'hero' ? (saveId) => setCovers((all) => ({ ...all, [card.id]: saveId })) : undefined
           }
@@ -560,8 +575,9 @@ export function DetailRoute() {
       <ScreenTalk exchange={talk} lines={lines} source={Boolean(view.source)} />
       {/* 상단 이미지 상세에서는 위 핸들이 손잡이가 된다. Screenshots 상세(103:224)에는 핸들이 없다. */}
       <Handles
-        feedPair={feedPair && (!directMode || directSource)}
-        landed={directMode && !directSource ? true : !handlesHiddenForMorph}
+        feedPair={feedPair && (!directMode || directSource || directImage)}
+        landed={directMode && !directSource && !directImage ? true : !handlesHiddenForMorph}
+        bar={directImage ? 825 : undefined}
         snap={directMode}
         mode={
           !directMode && handlesHiddenForMorph && !feedPair

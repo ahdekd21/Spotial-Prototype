@@ -34,6 +34,7 @@ type Props = {
   onBack: () => void;
   onExitFull?: () => void;
   onGrab?: () => Grab | null; // 핸들을 끌기 시작할 때. 손가락을 따라 카드로 모이는 것을 받는다.
+  bar?: number; // 손잡이의 세로 자리(440폭 단위). 없으면 상단 이미지 상세의 자리
   adopt?: number; // 끌다가 놓아 Full에 남으면, Feed가 가져간 핸들을 다시 받는다.
 };
 
@@ -104,7 +105,7 @@ function inputRow(frame: HTMLElement): Row | null {
 
 // 화면들이 함께 쓰는 핸들 한 쌍.
 export function Handles({
-  mode, theme, typing = false, lines = 1, onBack, onExitFull, onGrab, adopt, feedPair, landed, snap = false,
+  mode, theme, typing = false, lines = 1, onBack, onExitFull, onGrab, adopt, feedPair, landed, snap = false, bar,
 }: Props) {
   // 화면 전환의 매 프레임에 그리는 함수는 예전 렌더의 것일 수 있어, 지금 값은 ref로 읽는다.
   const active = typing && (mode === 'full' || mode === 'source');
@@ -121,10 +122,14 @@ export function Handles({
   const inputTop = useRef<SVGPathElement>(null);
   const inputBottom = useRef<SVGPathElement>(null);
   const fades = useRef<(SVGLinearGradientElement | null)[]>([]);
+  // Feed의 핸들을 넘겨받기 전에는 Full의 핸들을 그리지 않는다. 그리면 Feed의 핸들 말고 또 하나가 생겨 보인다.
+  const holding = useRef(false);
+  holding.current = Boolean(feedPair && !landed);
 
   const draw = () => {
     const element = box.current;
     if (!element?.clientWidth) return;
+    if (holding.current) return;
     if (feedPair && (!top.current || top.current.ownerSVGElement !== svg.current)) return;
     const height = element.clientHeight / (element.clientWidth / 440);
     const pose = handlePose(toSource.current, height);
@@ -179,8 +184,8 @@ export function Handles({
       const shown = row ? 1 - leavingOpacity(left) : 1;
       paint(
         top.current,
-        drop > 0 ? dropPose(drop).path : pose.topPath,
-        drop > 0 ? dropPose(drop).width : pose.width,
+        drop > 0 ? dropPose(drop, bar).path : pose.topPath,
+        drop > 0 ? dropPose(drop, bar).width : pose.width,
         shown,
       );
       // 아래 핸들은 손잡이로 바뀌는 동안 먼저 사라진다.
@@ -218,6 +223,8 @@ export function Handles({
     const host = window.parent as Window & { takeFeedHandles: () => SVGPathElement[] | undefined };
     const paths = host.takeFeedHandles();
     if (!paths) return;
+    // Full이 처음 가지고 있던 핸들은 치운다. 남겨 두면 Feed의 핸들과 겹쳐 하나 더 보인다.
+    for (const own of [top.current, bottom.current]) if (own && !paths.includes(own)) own.remove();
     [top.current, bottom.current] = paths;
     svg.current.insertBefore(paths[0], inputTop.current);
     svg.current.insertBefore(paths[1], inputTop.current);

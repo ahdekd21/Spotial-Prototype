@@ -167,6 +167,13 @@ export const recede = (root: HTMLElement) => play(root, true);
 export const recedeThese = (root: HTMLElement, parts: Element[], light?: (element: Element) => boolean) =>
   play(root, true, new Map(), parts, RECEDE, light);
 
+// 이미지 상세로 들어갈 때: 칩과 빛이 뒤로 물러나는 박자. 카드가 모핑하는 시간 안에 모두 끝난다.
+export const RECEDE_TO_IMAGE: Timing = { delay: [0, 260], duration: [420, 640] };
+export const recedeToImage = (root: HTMLElement, parts: Element[], light?: (element: Element) => boolean) =>
+  play(root, true, new Map(), parts, RECEDE_TO_IMAGE, light);
+// 이미지 상세에서 돌아올 때: 카드가 거의 돌아온 뒤에 제각각 떠오른다.
+export const EMERGE_FROM_IMAGE: Timing = { delay: [260, 560], duration: [480, 680] };
+
 // Feed·Summary로 돌아올 때의 박자. 바이브토크의 창이 걷힌 뒤에 시작하므로 바로, 짧게 떠오른다.
 export const RETURN_TO_FEED: Timing = { delay: [0, 180], duration: [420, 560] };
 

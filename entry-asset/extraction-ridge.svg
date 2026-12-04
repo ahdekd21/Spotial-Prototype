@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="310 245 158 530">
+  <defs>
+    <path id="ridge" d="M388.941 507.773C388.941 499.712 389.089 493.431 413.011 475.114C440.442 455.131 435.947 394.087 439.753 378.498L439.753 640.854C435.947 625.264 440.441 564.222 413.011 544.238C388.993 525.016 388.993 517.26 388.993 509.257L388.941 507.773Z"/>
+    <filter id="broad" x="-100%" y="-50%" width="300%" height="200%"><feGaussianBlur stdDeviation="11"/></filter>
+    <filter id="middle" x="-75%" y="-50%" width="250%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="lip" x="-50%" y="-30%" width="200%" height="160%"><feGaussianBlur stdDeviation="2.8"/></filter>
+  </defs>
+  <g transform="translate(440 509) scale(1.62 1.24) translate(-440 -509)">
+    <use href="#ridge" fill="#9aba73" opacity=".68" filter="url(#broad)"/>
+    <use href="#ridge" fill="#749357" opacity=".76" filter="url(#middle)"/>
+  </g>
+  <path d="M415.903 504.27C415.903 490.156 415.978 479.157 428.183 447.086C442.179 412.095 439.885 305.208 441.827 277.911L441.827 737.293C439.885 709.996 442.178 603.111 428.183 568.121C415.929 534.462 415.929 520.882 415.929 506.869L415.903 504.27Z" fill="#000" filter="url(#middle)"/>
+  <use href="#ridge" fill="#030603" filter="url(#lip)"/>
+</svg>

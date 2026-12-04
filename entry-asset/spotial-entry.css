@@ -1051,30 +1051,24 @@ spotial-entry { --spot-spring:var(--release-spring,cubic-bezier(.19,.85,.25,1));
   pointer-events:none;
 }
 spotial-entry .se-pocket-rig { scale:1; transition:scale .4s var(--spot-spring); }
-spotial-entry[data-extraction] .se-pocket-rig { scale:1.23 1.1; }
-spotial-entry .se-pocket-green {
-  z-index:0; opacity:0; scale:1.34 1.13; transform-origin:68% 50%;
-  mask-image:radial-gradient(ellipse at 52% 51%,black 5%,#0009 37%,transparent 70%);
-  transition:opacity .4s var(--spot-spring);
+/* The reference is anchored at (440,510); its black lip sits directly under the orb. */
+.se-extraction-ridge {
+  position:absolute; right:calc(-28 * var(--eu)); top:calc(-265 * var(--eu));
+  width:calc(158 * var(--eu)); height:calc(530 * var(--eu)); z-index:2;
+  opacity:0; pointer-events:none; transition:opacity .36s var(--spot-spring);
 }
-.se-pocket-green canvas { filter:blur(5px); }
-.se-pocket-green canvas + canvas { filter:blur(12px); }
-.se-pocket-green canvas:last-child { filter:blur(22px); }
-/* Bloom behind the existing Spotial Active contour, anchored at the orb. */
-.se-pocket-green::before {
-  content:""; position:absolute; inset:20% 6%;
-  background:radial-gradient(ellipse at 55% 50%,rgb(176 247 91 / .68),rgb(96 209 92 / .34) 28%,transparent 68%);
-  filter:blur(calc(10 * var(--eu)));
+.se-extraction-ridge::before,.se-extraction-ridge::after { content:""; position:absolute; inset:0; }
+.se-extraction-ridge::before {
+  backdrop-filter:blur(calc(9 * var(--eu))); -webkit-backdrop-filter:blur(calc(9 * var(--eu)));
+  mask-image:radial-gradient(ellipse 58% 39% at 82% 50%,black 35%,#0009 67%,transparent);
 }
-spotial-entry[data-extraction] .se-pocket-green { opacity:.6; }
-@media (prefers-reduced-motion:no-preference) {
-  spotial-entry[data-extraction] .se-pocket-green::before {
-    animation:se-green-breathe 1.55s ease-in-out infinite;
+.se-extraction-ridge::after { background:center / contain no-repeat url("extraction-ridge.svg"); }
+spotial-entry[data-extraction] .se-extraction-ridge { opacity:1; }
+@media(prefers-reduced-motion:no-preference) {
+  spotial-entry[data-extraction] .se-extraction-ridge::after {
+    transform-origin:82% 50%; animation:se-ridge-breathe 1.65s ease-in-out infinite;
   }
-}
-@keyframes se-green-breathe {
-  0%,100% { opacity:.5; transform:scale(.86); }
-  50% { opacity:1; transform:scale(1.16); }
+  @keyframes se-ridge-breathe { 50% { transform:scale(1.045,1.02); } }
 }
 .se-app-layer.is-active :is(.se-live-shot,.se-app-shot) { filter:url(#se-chroma); }
 

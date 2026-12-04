@@ -1136,6 +1136,7 @@
     else playFeedDepthTransition(false, kind);
   }
   let vibeEarlyEmerge = false;
+  const VIBE_APPLY_LEAD_MS = 650; // 새 맥락이 창 뒤에서 자리 잡는 시간
 
   // 바이브토크의 창을 미리 읽어 둔다.
   let vibeWarm = false;
@@ -1201,12 +1202,18 @@
     } else if (msg.type === "spotial-vibe-close") {
       closeOverlay("vibe");
     } else if (msg.type === "spotial-vibe-match") {
-      closeOverlay("vibe");
       const queryText = (typeof msg.query === "string" && msg.query.trim()) || (typeof msg.queryEn === "string" && msg.queryEn.trim()) || "";
       if (Array.isArray(msg.bundles) && msg.bundles.length && window.SpotialFeedLive?.applyExternalBundles) {
-        window.SpotialFeedLive.applyExternalBundles(msg.bundles, queryText);
+        // 새 카드와 맥락 칩을 바이브토크 창이 덮고 있는 동안 먼저 바꿔 둔다. 창을 먼저 걷으면 이전 카드와 칩이 잠깐 보이다가
+        // 칩이 접혔다 다시 펼쳐지는 모습이 그대로 드러난다.
+        if (window.SpotialFeedLive.applyExternalBundles(msg.bundles, queryText)) {
+          window.setTimeout(() => closeOverlay("vibe"), VIBE_APPLY_LEAD_MS);
+          return;
+        }
+        closeOverlay("vibe");
         return;
       }
+      closeOverlay("vibe");
       if (queryText && window.SpotialFeedLive?.refineContext) {
         window.SpotialFeedLive.refineContext(queryText);
         return;

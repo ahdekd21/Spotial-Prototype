@@ -90,10 +90,9 @@ html, body {
 
 #device spotial-entry { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; touch-action: none; }
 #screen-content { position: absolute; inset: 0; overflow: clip; background: #000; border-radius: inherit; touch-action: none; }
-#device .se-app-frame {
+#device :is(.se-app-frame,.se-capture-light) {
   --radius: calc(56px - 5px * var(--act, 0));
   inset: 0;
-  background: #000;
   transform-origin: center;
   border-radius: var(--radius);
 }
@@ -145,7 +144,7 @@ html, body {
     transform: none;
     border-radius: 0;
   }
-  #device .se-app-frame {
+  #device :is(.se-app-frame,.se-capture-light) {
     --radius: calc(54px * var(--act, 0));
   }
 }

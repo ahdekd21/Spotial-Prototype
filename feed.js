@@ -1282,7 +1282,6 @@
     if (reduced) {
       if (typeof ctxEl?.replay === "function") ctxEl.replay();
       if (typeof activeUnit?.replayGeneration === "function") activeUnit.replayGeneration();
-      if (typeof flow.replayHandleIntro === "function") flow.replayHandleIntro();
       window.setTimeout(preloadFullFrame, 450);
       return;
     }
@@ -1300,13 +1299,7 @@
       );
     }
     if (ctxEl) {
-      ctxEl.animate(
-        [
-          { opacity: 0, filter: "blur(10px)", translate: "0px 10px" },
-          { opacity: 1, filter: "blur(0px)", translate: "0px 0px" }
-        ],
-        { duration: 420, easing: easeOut, fill: "backwards" }
-      );
+      // 칩은 통째로 페이드하지 않고, 하나둘 자라나며 떠오른다(context.replay)
       if (typeof ctxEl.replay === "function") ctxEl.replay();
     }
 
@@ -1318,13 +1311,14 @@
     cardWraps.forEach((wrap, idx) => {
       wrap.animate(
         [
-          { opacity: 0, filter: "blur(18px) brightness(0.45)", scale: "0.91", translate: "0px 26px" },
+          { opacity: 0, filter: "blur(22px) brightness(0.5)", scale: "0.93", translate: "0px 22px" },
           { opacity: 1, filter: "blur(0px) brightness(1)", scale: "1", translate: "0px 0px" }
         ],
         {
-          delay: 110 + idx * 95,
-          duration: 580,
-          easing: easeOut,
+          // 바이브톡에서 돌아올 때처럼: 블러에서 천천히, 차례로 떠오른다
+          delay: 260 + idx * 230,
+          duration: 1150,
+          easing: "cubic-bezier(.22,.8,.24,1)",
           fill: "backwards"
         }
       );
@@ -1334,9 +1328,7 @@
       window.setTimeout(() => activeUnit.replayGeneration(), 120);
     }
 
-    if (typeof flow.replayHandleIntro === "function") {
-      window.setTimeout(() => flow.replayHandleIntro(), 270);
-    }
+    // 스플래시에서 넘어온 핸들이 그대로 자리를 지킨다: 위에서 새로 내려오는 인트로는 다시 틀지 않는다.
 
     const floorGlow = screen.querySelector(".feed-glow");
     if (floorGlow) {
@@ -1400,7 +1392,10 @@
       if (!e.isPrimary || e.button !== 0) return;
       const rect = screen.getBoundingClientRect();
       const localX = e.clientX - rect.left;
-      if (localX > 36) return;
+      const localY = e.clientY - rect.top;
+      // 왼쪽 가장자리 + 좌상단 그래픽(글로우) 영역에서 우측으로 끌면 가상 홈으로 복귀
+      const inCorner = localX <= rect.width * 0.24 && localY <= rect.height * 0.17;
+      if (localX > 36 && !inCorner) return;
       edgeSwipe = {
         id: e.pointerId,
         startX: e.clientX,

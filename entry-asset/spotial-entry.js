@@ -256,9 +256,7 @@
       if (window.SpotialEdge) {
         window.SpotialEdge.mountAll(this);
       }
-      if (window.SpotialRimShader && this.$rimShaderCanvas) {
-        this._rimShader = new window.SpotialRimShader(this.$rimShaderCanvas);
-      }
+      // 렉 방지: WebGL 림 셰이더는 쓰지 않는다(CSS 림으로 대체)
 
       this._syncUnit();
       if (typeof ResizeObserver !== "undefined") {
@@ -801,7 +799,11 @@
       stream.setAttribute("aria-hidden","true");
       stream.style.setProperty("--travel", (centerX - joinX) + "px");
       this.$appFrame.append(stream);
-      boxes.forEach((r,i) => {
+      // 투두둑: 채팅 열 때 타일이 빠지는 것과 같은 랜덤 스태거. transform/opacity만 쓴다.
+      const rnd = () => Math.random();
+      const n = boxes.length;
+      const order = boxes.map((_,i) => i).sort(() => rnd() - .5);
+      const faces = boxes.map((r,i) => {
         const face = document.createElement("span");
         face.className = "se-extract-face";
         face.setAttribute("aria-hidden","true");
@@ -809,19 +811,40 @@
           left: (r.left - bounds.left) * sx + "px", top: (r.top - bounds.top) * sy + "px",
           width: r.width * sx + "px", height: r.height * sy + "px"
         });
-        face.style.setProperty("--join-x",joinX - (r.left + r.width/2 - bounds.left) * sx + "px");
-        face.style.setProperty("--join-y",joinY - (r.top + r.height/2 - bounds.top) * sy + "px");
-        const stagger = i / Math.max(1,boxes.length-1);
-        face.style.setProperty("--appear",stagger * 330 + "ms");
-        face.style.setProperty("--collect",(680 + stagger * 60) + "ms");
         stream.append(face);
+        return { face, dx: centerX - (r.left + r.width/2 - bounds.left) * sx, dy: centerY - (r.top + r.height/2 - bounds.top) * sy, rank: order[i] };
       });
       const cloud = document.createElement("span");
       cloud.className = "se-extract-cloud";
       cloud.setAttribute("aria-hidden","true");
-      cloud.style.left = joinX + "px";
-      cloud.style.top = joinY + "px";
+      cloud.style.left = centerX + "px";
+      cloud.style.top = centerY + "px";
       stream.append(cloud);
+      this.$appFrame.append(stream);
+      const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      // 앱 화면은 살짝 물러나 깊이가 생긴다
+      this.extractDim = app.animate([{ opacity: 1 }, { opacity: .5 }], { duration: 320, easing: "ease-out", fill: "forwards" });
+      faces.forEach(({ face, dx, dy, rank }) => {
+        const t = n > 1 ? rank / (n - 1) : 0;
+        const appear = 60 + t * 330 + rnd() * 70;      // 하이라이트가 투두둑 켜진다
+        const collect = 700 + t * 90 + rnd() * 110;    // 투두둑 스팟으로 빨려든다
+        const dur = 260 + rnd() * 120;
+        face.animate([
+          { opacity: 0, transform: "translateY(5px) scale(.96)" },
+          { opacity: 1, transform: "none" }
+        ], { duration: 170, delay: appear, easing: "cubic-bezier(.19,.85,.25,1)", fill: "both" });
+        if (calm) return;
+        face.animate([
+          { opacity: 1, transform: "none", offset: 0 },
+          { opacity: .9, transform: `translate(${dx * .35}px,${dy * .35}px) scale(.7)`, offset: .5 },
+          { opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.12)`, offset: 1 }
+        ], { duration: dur, delay: collect, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" });
+      });
+      if (!calm) cloud.animate([
+        { opacity: 0, transform: "scale(.8)" },
+        { opacity: .85, transform: "scale(.94)", offset: .35 },
+        { opacity: 0, transform: "scale(.16)" }
+      ], { duration: 520, delay: 960, easing: "ease-in", fill: "both" });
       this.extractStream = stream;
     }
 
@@ -829,6 +852,8 @@
       clearTimeout(this.extractTimer);
       this.extractStream?.remove();
       this.extractStream = null;
+      this.extractDim?.cancel();
+      this.extractDim = null;
       delete this.dataset.extraction;
     }
 
@@ -1266,7 +1291,7 @@
       const baseScale = lerp(1, this.config.inwardScale, easeAct);
       const pullScale = lerp(baseScale, 0.84, Math.pow(p, 0.92));
       const pullShiftX = -p * 116;
-      const pullBlur = Math.pow(p, 1.15) * this.config.exitBlur;
+      const pullBlur = this._reverse ? 0 : Math.pow(p, 1.15) * this.config.exitBlur;
       const appOpacity = clamp(1 - Math.pow(p, 1.35) * 1.06, 0, 1);
 
       this.$appFrame.style.transform = `translate3d(calc(${pullShiftX.toFixed(2)} * var(--eu)), 0, 0) scale(${pullScale.toFixed(4)})`;
@@ -1276,7 +1301,7 @@
 
       const blurVis = clamp(easeAct * (1 - Math.pow(p, 1.1) * 1.12), 0, 1);
       this.style.setProperty("--blur-vis", blurVis.toFixed(4));
-      this.$appLayer.classList.toggle("has-prog-blur", blurVis > 0.002);
+      // (프로그레시브 블러 스택은 렉 때문에 사용하지 않는다)
 
       if (this._rimShader) {
         this._rimShader.update({
@@ -1294,7 +1319,7 @@
       const pkTranslateX = -appRightInset - p * 54;
       const pkScaleX = (0.72 + easeAct * 0.28 + p * 0.95) * depth;
       const pkScaleY = 0.90 + easeAct * 0.10 + p * 0.22;
-      const pkBlur = (1 - easeAct) * 10;
+      const pkBlur = this._reverse ? 0 : (1 - easeAct) * 10;
       const pkOpacity = clamp(Math.pow(easeAct, 0.85) * (1 - Math.max(0, p - 0.52) / 0.48), 0, 1);
       if (this.$pocketRig) {
         this.$pocketRig.style.transform = `translate3d(calc(${pkTranslateX.toFixed(2)} * var(--eu)), -50%, 0) scale(${pkScaleX.toFixed(3)}, ${pkScaleY.toFixed(3)})`;
@@ -1332,12 +1357,35 @@
 
     _drawMagnetHandles() {
       if (!this.$pathTl) return;
-      const { x0, y0, x1, y1 } = this.mag;
+      let { x0, y0, x1, y1 } = this.mag;
       const offset = this.config.handleOffset;
-      const { tl, br } = buildCornerPaths(x0, y0, x1, y1, offset, BLOCK_RADIUS + offset * 0.9);
+      const stroke = this.config.handleStroke;
+      const { tl, br, bx1, by1, r } = buildCornerPaths(x0, y0, x1, y1, offset, BLOCK_RADIUS + offset * 0.9);
       this.$pathTl.setAttribute("d", tl);
-      this.$pathBr.setAttribute("d", br);
       this.$haloTl.setAttribute("d", tl);
+      const t = this._exitT || 0;
+      if (t > 0 && this._exitFrom) {
+        const e = 1 - Math.pow(1 - t, 2.4);
+        const F = { bx: 424.7, by: 585, r: 70.7, w: 7.4, end: 73 * Math.PI / 180 };
+        const cur = { bx: this._exitFrom.x1 + offset, by: this._exitFrom.y1 + offset, r: BLOCK_RADIUS + offset * 0.9 };
+        const bx = lerp(cur.bx, F.bx, e), by = lerp(cur.by, F.by, e);
+        const rr = lerp(cur.r, F.r, e);
+        const ang = lerp(Math.PI / 2, F.end, e);
+        const cx = bx - rr, cy = by - rr;
+        const tail = 3.5 * (1 - e);
+        const ex = cx + rr * Math.cos(ang), ey = cy + rr * Math.sin(ang);
+        const d = `M ${bx.toFixed(2)} ${(cy - tail).toFixed(2)} L ${bx.toFixed(2)} ${cy.toFixed(2)} A ${rr.toFixed(2)} ${rr.toFixed(2)} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+        const w = lerp(stroke, F.w, e);
+        this.$pathBr.setAttribute("d", d);
+        this.$haloBr.setAttribute("d", d);
+        this.$pathBr.setAttribute("stroke-width", w.toFixed(2));
+        this.$haloBr.setAttribute("stroke-width", (w + 4).toFixed(2));
+        this.$haloBr.style.opacity = String(1 - e);
+        return;
+      }
+      this.$pathBr.setAttribute("stroke-width", String(stroke));
+      this.$haloBr.style.opacity = "";
+      this.$pathBr.setAttribute("d", br);
       this.$haloBr.setAttribute("d", br);
     }
 
@@ -1384,6 +1432,18 @@
 
       this.$blocks.forEach((b) => {
         const inside = b.c >= target.c0 && b.c <= target.c1 && b.r >= target.r0 && b.r <= target.r1;
+        const was = b.el.classList.contains("is-snapped");
+        // 투두둑: 타일마다 랜덤 지연·길이로 블러리하게 떠오르고(들어올 때), 가라앉는다(나갈 때)
+        if (was !== inside) {
+          const delay = Math.round(Math.random() * 260);
+          const dur = 420 + Math.round(Math.random() * 260);
+          b.el.style.transitionDuration = `${dur}ms`;
+          b.el.style.transitionDelay = `${delay}ms`;
+          if (inside) b.el.animate(
+            [{ translate: "0 12px" }, { translate: "0 0" }],
+            { duration: dur + 80, delay, easing: "cubic-bezier(.22,.85,.24,1)", fill: "backwards" }
+          );
+        }
         b.el.classList.toggle("is-snapped", inside);
       });
 
@@ -1548,6 +1608,7 @@
     }
 
     setPhase(nextPhase) {
+      this._reverse = false;
       this._clearExtraction();
       if (this.menuOpen) { this.menuOpen = false; this.$appLayer?.classList.remove("is-menu"); }
       if (this.feat && this.feat !== "memo-saved" && this.$appLayer) { this._clearFeatTimers(); this.feat = null; this.$appLayer.classList.remove("is-feat"); delete this.$appLayer.dataset.feat; }
@@ -1572,12 +1633,29 @@
 
     setSplashExiting(exiting) {
       this.$splash?.classList.toggle("is-exiting", Boolean(exiting));
-      if (exiting) this._stopScan();
+      cancelAnimationFrame(this._exitRaf);
+      this._exitT = 0;
+      if (exiting) {
+        this._stopScan();
+        // 우하단 핸들은 피드 첫 카드의 우하단 핸들(두께 7.4·반경 70.7·오프셋 14.7) 자리로
+        // 이즈아웃으로 옮겨가며 두께·크기도 함께 서서히 맞춘다. 좌상단 핸들은 디졸브.
+        this._exitFrom = { x1: this.mag.x1, y1: this.mag.y1 };
+        const t0 = performance.now();
+        const step = (now) => {
+          this._exitT = clamp((now - t0) / 1250, 0, 1);
+          this._drawMagnetHandles();
+          if (this._exitT < 1) this._exitRaf = requestAnimationFrame(step);
+        };
+        this._exitRaf = requestAnimationFrame(step);
+      } else {
+        this._drawMagnetHandles();
+      }
     }
 
     // Feed에서 좌측 엣지를 오른쪽으로 스와이프해 복귀할 때: 스포셜라이징 없이 앱스크린만 리버스로 복귀
     setReverseReturn(progress) {
       const r = clamp(Number(progress) || 0, 0, 1);
+      this._reverse = true; // 끌고 있는 동안은 블러 필터를 쓰지 않는다(버벅임 방지)
       this._stopScan();
       this.$splash?.classList.remove("is-live", "is-exiting");
       this.dragging = true;

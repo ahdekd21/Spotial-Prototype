@@ -18,12 +18,14 @@
     Messages: ["messages", "Jordan's pizza pick"]
   };
   const SPOTIALIZING_MS = 3000;
-  const RECEDE_LEAD_MS = 360;
+  const RECEDE_LEAD_MS = 1250;
   let recedeTimer = 0;
   let feedTimer = 0;
   let feedReady = false;
   let feedEnterPending = false;
   let feedLive = false;
+  let swipeR = 0;
+  let swipeRaf = 0;
 
   function clearFeedTimers() {
     clearTimeout(recedeTimer);
@@ -80,40 +82,34 @@
       }
     } else if (msg.type === "spotial-feed-swipe" && feedLive && feedOverlay) {
       const r = Math.max(0, Math.min(1, Number(msg.progress) || 0));
-      feedOverlay.style.transition = "none";
-      feedOverlay.style.opacity = String(1 - Math.pow(r, 0.9));
-      feedOverlay.style.transform = `translate3d(${(r * 44).toFixed(1)}px, 0, 0) scale(${(1 - r * 0.04).toFixed(4)})`;
-      feedOverlay.style.filter = r > 0.02 ? `blur(${(r * 14).toFixed(1)}px)` : "";
-      entry.setReverseReturn?.(r);
+      swipeR = r;
+      if (!swipeRaf) swipeRaf = requestAnimationFrame(() => {
+        swipeRaf = 0;
+        feedOverlay.style.transition = "none";
+        // 두 스크린이 한 쌍처럼: 피드는 손가락을 따라 오른쪽으로, 홈은 왼쪽에서 들어온다
+        feedOverlay.style.transform = `translate3d(${(swipeR * feedOverlay.clientWidth).toFixed(1)}px,0,0)`;
+        entry.setReverseReturn?.(swipeR);
+      });
     } else if (msg.type === "spotial-feed-return-commit" && feedLive && feedOverlay) {
       feedLive = false;
-      feedOverlay.style.transition = "opacity 320ms cubic-bezier(.22,.8,.24,1), transform 340ms cubic-bezier(.22,.8,.24,1), filter 320ms ease-out";
-      feedOverlay.style.opacity = "0";
-      feedOverlay.style.transform = "translate3d(48px, 0, 0) scale(0.95)";
-      feedOverlay.style.filter = "blur(16px)";
+      cancelAnimationFrame(swipeRaf); swipeRaf = 0;
       feedOverlay.style.pointerEvents = "none";
+      feedOverlay.style.transition = "transform 900ms cubic-bezier(.3,1.12,.4,1)";
+      feedOverlay.style.transform = `translate3d(${feedOverlay.clientWidth + 8}px,0,0)`;
       entry.finishReverseReturn?.(true);
       setTimeout(() => {
-        feedOverlay.style.transition = "";
-        feedOverlay.style.opacity = "";
-        feedOverlay.style.transform = "";
-        feedOverlay.style.filter = "";
-        feedOverlay.style.pointerEvents = "";
+        feedOverlay.getAnimations().forEach(x => x.cancel());
+        for (const k of ["transition", "opacity", "transform", "filter", "borderRadius", "pointerEvents"]) feedOverlay.style[k] = "";
         closeFeedOverlay();
-      }, 360);
+      }, 940);
     } else if (msg.type === "spotial-feed-return-cancel" && feedLive && feedOverlay) {
-      feedOverlay.style.transition = "opacity 260ms cubic-bezier(.22,.8,.24,1), transform 280ms cubic-bezier(.22,.8,.24,1), filter 260ms ease-out";
-      feedOverlay.style.opacity = "1";
-      feedOverlay.style.transform = "translate3d(0, 0, 0) scale(1)";
-      feedOverlay.style.filter = "";
+      cancelAnimationFrame(swipeRaf); swipeRaf = 0;
+      feedOverlay.style.transition = "transform 700ms cubic-bezier(.3,1.2,.4,1)";
+      feedOverlay.style.transform = "translate3d(0,0,0)";
       entry.finishReverseReturn?.(false);
       setTimeout(() => {
-        if (feedLive) {
-          feedOverlay.style.transition = "";
-          feedOverlay.style.transform = "";
-          feedOverlay.style.filter = "";
-        }
-      }, 300);
+        if (feedLive) { feedOverlay.style.transition = ""; feedOverlay.style.transform = ""; }
+      }, 740);
     }
   });
 

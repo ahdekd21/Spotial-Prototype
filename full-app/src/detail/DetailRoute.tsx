@@ -170,6 +170,8 @@ export function DetailRoute() {
   const [typing, setTyping] = useState(false); // 하단 입력창에 입력하는 중
   const [lines, setLines] = useState(1); // 하단 입력창의 줄 수
   const leaving = useRef(false); // 뒤로 가는 중
+  const directRef = useRef(false);
+  const exitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     // 바닥은 아무것도 열지 않은 Full이다. 바이브토크로 시작하면 그 위에 한 칸을 쌓아, 닫기와 뒤로 가기가 같게 한다.
@@ -177,7 +179,13 @@ export function DetailRoute() {
     if (start.startsWithVibe) window.history.pushState(entry({ vibe: true }), '');
     const back = (event: PopStateEvent) => {
       leaving.current = false;
-      setView(event.state?.session === SESSION ? event.state.sf : {});
+      const next: View = event.state?.session === SESSION ? event.state.sf : {};
+      // 카드에서 직행한 화면은 바닥이 없다. 뒤로 가기가 한 번 더 겹쳐 빈 화면으로 떨어지면, 까만 화면에 남지 말고 카드로 돌아간다.
+      if (directRef.current && !next.source && !next.gallery && !next.vibe) {
+        exitRef.current();
+        return;
+      }
+      setView(next);
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
@@ -190,7 +198,7 @@ export function DetailRoute() {
 
   // 카드에서 이미지/Pill로 직행한 전용 화면에서 핀치줌아웃/뒤로가기 시 바로 카드 스크린으로 복귀
   const exitDirectToFeed = () => {
-    if (exitingToSummary || leavingImage) return;
+    if (exitingToSummary || (directImage && leavingImage)) return;
     // 이미지 상세에서는 틀이 카드로 다시 모핑한다(DetailGallery). 핸들도 그 길을 거꾸로 간다.
     if (directImage && window.parent !== window) {
       setLeavingImage(true);
@@ -204,6 +212,8 @@ export function DetailRoute() {
   };
 
   // 손잡이를 끌면 밀기와 누르기가 함께 들어올 수 있어, 한 번만 뒤로 간다.
+  directRef.current = directMode;
+  exitRef.current = exitDirectToFeed;
   const goBack = () => {
     if (directMode && !view.original) {
       exitDirectToFeed();
@@ -270,6 +280,7 @@ export function DetailRoute() {
         setTalk(undefined);
         setLead(undefined);
         setExitingToSummary(false);
+        setLeavingImage(false); // 이미지 상세에서 돌아온 뒤 hide가 오지 않아도, 다음 직행(알약·이미지)의 닫기가 막히지 않게 한다.
         setHandlesHiddenForMorph(feedPair);
         splitWanted.current = Boolean(msg.split);
         // Feed의 안내 문구("Ask Spotial anything...")에서 Full 문구로 SwapText 모션이 자연스럽게 이어지도록 트리거

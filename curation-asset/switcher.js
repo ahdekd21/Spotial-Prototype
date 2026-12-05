@@ -75,6 +75,7 @@
     const msg = e.data;
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "spotial-feed-staged") {
+      if (msg.handle && Number.isFinite(msg.handle.r)) entry.config.feedHandle = msg.handle;
       feedReady = true;
       if (feedEnterPending) {
         feedEnterPending = false;

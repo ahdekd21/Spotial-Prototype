@@ -1363,9 +1363,45 @@
     });
     Promise.allSettled([document.fonts.ready, hydratePromise]).then(() => {
       if (bootCurtain && bootCurtain.isConnected) bootCurtain.remove();
-      try {
-        window.parent?.postMessage({ type: "spotial-feed-staged" }, location.origin);
-      } catch {}
+      // 핸들 인트로가 끝나 자리를 잡은 뒤에 알린다. 이때의 실제 카드 핸들(원 근사)을 같이 보내
+      // 스플래시의 우하단 핸들이 정확히 그 자리로 이즈아웃한다.
+      const measureHandle = () => {
+        try {
+          const layer = document.querySelector(".scf-handle-layer");
+          const path = layer && layer.querySelectorAll(".scf-handle-path")[1];
+          const n = path?.getAttribute("d")?.match(/-?\d+\.?\d*/g)?.map(Number);
+          if (!n || n.length < 8) return null;
+          const pt = k => [n[k * 2], n[k * 2 + 1]];
+          const m = Math.floor(n.length / 4) * 2;
+          const [p1, p2, p3] = [pt(0), [n[m], n[m + 1]], [n[n.length - 2], n[n.length - 1]]];
+          const [ax, ay] = p1, [bx, by] = p2, [cx, cy] = p3;
+          const dd = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+          if (!dd) return null;
+          const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / dd;
+          const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / dd;
+          const r = Math.hypot(ax - ux, ay - uy);
+          // 핸들 레이어 좌표 → 스플래시 좌표(440 × 956)
+          const box = layer.getBoundingClientRect();
+          const vb = layer.viewBox.baseVal;
+          const k = 440 / document.documentElement.clientWidth;
+          const sx = (box.width / vb.width) * k, sy = (box.height / vb.height) * k;
+          const ox = box.left * k, oy = box.top * k;
+          return {
+            cx: ox + ux * sx, cy: oy + uy * sy, r: r * sx,
+            a0: Math.atan2(ay - uy, ax - ux), a1: Math.atan2(cy - uy, cx - ux),
+            w: Number(path.getAttribute("stroke-width")) * sx
+          };
+        } catch { return null; }
+      };
+      const settle = Date.now() + 2500;
+      const post = () => {
+        const done = !(flow.introAnim) && (flow.handleIntro ?? 1) >= 1;
+        if (!done && Date.now() < settle) { window.setTimeout(post, 60); return; }
+        try {
+          window.parent?.postMessage({ type: "spotial-feed-staged", handle: done ? measureHandle() : null }, location.origin);
+        } catch {}
+      };
+      post();
     });
   } else if (bootCurtain) {
     Promise.allSettled([document.fonts.ready, hydratePromise]).then(() => {

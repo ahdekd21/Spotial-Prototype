@@ -1366,15 +1366,18 @@
       const t = this._exitT || 0;
       if (t > 0 && this._exitFrom) {
         const e = 1 - Math.pow(1 - t, 2.4);
-        const F = { bx: 424.7, by: 585, r: 70.7, w: 7.4, end: 73 * Math.PI / 180 };
+        // 피드가 알려준 실제 카드 핸들(원 근사). 아직 못 받았으면 실측해 둔 기본값.
+        const H = this.config.feedHandle || { cx: 358.3, cy: 502.3, r: 67.47, a0: 10.2 * Math.PI / 180, a1: 79.8 * Math.PI / 180, w: 7.4 };
+        const F = { bx: H.cx + H.r, by: H.cy + H.r, r: H.r, a0: H.a0, a1: H.a1, w: H.w };
         const cur = { bx: this._exitFrom.x1 + offset, by: this._exitFrom.y1 + offset, r: BLOCK_RADIUS + offset * 0.9 };
         const bx = lerp(cur.bx, F.bx, e), by = lerp(cur.by, F.by, e);
         const rr = lerp(cur.r, F.r, e);
-        const ang = lerp(Math.PI / 2, F.end, e);
+        const a0 = lerp(0, F.a0, e), a1 = lerp(Math.PI / 2, F.a1, e);
         const cx = bx - rr, cy = by - rr;
         const tail = 3.5 * (1 - e);
-        const ex = cx + rr * Math.cos(ang), ey = cy + rr * Math.sin(ang);
-        const d = `M ${bx.toFixed(2)} ${(cy - tail).toFixed(2)} L ${bx.toFixed(2)} ${cy.toFixed(2)} A ${rr.toFixed(2)} ${rr.toFixed(2)} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+        const px = cx + rr * Math.cos(a0), py = cy + rr * Math.sin(a0);
+        const ex = cx + rr * Math.cos(a1), ey = cy + rr * Math.sin(a1);
+        const d = `M ${(px + tail * Math.sin(a0)).toFixed(2)} ${(py - tail * Math.cos(a0)).toFixed(2)} L ${px.toFixed(2)} ${py.toFixed(2)} A ${rr.toFixed(2)} ${rr.toFixed(2)} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
         const w = lerp(stroke, F.w, e);
         this.$pathBr.setAttribute("d", d);
         this.$haloBr.setAttribute("d", d);

@@ -202,10 +202,11 @@
   .tb h2.vt{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#24272d}
 
   /* ── live Spotial UI on the phone ── */
-  .live{position:absolute;left:11px;top:11px;width:354px;height:768px;border-radius:52px;overflow:hidden;z-index:30;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;-webkit-mask-image:-webkit-radial-gradient(white,black)}
+  .live{position:absolute;left:11px;top:11px;width:354px;height:768px;border-radius:52px;overflow:hidden;z-index:30;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;isolation:isolate;transform:translateZ(0);clip-path:inset(0 round 52px);-webkit-mask-image:-webkit-radial-gradient(white,black)}
+  .phone.is-live .live{pointer-events:auto}
   .phone.is-live .live{opacity:1}
   .live iframe{position:absolute;left:0;top:0;width:402px;height:874px;border:0;transform:scale(.880597);transform-origin:0 0;pointer-events:none;background:#000;opacity:0;transition:opacity .45s}
-  .live iframe.on{opacity:1}
+  .live iframe.on{opacity:1;pointer-events:auto}
   .phone .live img.kb{position:absolute;inset:auto 0 0 0;width:100%;height:auto;transform:translateY(101%);transition:transform .4s cubic-bezier(.22,.8,.24,1);z-index:5}
   .phone .live img.kb.on{transform:none}
   .phone.is-live .regen,.phone.is-live .pscr,.phone.is-live .szs,.phone.is-live .artzoom,.phone.is-live .arthit,.phone.is-live>.ring{visibility:hidden !important}
@@ -606,6 +607,7 @@
     const forward = w => {
       try {
         w.addEventListener('wheel', e => { e.preventDefault(); window.dispatchEvent(new WheelEvent('wheel', { deltaX:e.deltaX, deltaY:e.deltaY, deltaMode:e.deltaMode, cancelable:true })); }, { passive:false });
+        ['pointerdown','pointermove','wheel','keydown'].forEach(t => w.addEventListener(t, () => window.dispatchEvent(new Event('pointermove')), { passive:true }));
         w.addEventListener('keydown', e => { if (['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(e.key)) window.dispatchEvent(new KeyboardEvent('keydown', { key:e.key })); });
       } catch(e){}
     };
@@ -655,6 +657,8 @@
         if (!alive()) return;
         const e = E(); if (!e) return;
         if (f === 6){ e.setPhase('idle'); await wait(1000); if (!alive()) return; e.setPhase('active'); }
+        if (f === 7 && e.menuOpen){ S.sw = 7; return; }
+        if (f === 8 && e.feat){ return; }
         if (f === 7){ if (e.phase !== 'active' || e.feat){ e.setPhase('active'); await wait(650); } if (!alive()) return; e._openMenu(); }
         if (f === 8){ if (!e.menuOpen){ e.setPhase('active'); await wait(500); if (!alive()) return; e._openMenu(); await wait(900); } if (!alive()) return; e._highlight(1); await wait(500); if (!alive()) return; e._choose('shadow'); await wait(500); }
         if (f === 9){ e.setPhase('splash'); S.swSplashed = true; }
@@ -684,21 +688,20 @@
       15: () => !!qa(FF(), '.vt-field')[0],
     };
     async function runTo(f){
-      const my = ++S.run; hint(null);
+      const my = ++S.run; hint(null); S.driving = true;
       let ok = true;
       try { await apply(f, my); } catch(e){ ok = false; }
       if (my === S.run){
         try { ok = ok && VALID[f](); } catch(e){ ok = false; }
         if (!ok){ S.bad.add(f); if (f >= 10) S.fd = null; return; }
       }
-      if (my === S.run) setTimeout(() => { if (my === S.run) hint(f); }, f === 6 ? 400 : 700);
+      if (my === S.run){ S.driving = false; setTimeout(() => { if (my === S.run) hint(f); }, f === 6 ? 400 : 700); }
     }
 
     // tap hints: highlight the real touch target + "탭하여 …" guide
     const HINT = {
       6:  { el: () => E() && E().$spotHit, txt:'스팟을 아래로 내려 저장 방식을 열어 보세요', act: () => goFrame(7) },
       7:  { el: () => E() && E().$opts && E().$opts[1], txt:'탭하여 섀도잉을 시작해 보세요', act: () => goFrame(8) },
-      8:  { el: () => { const e = E(); return e && [...e.querySelectorAll('button')].concat(e.shadowRoot ? [...e.shadowRoot.querySelectorAll('button')] : []).find(b => vis(b) && /^\s*Start\s*$/.test(b.textContent)); }, txt:'탭하여 Spotial을 불러 보세요', act: () => goFrame(9) },
       10: { el: () => qa(FD(), '.scf-handle-hit')[1], txt:'핸들을 탭해 카드를 펼쳐 보세요', act: () => goFrame(11) },
       11: { el: () => qa(FD(), '[aria-label="생성 애니메이션 재생"]')[0], txt:'탭하여 다시 생성해 보세요', act: () => regen() },
       12: { el: () => qa(FF(), '.sf-hit')[0], txt:'카드를 탭해 원본을 열어 보세요', act: () => goFrame(13) },
@@ -749,11 +752,27 @@
       S.liveNow = !!(okF && f >= 6 && f <= 15);
       const want = S.liveNow && !isBook(tab) && onPage ? f : null;
       pg.phone.classList.toggle('is-live', S.liveNow);
+      if (want === S.want && S.hint == null && !S.driving && want != null && HINT[want] && S.hintFor !== want){ S.hintFor = want; hint(want); }
       if (want !== S.want){
-        S.want = want;
+        S.want = want; S.hintFor = want;
         if (want != null) runTo(want); else { S.run++; hint(null); }
       }
-      if (now - lastPlace > 120){ lastPlace = now; if (S.hint) place(); }
+      if (now - lastPlace > 120){ lastPlace = now; if (S.hint) place();
+        if (S.want != null && !S.driving){
+          let nx = null;
+          try {
+            const e = E(), f2 = S.want;
+            if (f2 === 6 && e && e.menuOpen) nx = 7;
+            else if (f2 === 7 && e && e.feat) nx = 8;
+            else if ((f2 === 6 || f2 === 7 || f2 === 8) && e && e.pullTarget === 1 && !e.menuOpen && !e.feat) nx = 9;
+            else if (f2 === 10 && card() && card().expandProgress > .6) { nx = 11; S.fd = 11; }
+            else if (f2 === 11 && FD() && FD().querySelector('#full-overlay.is-open')) { nx = 12; S.fd = 12; }
+            else if (f2 === 12 && qa(FF(), '.sf-back').some(b => /^Back$/i.test(b.getAttribute('aria-label') || '') || /source/i.test(b.getAttribute('aria-label') || ''))) { nx = 13; S.fd = 13; }
+            else if (f2 === 13 && qa(FF(), '.vt-field').length) { nx = 15; S.fd = 15; }
+          } catch(err){}
+          if (nx != null && nx !== S.want){ S.want = nx; S.hintFor = nx; goFrame(nx); hint(null); setTimeout(() => { if (S.want === nx && !S.driving) hint(nx); }, 900); }
+        }
+      }
     }
     return { tick, get ready(){ return S.liveNow; }, regen, pg };
   })();
@@ -1505,7 +1524,7 @@
   measure(); setTab(0); document.fonts && document.fonts.ready.then(fixEars); setTimeout(fixEars, 300);
   // the hero is frame 1; intro cards flow in as frame 2 slides up
   requestAnimationFrame(frame);
-  (function(){ let T; const IDLE = 20000;
+  (function(){ let T; const IDLE = 40000;
     const reset = () => { if (tab !== 0 || target !== 0){ setTab(0); introT0 = performance.now(); } };
     const kick = () => { clearTimeout(T); T = setTimeout(reset, IDLE); };
     const watch = w => ['pointermove','pointerdown','wheel','keydown','touchstart','scroll'].forEach(e => w.addEventListener(e, kick, { passive:true }));

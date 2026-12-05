@@ -823,7 +823,12 @@
       this.$appFrame.append(stream);
       const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       // 앱 화면은 살짝 물러나 깊이가 생긴다
-      this.extractDim = app.animate([{ opacity: 1 }, { opacity: .5 }], { duration: 320, easing: "ease-out", fill: "forwards" });
+      // 카드를 투명하게 만들면 아래에 쌓인 다른 앱 화면이 비친다 → 어두운 막만 덮는다
+      const dim = document.createElement("span");
+      dim.setAttribute("aria-hidden","true");
+      dim.style.cssText = "position:absolute;inset:0;background:rgba(0,0,0,.42);pointer-events:none;border-radius:inherit";
+      stream.prepend(dim);
+      this.extractDim = dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out", fill: "forwards" });
       faces.forEach(({ face, dx, dy, rank }) => {
         const t = n > 1 ? rank / (n - 1) : 0;
         const appear = 60 + t * 330 + rnd() * 70;      // 하이라이트가 투두둑 켜진다

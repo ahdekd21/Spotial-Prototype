@@ -49,6 +49,8 @@ type Host = Window & {
 };
 
 // 앱의 하나뿐인 화면. Spotlight 위에 Source View, 이미지 상세, 바이브토크가 열린다.
+const BACK_WAIT_MS = 350;
+
 export function DetailRoute() {
   const [start] = useState(() => {
     const hash = window.location.hash.replace(/^#/, '');
@@ -170,6 +172,7 @@ export function DetailRoute() {
   const [typing, setTyping] = useState(false); // 하단 입력창에 입력하는 중
   const [lines, setLines] = useState(1); // 하단 입력창의 줄 수
   const leaving = useRef(false); // 뒤로 가는 중
+  const backTimer = useRef(0); // 뒤로 가기에 답(popstate)이 없을 때를 대비한 시계
   const directRef = useRef(false);
   const exitRef = useRef<() => void>(() => {});
 
@@ -179,6 +182,7 @@ export function DetailRoute() {
     if (start.startsWithVibe) window.history.pushState(entry({ vibe: true }), '');
     const back = (event: PopStateEvent) => {
       leaving.current = false;
+      window.clearTimeout(backTimer.current);
       const next: View = event.state?.session === SESSION ? event.state.sf : {};
       // 카드에서 직행한 화면은 바닥이 없다. 뒤로 가기가 한 번 더 겹쳐 빈 화면으로 떨어지면, 까만 화면에 남지 말고 카드로 돌아간다.
       if (directRef.current && !next.source && !next.gallery && !next.vibe) {
@@ -221,7 +225,22 @@ export function DetailRoute() {
     }
     if (leaving.current) return;
     leaving.current = true;
+    const from = view;
     window.history.back();
+    // 방문 기록은 다른 iframe과 함께 쓴다. 뒤로 가기가 다른 틀의 기록을 되감으면 여기에는 popstate가 오지 않아
+    // 화면에 갇힌다. 잠시 기다려도 답이 없으면 직접 한 단계 닫는다.
+    window.clearTimeout(backTimer.current);
+    backTimer.current = window.setTimeout(() => {
+      if (!leaving.current) return;
+      leaving.current = false;
+      const next: View = from.vibe ? { ...from, vibe: false } : from.original ? { ...from, original: false } : {};
+      if (directRef.current && !next.source && !next.gallery && !next.vibe) {
+        exitRef.current();
+        return;
+      }
+      window.history.replaceState(entry(next), '');
+      setView(next);
+    }, BACK_WAIT_MS);
   };
   const openVibe = () => open({ ...view, vibe: true });
 
@@ -269,6 +288,9 @@ export function DetailRoute() {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'spotial-show-full' || msg.type === 'spotial-hide-full') {
+        // 지난번의 '뒤로 가는 중'이 남아 있으면 이번 화면의 닫기가 전부 무시된다.
+        leaving.current = false;
+        window.clearTimeout(backTimer.current);
         window.clearTimeout(pendingOpenTimer.current);
         collapsing.current?.abort();
       }

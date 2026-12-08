@@ -105,9 +105,14 @@ function createFeedHandles(flow, phone, frame) {
     });
   }
 
-  function arrive(toFull) {
+  // 카드의 핸들 층은 전환이 끝날 때까지(is-full-morphing) 가려져 있다. 그 전에 핸들을 돌려보내면
+  // 사라졌다가 다시 켜진다. 층이 보일 때까지는 전환용 층에 제자리로 두고 settle에서 돌려보낸다.
+  function arrive(toFull, force) {
     phase = toFull ? "full" : "summary";
-    if (!toFull) summaryGeometry();
+    if (toFull) { settleNeeded = false; return; }
+    if (!force && phone.classList.contains("is-full-morphing")) { settleNeeded = true; return; }
+    settleNeeded = false;
+    summaryGeometry();
   }
 
   function move(toFull, duration, done, easing = t => t * t * (3 - 2 * t)) {
@@ -150,8 +155,12 @@ function createFeedHandles(flow, phone, frame) {
     settleNeeded = false;
     if (imagePair) for (const path of [imagePair.move, imagePair.other]) path.removeAttribute("opacity");
     imagePair = null;
-    arrive(false);
+    arrive(false, true);
   }
+  // 어느 경로로 전환이 끝나든, 층이 다시 보이는 같은 틱(그리기 전)에 돌려보낸다.
+  new MutationObserver(() => {
+    if (settleNeeded && !phone.classList.contains("is-full-morphing")) settleImage();
+  }).observe(phone, { attributes: true, attributeFilter: ["class"] });
   const trace = d => "M" + d.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L");
   const smooth = t => t * t * (3 - 2 * t);
   const clamp01 = t => Math.min(1, Math.max(0, t));

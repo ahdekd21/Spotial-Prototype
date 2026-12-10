@@ -456,7 +456,7 @@ spotial-entry .vt-lift{display:inline-block;animation:se-vt-lift var(--duration)
 }
 /* 우하단 핸들은 남아 카드 핸들 자리로 이동, 좌상단 핸들만 디졸브 */
 .se-splash.is-exiting .se-magnet-svg{ opacity:1; }
-.se-splash.is-exiting :is(.se-path-tl,.se-halo-tl){
+.se-splash:is(.is-exiting,.is-handoff) :is(.se-path-tl,.se-halo-tl){
   opacity:0;
   transition:opacity 420ms ease-out;
 }

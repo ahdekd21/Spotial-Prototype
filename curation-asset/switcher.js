@@ -18,8 +18,10 @@
     Messages: ["messages", "Jordan's pizza pick"]
   };
   const SPOTIALIZING_MS = 3000;
-  const RECEDE_LEAD_MS = 1250;
+  const RECEDE_LEAD_MS = 360;
+  const HANDLE_LEAD_MS = 1250; // 핸들은 더 일찍, 천천히 옮겨 간다
   let recedeTimer = 0;
+  let handleTimer = 0;
   let feedTimer = 0;
   let feedReady = false;
   let feedEnterPending = false;
@@ -29,6 +31,7 @@
 
   function clearFeedTimers() {
     clearTimeout(recedeTimer);
+    clearTimeout(handleTimer);
     clearTimeout(feedTimer);
     recedeTimer = 0;
     feedTimer = 0;
@@ -121,6 +124,9 @@
       recedeTimer = setTimeout(() => {
         if (entry.phase === "splash") entry.setSplashExiting(true);
       }, SPOTIALIZING_MS - RECEDE_LEAD_MS);
+      handleTimer = setTimeout(() => {
+        if (entry.phase === "splash") entry.startHandleMorph?.();
+      }, SPOTIALIZING_MS - HANDLE_LEAD_MS);
       feedTimer = setTimeout(() => {
         if (entry.phase !== "splash") return;
         if (feedReady) {

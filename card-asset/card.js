@@ -648,7 +648,10 @@
 
       this.resizeObserver = new ResizeObserver(([entry]) => {
         const w = entry.contentRect.width;
-        const scale = w > 0 && w < STAGE_W ? w / STAGE_W : 1;
+        // 숨겨져 폭이 0일 때(Full이 열려 있는 동안 등) 배율을 1로 되돌리면, 그사이에 잰 핸들 자리가
+        // 실제보다 커져 17 프로처럼 폭이 좁은 기기에서 핸들이 카드 밖으로 밀려난다. 마지막 배율을 유지한다.
+        if (!(w > 0)) return;
+        const scale = w < STAGE_W ? w / STAGE_W : 1;
         this.viewportScale = scale;
         this.viewport.style.transformOrigin = "top left";
         this.viewport.style.transform = scale < 0.999 ? `scale(${scale.toFixed(4)})` : "";

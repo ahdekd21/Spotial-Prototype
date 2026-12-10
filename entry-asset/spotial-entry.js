@@ -1622,6 +1622,7 @@
       if (this.feat && this.feat !== "memo-saved" && this.$appLayer) { this._clearFeatTimers(); this.feat = null; this.$appLayer.classList.remove("is-feat"); delete this.$appLayer.dataset.feat; }
       this.phase = nextPhase;
       this.$splash?.classList.remove("is-exiting");
+      if (this._morphing) this._resetHandleMorph();
       if (nextPhase === "idle") {
         this._stopScan();
         this.actTarget = 0;
@@ -1639,23 +1640,37 @@
       this._emitState();
     }
 
-    setSplashExiting(exiting) {
-      this.$splash?.classList.toggle("is-exiting", Boolean(exiting));
+    // 핸들 인계: 우하단 핸들은 피드 첫 카드의 핸들(두께 7.4·반경 67.5·오프셋)로 이즈아웃하며 옮겨가고,
+    // 좌상단 핸들은 디졸브한다. 스플래시의 다른 것들은 그대로 둔다(걷히는 건 setSplashExiting).
+    startHandleMorph() {
+      if (this._exitT > 0 || this._morphing) return;
+      this._morphing = true;
+      this._stopScan();
+      this.$splash?.classList.add("is-handoff");
+      this._exitFrom = { x1: this.mag.x1, y1: this.mag.y1 };
+      const t0 = performance.now();
+      const step = (now) => {
+        this._exitT = clamp((now - t0) / 1250, 0, 1);
+        this._drawMagnetHandles();
+        if (this._exitT < 1) this._exitRaf = requestAnimationFrame(step);
+      };
+      this._exitRaf = requestAnimationFrame(step);
+    }
+
+    _resetHandleMorph() {
       cancelAnimationFrame(this._exitRaf);
       this._exitT = 0;
+      this._morphing = false;
+      this.$splash?.classList.remove("is-handoff");
+    }
+
+    setSplashExiting(exiting) {
+      this.$splash?.classList.toggle("is-exiting", Boolean(exiting));
       if (exiting) {
         this._stopScan();
-        // 우하단 핸들은 피드 첫 카드의 우하단 핸들(두께 7.4·반경 70.7·오프셋 14.7) 자리로
-        // 이즈아웃으로 옮겨가며 두께·크기도 함께 서서히 맞춘다. 좌상단 핸들은 디졸브.
-        this._exitFrom = { x1: this.mag.x1, y1: this.mag.y1 };
-        const t0 = performance.now();
-        const step = (now) => {
-          this._exitT = clamp((now - t0) / 1250, 0, 1);
-          this._drawMagnetHandles();
-          if (this._exitT < 1) this._exitRaf = requestAnimationFrame(step);
-        };
-        this._exitRaf = requestAnimationFrame(step);
+        this.startHandleMorph(); // 이미 시작했으면 그대로 이어간다
       } else {
+        this._resetHandleMorph();
         this._drawMagnetHandles();
       }
     }

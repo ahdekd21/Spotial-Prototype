@@ -256,7 +256,9 @@
       if (window.SpotialEdge) {
         window.SpotialEdge.mountAll(this);
       }
-      // 렉 방지: WebGL 림 셰이더는 쓰지 않는다(CSS 림으로 대체)
+      if (window.SpotialRimShader && this.$rimShaderCanvas) {
+        this._rimShader = new window.SpotialRimShader(this.$rimShaderCanvas);
+      }
 
       this._syncUnit();
       if (typeof ResizeObserver !== "undefined") {
@@ -1304,9 +1306,9 @@
       this.$appFrame.style.filter = pullBlur > 0.1 ? `blur(calc(${pullBlur.toFixed(2)} * var(--eu)))` : "";
       this.$appFrame.style.opacity = appOpacity.toFixed(4);
 
-      const blurVis = clamp(easeAct * (1 - Math.pow(p, 1.1) * 1.12), 0, 1);
+      const blurVis = this._reverse ? 0 : clamp(easeAct * (1 - Math.pow(p, 1.1) * 1.12), 0, 1);
       this.style.setProperty("--blur-vis", blurVis.toFixed(4));
-      // (프로그레시브 블러 스택은 렉 때문에 사용하지 않는다)
+      this.$appLayer.classList.toggle("has-prog-blur", blurVis > 0.002);
 
       if (this._rimShader) {
         this._rimShader.update({
